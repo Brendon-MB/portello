@@ -1116,6 +1116,8 @@ app.include_router(access_router)
 
 from .avatars import router as avatars_router
 app.include_router(avatars_router)
+from .widget_artwork import router as widget_artwork_router
+app.include_router(widget_artwork_router)
 from .preferences import router as preferences_router
 app.include_router(preferences_router)
 

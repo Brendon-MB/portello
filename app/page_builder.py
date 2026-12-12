@@ -59,8 +59,7 @@ def allowed(db,user,settings):
 
 def service_allowed(db,user,key):
     if key=='tracearr':
-        from .tools_proxy import allowed_tools
-        return 'tracearr' in allowed_tools(db,user)
+        return bool(user and user.active and not user.portal_disabled)
     if key=='seerr':
         from .group_access import seerr_allowed
         return seerr_allowed(db,user)

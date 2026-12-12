@@ -32,10 +32,9 @@ def catalog(db,user=None,editor=False,locale='en'):
         href=access_href(db,key) if key else item.url
         result.append(dict(key='menu:'+str(item.id),name=content(db,'menu:'+str(item.id)+':label',item.label,locale),href=href,image=item.icon_url or default_icon(key or item.label,media),icon=item.icon,external=item.new_tab and not key,howto=key or '',menu_key=item.menu_key))
     for tool in ('radarr','sonarr','bazarr','tracearr','tdarr'):
-        if tool=='tracearr' and not editor and not (user and user.admin):continue
         grants = json.loads(user.tool_access) if user else []
-        if editor or tool in tools or user and (user.admin or tool in grants and tool!='tdarr'):
-            result.append(dict(key=tool,name=tool.capitalize(),href='/tools/'+tool,image=default_icon(tool,media),icon='gears',external=False,howto='',can_embed=editor or tool in tools))
+        if editor or (tool == 'tracearr' and user) or tool in tools or (user and (user.admin or tool in grants and tool != 'tdarr')):
+            result.append(dict(key=tool,name=tool.capitalize(),href='/tools/'+tool,image=default_icon(tool,media),icon='gears',external=False,howto='tracearr' if tool=='tracearr' else '',can_embed=editor or tool in tools))
     if media=='jellyfin':
         for application in result:
             if application['image']=='/static/services/emby.png':application['image']=default_icon('jellyfin')

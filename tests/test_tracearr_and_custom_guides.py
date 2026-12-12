@@ -16,23 +16,27 @@ def tracearr_ready(db):
 def member(db):return db.scalar(select(User).where(User.emby_id=='user-1'))
 
 
-def test_native_tracearr_interface_is_admin_only_and_no_longer_offers_user_guides(client):
+def test_tracearr_card_and_guides_are_available_to_ordinary_users(client):
     setup(client)
     with SessionLocal() as db:
-        tracearr_ready(db);owner=db.scalar(select(User).where(User.admin.is_(True)));owner.tool_access='["tracearr"]';db.commit()
-        app=next(a for a in applications.catalog(db,editor=True) if a['key']=='tracearr')
-        assert app['opening_modes']==['embedded','direct'] and app['howto']==''
-    layout,version=state();layout['blocks']=[row('legacy-trace','tracearr','guide')]
-    assert write(client,layout,version).status_code==200
-    html=client.get('/home').text
-    assert 'widget_tracearr' in html and 'href="/tools/tracearr"' in html
-    assert client.get('/tools/tracearr').status_code==200
-    logout(client);assert login_user(client).status_code==303
-    with SessionLocal() as db:member(db).tool_access='["tracearr","tdarr"]';db.commit()
-    assert client.get('/tools/tracearr').status_code==403
-    assert client.get('/access/tracearr?view=guide').status_code==403
-    assert client.get('/pages/guide-tracearr').status_code==404
-    assert 'href="/tools/tracearr"' not in client.get('/home').text
+        tracearr_ready(db)
+        db.commit()
+        app = next(a for a in applications.catalog(db, editor=True) if a['key'] == 'tracearr')
+        assert app['opening_modes'] == ['direct', 'guide']
+        assert app['howto'] == 'tracearr'
+    layout, version = state()
+    layout['blocks'] = [row('member-trace', 'tracearr', 'guide')]
+    assert write(client, layout, version).status_code == 200
+    logout(client)
+    assert login_user(client).status_code == 303
+    with SessionLocal() as db:
+        assert not member(db).admin
+        assert json.loads(member(db).tool_access) == []
+    html = client.get('/home').text
+    assert card_href(html, 'member-trace').startswith('/access/tracearr')
+    assert client.get('/access/tracearr?view=guide').status_code == 200
+    assert client.get('/pages/guide-tracearr').status_code == 200
+    assert client.get('/tools/tracearr').status_code == 200
 
 
 def test_tracearr_permission_can_be_saved_from_user_access_and_inherited_from_group(client):
@@ -49,10 +53,10 @@ def test_tracearr_permission_can_be_saved_from_user_access_and_inherited_from_gr
         target.tool_access='[]';db.add(GroupMember(group_id=group.id,user_id=uid));group_access.apply_access(db,target,group);db.commit()
         assert not target.admin and json.loads(target.tool_access)==['tracearr']
     logout(client);assert login_user(client).status_code==303
-    assert client.get('/tools/tracearr').status_code==403
+    assert client.get('/tools/tracearr').status_code==200
 
 
-def test_tracearr_guide_articles_and_aliases_require_the_application_permission(client):
+def test_published_tracearr_guides_are_member_accessible_and_drafts_require_admin(client):
     setup(client)
     with SessionLocal() as db:
         tracearr_ready(db);page_builder.ensure_defaults(db)
@@ -61,12 +65,12 @@ def test_tracearr_guide_articles_and_aliases_require_the_application_permission(
     assert client.get('/access/tracearr/guide/'+str(gid)+'?preview=1').status_code==200
     with SessionLocal() as db:owner=db.scalar(select(User).where(User.admin.is_(True)));assert 'tracearr' not in json.loads(owner.tool_access)
     logout(client);login_user(client)
-    assert client.get('/access/tracearr/guide/'+str(gid)).status_code==403
-    assert client.get('/help/'+str(gid)).status_code==403
-    assert client.get('/pages/guide-tracearr?guide='+str(gid)).status_code==404
+    assert client.get('/access/tracearr/guide/'+str(gid)).status_code==200
+    assert client.get('/help/'+str(gid)).status_code==200
+    assert client.get('/pages/guide-tracearr?guide='+str(gid)).status_code==200
     with SessionLocal() as db:member(db).tool_access='["tracearr"]';db.commit()
-    assert client.get('/access/tracearr/guide/'+str(gid)).status_code==403
-    assert client.get('/help/'+str(gid)).status_code==403
+    assert client.get('/access/tracearr/guide/'+str(gid)).status_code==200
+    assert client.get('/help/'+str(gid)).status_code==200
     assert client.get('/access/tracearr/guide/'+str(gid)+'?preview=1').status_code==403
 
 
@@ -85,7 +89,7 @@ def test_manual_url_apps_create_their_own_guide_page_without_name_collisions(cli
         page=page_builder.guide_row(db,key);pid=page.id
         apps={a['key']:a for a in applications.catalog(db,editor=True)}
         assert apps['menu:'+str(ident)]['howto']==key
-        if name=='Tracearr':assert apps['tracearr']['howto']==''
+        if name=='Tracearr':assert apps['tracearr']['howto']=='tracearr'
         if name=='Emby':assert apps['access:emby']['howto']=='emby'
     assert client.get('/admin/design/p-'+str(pid)).status_code==200
     assert client.get(created.json()['url']).status_code==200
@@ -159,3 +163,81 @@ def test_guide_origins_use_identity_and_publish_label(client):
     assert '/admin/design/home/howto/tracearr' in listing
     legacy=client.get('/admin/access-guides',follow_redirects=False)
     assert legacy.status_code==303 and legacy.headers['location']=='/admin/pages'
+
+
+def test_member_tracearr_card_displays_cached_online_and_offline_status(client):
+    import time
+    from app.models import ConnectionCheck
+    setup(client)
+    with SessionLocal() as db:
+        tracearr_ready(db)
+        db.commit()
+    layout, version = state()
+    card = row('tracearr-status', 'tracearr', 'direct', url='https://stats.example.test')
+    card.update(show_status=True, warn_on_problem=True)
+    layout['blocks'] = [card]
+    assert write(client, layout, version).status_code == 200
+    logout(client)
+    assert login_user(client).status_code == 303
+    for state_name, expected in [('connected', 'online'), ('error', 'offline')]:
+        with SessionLocal() as db:
+            db.merge(ConnectionCheck(service='tracearr',state=state_name,detail='Test status',checked_at=int(time.time())))
+            db.commit()
+        assert client.get('/api/application-status').json()['tracearr'] == expected
+        html = client.get('/home').text
+        assert 'data-application-health="tracearr" data-state="' + expected + '"' in html
+        assert 'data-application-warning="tracearr"' in html
+
+
+def test_public_tracearr_link_and_health_do_not_require_api_credentials(client, monkeypatch):
+    import httpx
+    from app import connection_health
+    setup(client)
+    with SessionLocal() as db:
+        main.set_config(db, 'tracearr_public_url', 'https://stats.example.test')
+        main.set_config(db, 'tracearr_enabled', 'false')
+        main.set_config(db, 'tracearr_api_key', '')
+        db.commit()
+        assert connection_health.configured(db, 'tracearr')
+        app = next(a for a in applications.catalog(db, editor=True) if a['key'] == 'tracearr')
+        assert app['opening_modes'] == ['direct', 'guide']
+        assert app['direct_url'] == 'https://stats.example.test'
+    original = httpx.Client
+    visited = []
+
+    def handler(request):
+        visited.append(str(request.url))
+        return httpx.Response(200)
+    monkeypatch.setattr(httpx, 'Client', lambda **kwargs: original(transport=httpx.MockTransport(handler), **kwargs))
+    monkeypatch.setattr(connection_health.socket, 'getaddrinfo', lambda *args, **kwargs: [])
+    result = connection_health.probe('tracearr', {'url':'https://stats.example.test','key':'','kind':'emby','interface_only':True})
+    assert result[0] == 'connected'
+    assert visited == ['https://stats.example.test/']
+
+
+def test_tracearr_published_browser_address_updates_links_and_status_target(client):
+    from app.guides import service_url
+    from app.mailer import config
+    setup(client)
+    with SessionLocal() as db:
+        tracearr_ready(db)
+        page_builder.ensure_defaults(db)
+        db.commit()
+        version = db.get(AccessService, 'tracearr').access_version
+    payload = {'mode':'link','browser_url':'https://new-stats.example.test','nodes':[]}
+    saved = post(client, '/admin/visual-howto/tracearr/save',
+                 {'payload':json.dumps(payload),'version':version}, '/admin')
+    assert saved.status_code == 200, saved.text
+    with SessionLocal() as db:
+        assert config(db, 'tracearr_public_url') == 'https://stats.example.test'
+    published = post(client, '/admin/visual-howto/tracearr/publish',
+                     {'payload':json.dumps(payload),'version':saved.json()['version']}, '/admin')
+    assert published.status_code == 200, published.text
+    with SessionLocal() as db:
+        assert config(db, 'tracearr_public_url') == 'https://new-stats.example.test'
+        assert service_url(db, db.get(AccessService, 'tracearr')) == 'https://new-stats.example.test'
+    logout(client)
+    assert login_user(client).status_code == 303
+    response = client.get('/access/tracearr', follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers['location'] == 'https://new-stats.example.test'

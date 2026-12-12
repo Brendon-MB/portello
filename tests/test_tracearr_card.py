@@ -35,7 +35,7 @@ def test_default_fallback_and_builder_templates_keep_end_user_apps_first_without
     assert 'home_preset' in response.text
 
 
-def test_old_member_card_becomes_a_statistics_widget_and_admin_interface(client):
+def test_legacy_inline_statistics_are_preserved_without_moving_the_application(client):
     setup(client)
     with SessionLocal() as db:
         configured(db);db.commit()
@@ -49,7 +49,8 @@ def test_old_member_card_becomes_a_statistics_widget_and_admin_interface(client)
         stats=next(b for b in actual['blocks'] if b['kind']=='widget_tracearr')
         assert stats['metrics']==['plays','activity'] and stats['period']=='month'
         app=next(b for b in actual['blocks'] if b['kind']=='applications')
-        assert app['visibility']=='admins' and app['applications']==['tracearr']
+        assert app['id']=='tracearr-card' and app['applications']==['tracearr']
+        assert 'visibility' not in app
         assert 'tracearr' not in app.get('information',{})
         assert normalize(actual,db)==actual
 
@@ -87,7 +88,7 @@ def test_adding_tracearr_card_does_not_migrate_or_remove_standalone_statistics(c
         assert normalize(actual,db)==actual
 
 
-def test_conversion_positions_statistics_before_new_admin_row_and_preserves_custom_named_link(client):
+def test_tracearr_selection_stays_in_its_authored_row_and_preserves_custom_named_link(client):
     setup(client)
     from app.applications import normalize
     from app.models import MenuItem
@@ -96,10 +97,9 @@ def test_conversion_positions_statistics_before_new_admin_row_and_preserves_cust
     with SessionLocal() as db:
         configured(db);db.add(MenuItem(label='Tracearr',url='https://custom.example.test',menu_key='main',position=1));db.flush()
         actual=normalize(value,db);kinds=[b['kind'] for b in actual['blocks']]
-        assert kinds==['applications','widget_tracearr','applications','applications']
-        assert actual['blocks'][0]['applications']==['access:emby']
-        assert actual['blocks'][2]['applications']==['tracearr'] and actual['blocks'][2]['visibility']=='admins'
-        assert actual['blocks'][3]['applications']==['account']
+        assert kinds==['applications','applications']
+        assert actual['blocks'][0]['applications']==['access:emby','tracearr']
+        assert actual['blocks'][1]['applications']==['account']
         assert normalize(actual,db)==actual
         from app.applications import catalog
         custom=next(a for a in catalog(db,editor=True) if a['key'].startswith('menu:'))
@@ -118,15 +118,40 @@ def test_statistics_preset_depends_on_api_not_interface_or_user_tool_grants(clie
         assert not any(b['kind']=='widget_tracearr' for b in portal.initial_layout(db,seed_pages=False)['blocks'])
 
 
-def test_moving_legacy_tracearr_card_preserves_its_direct_url_without_an_api(client):
+def test_legacy_tracearr_card_preserves_its_position_and_direct_url_without_an_api(client):
     setup(client)
     from test_application_behavior import row,write,state,card_href
     layout,version=state()
     layout['blocks']=[row('old-tracearr','tracearr','direct',url='https://tracearr.custom.test:9443')]
     assert write(client,layout,version).status_code==200
     html=client.get('/home').text
-    assert card_href(html,'tracearr-admin')=='https://tracearr.custom.test:9443'
+    assert card_href(html,'old-tracearr')=='https://tracearr.custom.test:9443'
     with SessionLocal() as db:
         loaded=portal.load(db)
         assert not any(b['kind']=='widget_tracearr' for b in loaded['blocks'])
-        assert next(b for b in loaded['blocks'] if b['kind']=='applications')['visibility']=='admins'
+        assert next(b for b in loaded['blocks'] if b['kind']=='applications')['id']=='old-tracearr'
+
+
+def test_restored_tracearr_choice_survives_save_reload_and_publish(client):
+    from test_application_behavior import row, write, state, card_href
+    from test_portal import logout, login_user
+    setup(client)
+    with SessionLocal() as db:
+        configured(db)
+        db.commit()
+    layout, version = state()
+    layout['blocks'] = [
+        row('tracearr-restored', 'tracearr', 'direct', url='https://tracearr.example/app'),
+        dict(id='account-after',kind='applications',region='main',span=12,order=20,columns=1,applications=['account']),
+    ]
+    saved = write(client, layout, version, 'save')
+    assert saved.status_code == 200, saved.text
+    draft, draft_version = state()
+    assert [b['id'] for b in draft['blocks']] == ['tracearr-restored', 'account-after']
+    assert draft['blocks'][0]['applications'] == ['tracearr']
+    published = write(client, draft, draft_version)
+    assert published.status_code == 200, published.text
+    assert card_href(client.get('/home').text, 'tracearr-restored') == 'https://tracearr.example/app'
+    logout(client)
+    assert login_user(client).status_code == 303
+    assert card_href(client.get('/home').text, 'tracearr-restored') == 'https://tracearr.example/app'

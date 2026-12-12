@@ -126,6 +126,11 @@ def validate(db,page,value):
 
 def save(db,page,value,expected,publish=False):
     value=validate(db,page,value)
+    if any(block['kind'] == 'applications' and 'tracearr' in block.get('applications', [])
+           and block.get('application_behaviors', {}).get('tracearr', {}).get('mode') == 'guide'
+           for block in value['blocks']):
+        from .page_builder import ensure_defaults
+        ensure_defaults(db)
     if publish:
         from .application_behavior import destination
         apps={app['key']:app for app in catalog(db,editor=True)}

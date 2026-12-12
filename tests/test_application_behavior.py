@@ -57,7 +57,7 @@ def test_two_emby_cards_have_independent_draft_and_published_destinations(client
     assert post(client, '/admin/design/home/application/emby/behavior', {'mode': 'structured'}, '/admin/design/home').status_code == 410
 
 
-@pytest.mark.parametrize('tool', ['radarr', 'sonarr', 'bazarr', 'tracearr', 'tdarr'])
+@pytest.mark.parametrize('tool', ['radarr', 'sonarr', 'bazarr', 'tdarr'])
 def test_native_tools_offer_direct_and_embedded_cards_without_extending_permissions(client, tool):
     setup(client)
     with SessionLocal() as db:
@@ -157,7 +157,7 @@ def test_migration_freezes_legacy_destinations_and_is_idempotent(client, monkeyp
         assert json.loads(db.get(Config, 'portal_published').value) == frozen
 
 
-@pytest.mark.parametrize('tool', ['radarr', 'sonarr', 'bazarr', 'tracearr', 'tdarr'])
+@pytest.mark.parametrize('tool', ['radarr', 'sonarr', 'bazarr', 'tdarr'])
 def test_unconfigured_admin_tool_is_direct_only_and_does_not_enable_proxy(client, tool):
     from app.applications import catalog
     setup(client)

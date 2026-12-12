@@ -15,7 +15,7 @@ router = APIRouter()
 DEVICES = ('mobile', 'tv', 'tablet', 'desktop', 'other')
 
 def service_url(db, service):
-    if service.key=='tracearr':return '/tools/tracearr' if config(db,'tracearr_enabled')=='true' and config(db,'tracearr_interface_enabled','true')=='true' and config(db,'tracearr_public_url') else ''
+    if service.key=='tracearr':return config(db,'tracearr_public_url') or service.browser_url or ''
     if service.key=='emby' and service.browser_url:return '/services/emby/open'
     if service.key=='seerr':
         from .seerr_login import enabled,public_url
@@ -158,7 +158,7 @@ def save_service(request: Request, data=Depends(form)):
     name = str(data.get('name','')).strip()
     if not re.fullmatch(r'[a-z0-9_-]{1,40}',key) or not name or len(name)>100:
         raise ValueError('Invalid service')
-    if key in ('radarr','sonarr','bazarr','tracearr','tdarr'):raise ValueError('How to is unavailable for this application')
+    if key in ('radarr','sonarr','bazarr','tdarr'):raise ValueError('How to is unavailable for this application')
     row = db.get(AccessService,key) or AccessService(key=key)
     row.name = name
     row.browser_url = url_ok(str(data.get('browser_url','')),optional=True)
@@ -181,6 +181,11 @@ def save_service(request: Request, data=Depends(form)):
         if item.access_service==key:
             item.access_service=key;item.label=row.name;item.icon=row.icon;item.icon_url=row.icon_url
             if row.browser_url:item.url=row.browser_url
+    if key == 'tracearr':
+        from .main import set_config
+        from .connection_health import invalidate
+        set_config(db, 'tracearr_public_url', row.browser_url)
+        invalidate(db, 'tracearr')
     db.commit()
     return redirect('/admin/integrations')
 
@@ -189,7 +194,7 @@ def create_guide(request: Request, data=Depends(form)):
     require_admin(request)
     db = request.state.db
     key = str(data.get('service_key',''))
-    if key in ('radarr','sonarr','bazarr','tracearr','tdarr'):raise ValueError('How to is unavailable for this application')
+    if key in ('radarr','sonarr','bazarr','tdarr'):raise ValueError('How to is unavailable for this application')
     if not db.get(AccessService,key):
         raise ValueError('Invalid service')
     value = validated(data)

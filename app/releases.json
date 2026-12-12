@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.6.2",
+    "date": "2026-12-12",
+    "changes": [
+      "Center the keep-me-logged-in toggle and label together on the sign-in form.",
+      "Show cover artwork for the most-watched series, with a full wrapping title when artwork is unavailable.",
+      "Restore Tracearr application cards with direct links and access guides for ordinary portal members.",
+      "Preserve Tracearr card placement when saving and publishing page layouts.",
+      "Show Tracearr online/offline status using its API connection or public interface address.",
+      "Keep Tracearr browser links and health-check addresses synchronized when publishing tutorials."
+    ],
+    "features": [
+      {
+        "title": "Portal applications",
+        "text": "Show cover artwork for the most-watched series, with a full wrapping title when artwork is unavailable."
+      },
+      {
+        "title": "Portal applications",
+        "text": "Restore Tracearr application cards with direct links and access guides for ordinary portal members."
+      }
+    ],
+    "fixes": [
+      "Center the keep-me-logged-in toggle and label together on the sign-in form.",
+      "Preserve Tracearr card placement when saving and publishing page layouts.",
+      "Show Tracearr online/offline status using its API connection or public interface address.",
+      "Keep Tracearr browser links and health-check addresses synchronized when publishing tutorials."
+    ]
+  },
+  {
     "version": "0.6.1",
     "date": "2026-12-12",
     "changes": [

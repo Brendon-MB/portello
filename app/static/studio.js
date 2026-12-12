@@ -182,7 +182,7 @@
  const chosen=b.applications||[],list=el('div',undefined,'application-selection');let dragged=null;
  inspector.append(el('p',undefined,'application-count'));inspector.lastChild.textContent=t('Applications')+': '+chosen.length+' / '+(b.columns||3);
  const expanded=applicationPanels.has(b.id)?applicationPanels.get(b.id):chosen[0];
- for(const app of [...boot.services].filter(app=>app.key!=='tracearr'||(b.audience?!b.audience.everyone&&b.audience.admins&&!b.audience.groups?.length:b.visibility==='admins')).sort((a,c)=>(chosen.includes(a.key)?chosen.indexOf(a.key):999)-(chosen.includes(c.key)?chosen.indexOf(c.key):999))){
+ for(const app of [...boot.services].sort((a,c)=>(chosen.includes(a.key)?chosen.indexOf(a.key):999)-(chosen.includes(c.key)?chosen.indexOf(c.key):999))){
   const enabled=chosen.includes(app.key),name=app.key==='account'?t('My account'):app.name,row=el('div',undefined,'application-choice'),header=el('div',undefined,'application-choice-header');row.append(header);
   row.ondragover=e=>{if(dragged)e.preventDefault();};row.ondrop=e=>{e.preventDefault();if(!dragged||dragged===app.key||!chosen.includes(app.key))return;change(()=>{b.applications=chosen.filter(k=>k!==dragged);b.applications.splice(b.applications.indexOf(app.key),0,dragged);});settings();};
   const checkbox=check(header,'',enabled,on=>{if(on&&chosen.length>=(b.columns||3)){settings();return;}change(()=>{b.applications=on?[...chosen,app.key]:chosen.filter(k=>k!==app.key);if(on&&app.default_mode){b.application_behaviors||={};b.application_behaviors[app.key]||={mode:app.default_mode};}});applicationPanels.set(b.id,on?app.key:null);settings();});checkbox.setAttribute('aria-label',name);checkbox.disabled=!enabled&&chosen.length>=(b.columns||3);

@@ -102,6 +102,10 @@ def choices(request:Request,key:str,action:str,data=Depends(form)):
     if action=='publish':
         set_config(db,'howto_root_published_'+key,root)
         service.browser_url=browser
+        if key == 'tracearr':
+            set_config(db, 'tracearr_public_url', browser)
+            from .connection_health import invalidate
+            invalidate(db, 'tracearr')
     access.save(db,service,nodes,expected,action=='publish',mode=mode)
     request.state.audit_detail=('Published' if action=='publish' else 'Saved draft')+': '+service.name+' How to, '+str(len(nodes))+' choices'
     return {'version':db.get(type(service),key).access_version,'nodes':nodes,'root':json.loads(root),'guides':catalog}

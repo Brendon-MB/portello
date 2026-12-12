@@ -2,6 +2,7 @@
 import json,time
 from datetime import datetime,timezone,timedelta
 from collections import Counter
+from urllib.parse import urlencode
 from sqlalchemy import select
 from .models import PortalCache,GroupMember,LibraryPreference,LibraryEvent
 from .mailer import config
@@ -149,7 +150,21 @@ def tracearr_metrics(db,user,block):
     daily=Counter()
     for r in history:daily[str(r.get('started_at',''))[:10]]+=max(0,r.get('duration_ms') or 0)/3600000
     chart=[{'day':k,'hours':round(v,2)} for k,v in sorted(daily.items())] if 'activity' in block.get('metrics',[]) else []
-    return {'period_start':start.date().isoformat(),'period_end':current.date().isoformat(),'chart':chart,'metrics':[{'label':METRICS['widget_tracearr'][k],'value':values[k]} for k in block.get('metrics',['watch_time','favorite']) if k!='activity' and (k!='bandwidth' or all(type(r.get('bitrate')) in (int,float) for r in history))]}
+    metrics = [{'key': k, 'label': METRICS['widget_tracearr'][k], 'value': values[k]}
+               for k in block.get('metrics', ['watch_time', 'favorite'])
+               if k != 'activity' and (k != 'bandwidth' or all(type(r.get('bitrate')) in (int, float) for r in history))]
+    if favorite:
+        title = favorite[0][0]
+        series_ids = {str(row['grandparent_rating_key']) for row in history
+                      if row.get('show_title') == title and row.get('grandparent_rating_key')}
+        params = {'title': title}
+        if len(series_ids) == 1:
+            params['item_id'] = next(iter(series_ids))
+        for metric in metrics:
+            if metric['key'] == 'favorite':
+                metric['cover_url'] = '/widgets/series-cover?' + urlencode(params)
+    return {'period_start': start.date().isoformat(), 'period_end': current.date().isoformat(),
+            'chart': chart, 'metrics': metrics}
 
 def library_events(db,user,block):
     from .library_updates import source_fingerprint,event_accessible
@@ -176,7 +191,7 @@ def display(db,user,block,editor=False):
         chart=[]
         if block['kind']=='widget_tracearr':
             values={'watch_time':'12 h 40','plays':8,'favorite':'Severance','direct':6,'transcoded':2,'bandwidth':'4.20 GB','comparison':'+2.5 h'}
-            metrics=[{'label':METRICS['widget_tracearr'][k],'value':values[k]} for k in block.get('metrics',['watch_time','favorite']) if k!='activity']
+            metrics=[{'key':k,'label':METRICS['widget_tracearr'][k],'value':values[k]} for k in block.get('metrics',['watch_time','favorite']) if k!='activity']
             if 'activity' in block.get('metrics',[]):chart=[{'day':start.date().isoformat(),'hours':2.5}]
         return {'period_start':start.date().isoformat(),'period_end':end.date().isoformat(),'chart':chart,'metrics':metrics,'events':[{'title':'The Batman','detail':'Your request is now available.','href':'#','kind':'request'}] if block['kind']=='widget_library' else [],'preview':True}
     if not user or not user.active or user.emby_missing:return None

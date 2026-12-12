@@ -14,6 +14,7 @@ from .connections import emby_connection,media_kind
 
 def configured(db,service):
     if service=='emby':return bool(config(db,'emby_url') and config(db,'emby_api_key'))
+    if service=='tracearr' and config(db,'tracearr_public_url'):return True
     return config(db,service+'_enabled')=='true' and bool(config(db,service+'_url') and (service=='tdarr' or config(db,service+'_api_key')))
 
 
@@ -43,11 +44,11 @@ def probe(service,values):
             diagnostics.update(reachable=True,server_http_status=server_status,server_response_ms=round((time.perf_counter()-server_started)*1000,1))
         except httpx.RequestError:
             diagnostics.update(server_response_ms=round((time.perf_counter()-server_started)*1000,1))
-        if service=='tdarr':
+        if service=='tdarr' or values.get('interface_only'):
             diagnostics['interface_only']=True
             diagnostics['api_valid']=False
             diagnostics['interface_valid']=diagnostics['reachable'] and 200<=diagnostics.get('server_http_status',0)<400
-            return ('connected','Interface reachable; embedding must be verified in the browser') if diagnostics['interface_valid'] else ('error','Server unreachable')
+            return ('connected','Interface reachable' if service=='tracearr' else 'Interface reachable; embedding must be verified in the browser') if diagnostics['interface_valid'] else ('error','Server unreachable')
         api_started=time.perf_counter()
         with httpx.Client(timeout=5,trust_env=False,follow_redirects=False) as client:response=client.get(base+path,headers=headers)
         diagnostics.update(api_http_status=response.status_code,api_response_ms=round((time.perf_counter()-api_started)*1000,1))
@@ -86,8 +87,13 @@ def _checks(db,refresh=False):
         if not configured(db,service):
             result[service]={'state':'unconfigured','detail':'Connection not configured','checked_at':None};continue
         if refresh is True or refresh==service or not row or current-row.checked_at>=60:
-            base,key=emby_connection() if service=='emby' else (config(db,service+'_url'),decrypt(config(db,service+'_api_key')))
-            pending[service]={'url':base,'key':key,'kind':media_kind(db)}
+            interface_only = service == 'tracearr' and not (
+                config(db, 'tracearr_enabled') == 'true' and config(db, 'tracearr_url') and config(db, 'tracearr_api_key'))
+            if interface_only:
+                base, key = config(db, 'tracearr_public_url'), ''
+            else:
+                base,key=emby_connection() if service=='emby' else (config(db,service+'_url'),decrypt(config(db,service+'_api_key')))
+            pending[service]={'url':base,'key':key,'kind':media_kind(db),'interface_only':interface_only}
         else:result[service]={'state':row.state,'detail':row.detail,'checked_at':row.checked_at}
     # Network calls do not share the ORM session and run concurrently with bounded timeouts.
     if pending:

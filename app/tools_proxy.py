@@ -32,7 +32,11 @@ def tdarr_headers(incoming):
 def allowed_tools(db,user):
     if not user:return []
     grants=json.loads(user.tool_access) if user else []
-    return [key for key in TOOLS if key in grants and config(db,key+'_enabled')=='true' and (key not in ('tracearr','tdarr') or config(db,key+'_interface_enabled','true')=='true') and (key not in ('tracearr','tdarr') or user.admin)]
+    allowed = [key for key in PROXY_TOOLS if key in grants and config(db,key+'_enabled')=='true'
+               and (key != 'tdarr' or user.admin and config(db,key+'_interface_enabled','true')=='true')]
+    if config(db, 'tracearr_public_url') and config(db, 'tracearr_interface_enabled', 'true') == 'true':
+        allowed.append('tracearr')
+    return allowed
 
 def configure_tools(request,data):
     require_admin(request);db=request.state.db;prepared={}
