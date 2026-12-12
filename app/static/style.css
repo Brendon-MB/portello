@@ -116,3 +116,8 @@ button.is-saved{background:#123c32!important;color:#aff3ce!important;border-colo
 .portal-block.kind-columns[data-column-alignment]{display:flex;flex-direction:column;align-items:stretch;align-self:stretch}
 .portal-block.kind-columns[data-column-alignment]>.design-columns[data-vertical-align]{flex:1;min-height:0;align-items:stretch}
 .portal-block.kind-columns>.design-columns[data-vertical-align]>.design-slot{align-content:var(--column-content-align,start)}
+
+/* Lift the cover beside the date range when all four metrics fit on one row. */
+@container (min-width:462px){
+ .widget-activity-metrics>.widget-series:last-child:nth-child(4) .widget-series-cover:not([hidden]){margin-top:-36px}
+}

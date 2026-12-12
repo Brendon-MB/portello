@@ -1,17 +1,14 @@
-# Gatearr 0.6.3
+# Gatearr 0.6.4
 
 ## Interface adjustments
 
-- Align all viewing-activity labels on a shared row.
-- Center the most-watched series cover over its label, with numeric values aligned to the cover's lower edge.
-- Add Horizontal alignment (Left, Center, Right) and Vertical alignment (Top, Middle, Bottom) controls to Columns blocks.
-- Position column content within the full available block height.
+- Lift the series cover and metric values by 36 pixels when the four-metric activity layout fits on one row.
+- Preserve cover size and aligned metric labels, with normal spacing for narrower layouts.
 
 ## Fixes
 
-- Resolve the public Tracearr tutorial address for existing guides, editor previews and address placeholders.
-- Show a Tracearr account sign-in hint in its tutorials.
-- Preserve existing column alignment until a vertical alignment is explicitly selected.
+- Use the existing editable sign-in instruction for Tracearr tutorial headers.
+- Apply saved language customizations to both draft previews and published tutorials.
 
 ## Upgrade
 

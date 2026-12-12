@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.6.4",
+    "date": "2026-12-13",
+    "changes": [
+      "Reduce empty space in the four-metric viewing activity layout while preserving cover size and label alignment.",
+      "Use the shared editable sign-in instruction in Tracearr tutorial headers and previews."
+    ],
+    "features": [],
+    "fixes": [
+      "Reduce empty space in the four-metric viewing activity layout while preserving cover size and label alignment.",
+      "Use the shared editable sign-in instruction in Tracearr tutorial headers and previews."
+    ]
+  },
+  {
     "version": "0.6.3",
     "date": "2026-12-13",
     "changes": [
