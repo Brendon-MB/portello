@@ -44,12 +44,12 @@ def howto_editor(request,key):
         from .page_builder import ensure_defaults
         ensure_defaults(db);db.commit()
     service=access.service_or_404(db,key)
-    return render(request,'visual_howto.html',howto_data={'type':'choices','key':key,'name':service.name,'version':service.access_version,'nodes':[{**node,'icon':access.category_icon(node)} for node in access.load(service,True)],'guides':guide_catalog(db,key),'server_url':service.server_url,'root':json.loads(config(db,'howto_root_draft_'+key,'{}')),'browser_url':service.browser_url},service=service)
+    return render(request,'visual_howto.html',howto_data={'type':'choices','key':key,'name':service.name,'version':service.access_version,'nodes':[{**node,'icon':access.category_icon(node)} for node in access.load(service,True)],'guides':guide_catalog(db,key),'server_url':guides.guide_address(service,request.state.db),'root':json.loads(config(db,'howto_root_draft_'+key,'{}')),'browser_url':service.browser_url},service=service)
 
 def guide_editor(request,guide_id):
     require_admin(request);row=guides.guide_or_404(request.state.db,guide_id)
     service=access.service_or_404(request.state.db,row.service_key)
-    return render(request,'visual_howto.html',howto_data={'type':'guide','id':row.id,'nodes':access.load(service,True),'key':row.service_key,'name':service.name,'version':row.version,'article':json.loads(row.draft),'published':bool(row.published),'publication_state':publication_state(row),'server_url':service.server_url},service=service)
+    return render(request,'visual_howto.html',howto_data={'type':'guide','id':row.id,'nodes':access.load(service,True),'key':row.service_key,'name':service.name,'version':row.version,'article':json.loads(row.draft),'published':bool(row.published),'publication_state':publication_state(row),'server_url':guides.guide_address(service,request.state.db)},service=service)
 
 @router.post('/admin/visual-howto/{key}/{action}')
 def choices(request:Request,key:str,action:str,data=Depends(form)):

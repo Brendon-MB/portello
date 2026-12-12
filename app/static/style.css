@@ -105,3 +105,14 @@ button.is-saved{background:#123c32!important;color:#aff3ce!important;border-colo
 
 .widget-metrics .widget-series-cover{display:block;width:72px;max-width:100%;height:auto;aspect-ratio:2/3;object-fit:contain;border-radius:6px;margin-bottom:8px}
 .widget-metrics .widget-series-title{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:14px;line-height:1.4}
+
+.widget-metrics.widget-activity-metrics{row-gap:4px}
+.widget-metrics.widget-activity-metrics>div{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:4px}
+.widget-activity-value{align-self:end;min-width:0}
+.widget-activity-value .widget-series-cover{margin:0 auto}
+.widget-activity-metrics>.widget-series{text-align:center}
+.widget-metrics.widget-activity-metrics>div>span{margin-top:0}
+
+.portal-block.kind-columns[data-column-alignment]{display:flex;flex-direction:column;align-items:stretch;align-self:stretch}
+.portal-block.kind-columns[data-column-alignment]>.design-columns[data-vertical-align]{flex:1;min-height:0;align-items:stretch}
+.portal-block.kind-columns>.design-columns[data-vertical-align]>.design-slot{align-content:var(--column-content-align,start)}

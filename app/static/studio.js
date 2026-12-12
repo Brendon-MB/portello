@@ -261,7 +261,8 @@
   if((b.items||[]).length<30)inspector.append(button('Add a question',()=>{change(()=>{b.items||=[];b.items.push({id:id(),question:'Your question',answer:'Your answer'});});settings();}));
  }
 
- select(inspector,'Alignment',b.style?.align||'left',[['left','Left'],['center','Center'],['right','Right']],v=>change(()=>{b.style||={};b.style.align=v;}));
+ select(inspector,b.kind==='columns'?'Horizontal alignment':'Alignment',b.style?.align||'left',[['left','Left'],['center','Center'],['right','Right']],v=>change(()=>{b.style||={};b.style.align=v;}));
+ if(b.kind==='columns')select(inspector,'Vertical alignment',b.vertical_align||(headerPage?'middle':'top'),[['top','Top'],['middle','Middle'],['bottom','Bottom']],v=>change(()=>{b.vertical_align=v;}));
  if(b.kind==='text'){
   const spacing=el('div',undefined,'text-spacing-controls');inspector.append(spacing);for(const [key,label,fallback]of [['padding_vertical','Vertical padding (px)',16],['padding_horizontal','Horizontal padding (px)',24]]){const input=field(spacing,label,b.style?.[key]??b.style?.padding??fallback,v=>change(()=>{b.style||={};b.style[key]=Math.max(0,Math.min(100,Math.round(Number(v)||0)));}),'number');input.min='0';input.max='100';}
   const appearance=el('fieldset',undefined,'text-appearance');appearance.append(el('legend','Background and border'));inspector.append(appearance);

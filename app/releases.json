@@ -1,5 +1,26 @@
 [
   {
+    "version": "0.6.3",
+    "date": "2026-12-13",
+    "changes": [
+      "Align viewing-activity labels on a shared row and center series artwork over its label.",
+      "Show the public Tracearr address in tutorial headers, editor previews and address placeholders.",
+      "Add independent horizontal and vertical alignment controls to Columns blocks.",
+      "Use the full Columns block height when positioning content beside taller neighboring blocks."
+    ],
+    "features": [
+      {
+        "title": "Column alignment",
+        "text": "Add independent horizontal and vertical alignment controls to Columns blocks."
+      }
+    ],
+    "fixes": [
+      "Align viewing-activity labels on a shared row and center series artwork over its label.",
+      "Show the public Tracearr address in tutorial headers, editor previews and address placeholders.",
+      "Use the full Columns block height when positioning content beside taller neighboring blocks."
+    ]
+  },
+  {
     "version": "0.6.2",
     "date": "2026-12-12",
     "changes": [

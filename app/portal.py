@@ -98,6 +98,7 @@ def validate(layout):
                 if not re.fullmatch(r'(?:home|p-[1-9][0-9]*)',str(block.get('page_key',''))):raise ValueError('Select a page')
             elif layout.get('page') in ('home','login','footer'):raise ValueError('Device navigation buttons belong on an access guide subpage.')
         if block['kind']=='columns' and block.get('columns',2) not in (1,2,3):raise ValueError('Choose one, two or three columns')
+        if block['kind']=='columns' and block.get('vertical_align','top') not in ('top','middle','bottom'):raise ValueError('Invalid vertical alignment')
         if block.get('visibility','everyone') not in ('everyone','admins','members'):raise ValueError('Invalid visibility')
         if not re.fullmatch(r'[a-z0-9_-]{1,40}', block.get('menu_key', 'main')):
             raise ValueError('Invalid menu ID')

@@ -23,6 +23,15 @@ def service_url(db, service):
         return service.browser_url or public_url(db)
     return service.browser_url or ''
 
+def guide_address(service, db=None):
+    """Resolve the public tutorial address for existing and newly created services."""
+    if service.server_url:
+        return service.server_url
+    if service.key == 'tracearr':
+        return (config(db, 'tracearr_public_url') if db is not None else '') or service.browser_url or ''
+    return ''
+
+
 def access_href(db, key):
     from .access import access_href as href
     return href(db,key)
@@ -56,7 +65,8 @@ def normalize(db,value,guide_id):
 def display(raw, service, user, locale, db=None):
     value = json.loads(raw)
     # Public client address is explicitly configured. Never use the private media-server address.
-    address = service.server_url
+    address = guide_address(service, db)
+    value['server_url'] = address
     parsed = urlsplit(address)
     variables = {'server_url': address, 'server_host': parsed.hostname or '', 'server_port': str(parsed.port or (443 if parsed.scheme == 'https' else 80)) if address else '', 'username': user.name}
     def text(source,rich=False):
