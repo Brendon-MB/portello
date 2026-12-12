@@ -19,8 +19,8 @@ from starlette.concurrency import run_in_threadpool
 from .db import SessionLocal
 from .models import User, Session, Token, Config, MenuItem, RateBucket, MailJob, AccessService
 from .settings import settings
-from .security import digest, password_ok, password_policy, email_ok, url_ok, encrypt, decrypt, origin as url_origin
-from .emby import emby, EmbyError
+from .security import hasher, verify, digest, password_ok, password_policy, email_ok, url_ok, encrypt, decrypt, origin as url_origin
+from .emby import emby, EmbyError, EmbyUnavailable
 from .mailer import config, send, DEFAULTS, mail_template
 from . import rich_mail
 from .integrations import SECRET_CONFIG, queue_user, queue_all, run_jobs
@@ -69,16 +69,19 @@ def sync_users(db):
         db.flush()
         from .avatars import observe as observe_photo
         observe_photo(db,row,item)
-        active = not row.portal_disabled and not item.get("Policy", {}).get("IsDisabled", False)
+        active = not row.portal_disabled and not item.get("Policy", {}).get("IsDisabled", False) and item.get("HasPassword") is not False
         if row.active and not active:
             row.version += 1
         row.active = active
+        if not active:
+            row.password_hash = None
     for row in db.scalars(select(User).where(User.emby_id.is_not(None))):
         if row.emby_id not in ids:
             row.emby_missing = True
             if row.active:
                 row.version += 1
             row.active = False
+            row.password_hash = None
     set_config(db, "emby_sync_error", "")
     set_config(db, "emby_sync_at", str(sync_time))
     set_config(db, "emby_sync_attempt_at", str(now()))
@@ -391,8 +394,16 @@ def require_admin(request):
     if not user.admin or not user.emby_id:
         raise HTTPException(403, 'Administrator access required')
     if not getattr(request.state,'admin_native_checked',False):
+        from .connection_health import public_status
+        if public_status(request.state.db, "emby") == "offline":
+            request.state.admin_native_checked = True
+            return user
         try:remote=emby.user(user.emby_id)
-        except EmbyError:raise HTTPException(503,'Media server verification unavailable. Try again later.')
+        except EmbyUnavailable:
+            request.state.admin_native_checked = True
+            return user
+        except EmbyError:
+            raise HTTPException(503, 'Media server verification unavailable. Try again later.')
         if remote.get('Policy',{}).get('IsDisabled') or remote.get('HasPassword') is False:
             user.active=False
             invalidate(request.state.db,user)
@@ -491,7 +502,14 @@ def render(request, template, **kwargs):
     from .tracearr import configured as tracearr_configured
     from .themes import load as load_themes
     from .tools_proxy import allowed_tools
+    from .application_status import notices
+    service_notices = notices(db, request.state.user, locale) if request.state.user else []
+    if not request.state.user:
+        from .connection_health import public_status
+        service_notices = [{"key": "access:emby", "name": media_name,
+                            "state": public_status(db, "emby")}]
     return templates.TemplateResponse(request=request, name=template, context={
+        "service_notices": service_notices,
         "captcha_assets":template in ("login.html","forgot.html","system_page.html") and __import__("app.captcha",fromlist=["enabled"]).enabled(db,"forgot" if layout.get("page")=="forgot" else "login"),"tracearr_available":tracearr_configured(db),"library_preference":lambda target:library_preference(db,target),"csp_nonce":getattr(request.state,"csp_nonce",""),"captcha_enabled":lambda purpose:__import__("app.captcha",fromlist=["enabled"]).enabled(db,purpose),"default_language":source_locale,"setup_languages":{code:name for code,name in i18n.languages(db,all=True).items() if code in i18n.CATALOGS},"password_policy":password_policy(db),"clean_accordion_answer":__import__("app.accordion",fromlist=["clean_answer"]).clean_answer,"clean_content_html":footer.clean_html,"is_page_view":template in ("home.html","login.html","footer_preview.html","system_page.html","account.html"),"style_css":__import__("app.page_design",fromlist=["style_css"]).style_css,"mail_purposes":__import__("app.email_editor",fromlist=["purposes"]).purposes(db),"theme_policy":load_themes(db)['mode'],"guest_appearance":request.cookies.get("gatearr_appearance") if request.cookies.get("gatearr_appearance") in ("light","dark","auto") else "auto","allowed_tools":allowed_tools(db,request.state.user),"support_active":bool(getattr(request.state,'support',None)),
         "setup_error":kwargs.pop("setup_error",getattr(request.state,"setup_error","")),"setup_values":setup_values,"subtitle_admin_locks":lambda target:__import__("app.bazarr_subtitles",fromlist=["admin_lock_context"]).admin_lock_context(db,target),"editable_tools":__import__("app.tools_proxy",fromlist=["editable_tools"]).editable_tools(db),"tool_names":("radarr","sonarr","bazarr","tracearr","tdarr"),"app_version":VERSION,"build_revision":BUILD_REVISION,"update_status":release_status,
         "release_checked_at":datetime.fromtimestamp(release_status.get("checked_at",0),timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
@@ -575,8 +593,11 @@ def rotate(request, user, destination=None, *, remember=None):
     request.state.new_session_digest = digest(raw)
     return response
 
-def invalidate(db, user):
-    db.execute(update(User).where(User.id == user.id).values(version=User.version + 1))
+def invalidate(db, user, *, clear_password=False):
+    values = {"version": User.version + 1}
+    if clear_password or not user.active or user.portal_disabled or user.emby_missing:
+        values["password_hash"] = None
+    db.execute(update(User).where(User.id == user.id).values(**values))
     db.execute(delete(Session).where(Session.user_id == user.id))
     db.execute(update(Token).where(Token.user_id == user.id).values(used=True))
     db.commit()
@@ -647,24 +668,45 @@ def login(request: Request, data=Depends(form)):
             # Resolve the current native name by stable ID, including external renames.
             login_name = emby.user(email_user.emby_id)['Name']
         result = emby.authenticate(login_name, password)
+    except EmbyUnavailable:
+        candidates = list(db.scalars(select(User).where(
+            (func.lower(User.name) == name.lower()) |
+            (func.lower(User.email) == name.lower())
+        )))
+        user = candidates[0] if len(candidates) == 1 else None
+        valid_password = verify(user.password_hash if user else None, password)
+        if (not user or not valid_password or not user.emby_id or
+                not user.active or user.portal_disabled or user.emby_missing):
+            from .captcha import record
+            record(db, 'login', 'login_failed')
+            raise HTTPException(401, 'Unable to sign in. Emby is offline; use credentials previously verified by this portal.')
+        if config(db, 'onboarding_required') == 'true' and not user.admin:
+            raise HTTPException(403, 'The portal is being configured')
+        result = None
     except EmbyError:
         from .captcha import record
         record(db,'login','login_failed')
         raise HTTPException(401, 'Invalid credentials or Emby unavailable')
-    remote = result["User"]
-    if email_user and remote['Id'] != email_user.emby_id:
-        raise HTTPException(401, 'Invalid credentials')
-    if remote.get("HasPassword") is False or remote.get("Policy", {}).get("IsDisabled"):
-        raise HTTPException(401, 'Invalid credentials')
-    user = db.scalar(select(User).where(User.emby_id == remote["Id"]))
-    if config(db,'onboarding_required')=='true' and (not user or not user.admin):
-        raise HTTPException(403,'Le portail est en cours de configuration')
-    if not user:
-        user = User(emby_id=remote["Id"], name=remote["Name"], admin=False, active=True, locale=request.state.locale)
-        db.add(user)
-    if user.portal_disabled:raise HTTPException(401, "Invalid credentials")
-    user.name, user.active, user.emby_missing = remote["Name"], True, False
-    db.commit()
+    else:
+        remote = result["User"]
+        if email_user and remote['Id'] != email_user.emby_id:
+            raise HTTPException(401, 'Invalid credentials')
+        if remote.get("HasPassword") is False or remote.get("Policy", {}).get("IsDisabled"):
+            revoked = db.scalar(select(User).where(User.emby_id == remote["Id"]))
+            if revoked:
+                revoked.active = False
+                invalidate(db, revoked)
+            raise HTTPException(401, 'Invalid credentials')
+        user = db.scalar(select(User).where(User.emby_id == remote["Id"]))
+        if config(db,'onboarding_required')=='true' and (not user or not user.admin):
+            raise HTTPException(403,'Le portail est en cours de configuration')
+        if not user:
+            user = User(emby_id=remote["Id"], name=remote["Name"], admin=False, active=True, locale=request.state.locale)
+            db.add(user)
+        if user.portal_disabled:raise HTTPException(401, "Invalid credentials")
+        user.name, user.active, user.emby_missing = remote["Name"], True, False
+        user.password_hash = hasher.hash(password)
+        db.commit()
     if i18n.language_policy(db)=="user" and request.cookies.get("gatearr_language") in i18n.languages(db):
         user.locale = request.cookies["gatearr_language"]
         db.commit()
@@ -672,10 +714,11 @@ def login(request: Request, data=Depends(form)):
     request.state.audit_subject=user.id
     request.state.audit_action='auth.login'
     response=rotate(request,user,remember=data.get("remember") == "1")
-    from .seerr_login import capture
-    capture(db,user,password,request.state.new_session_digest)
-    from .support import capture as capture_media
-    capture_media(db,user,result,request.state.new_session_digest)
+    if result is not None:
+        from .seerr_login import capture
+        capture(db,user,password,request.state.new_session_digest)
+        from .support import capture as capture_media
+        capture_media(db,user,result,request.state.new_session_digest)
     from .themes import remember_appearance
     return remember_appearance(request,response,user)
 
@@ -698,8 +741,10 @@ def logout(request: Request, data=Depends(form)):
 def account(request: Request):
     user = require_user(request)
     from .avatars import observe as observe_photo
-    try:observe_photo(request.state.db,user,emby.user(user.emby_id));request.state.db.commit()
-    except EmbyError:pass
+    from .connection_health import public_status
+    if public_status(request.state.db, "emby") != "offline":
+        try:observe_photo(request.state.db,user,emby.user(user.emby_id));request.state.db.commit()
+        except EmbyError:pass
     items = list(request.state.db.scalars(select(MenuItem).order_by(MenuItem.position, MenuItem.id)))
     from .bazarr_subtitles import account_context
     return render(request, "account.html", items=items,bazarr_subtitles=account_context(request.state.db,user))
@@ -716,7 +761,7 @@ def change_password(request: Request, data=Depends(form)):
     if result["User"]["Id"] != user.emby_id:
         raise HTTPException(403, 'Emby identity mismatch')
     emby.password(user.emby_id, data["password"], token=result["AccessToken"])
-    invalidate(request.state.db, user)
+    invalidate(request.state.db, user, clear_password=True)
     log.info("Password changed user_id=%s", user.id)
     return redirect("/login")
 
@@ -830,7 +875,7 @@ def reset_password(request: Request, data=Depends(form)):
         emby.password(user.emby_id, data["password"])
     except EmbyError:
         raise HTTPException(502, 'Emby rejected the operation. Request a new link before trying again.')
-    invalidate(db, user)
+    invalidate(db, user, clear_password=True)
     log.info("Password reset user_id=%s", user.id)
     return render(request, "message.html", message='Password changed. Sign in with your new password.')
 

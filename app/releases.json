@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.6.1",
+    "date": "2026-12-12",
+    "changes": [
+      "Sign in during a media-server outage using credentials previously verified by this portal.",
+      "Keep portal administration and locally authorized connected-service access available during media-server outages.",
+      "Show cached connection-problem notices across portal pages."
+    ],
+    "features": [
+      {
+        "title": "Offline portal access",
+        "text": "Sign in during a media-server outage using credentials previously verified by this portal."
+      },
+      {
+        "title": "Offline portal access",
+        "text": "Keep portal administration and locally authorized connected-service access available during media-server outages."
+      },
+      {
+        "title": "Offline portal access",
+        "text": "Show cached connection-problem notices across portal pages."
+      }
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.6.0",
     "date": "2026-11-04",
     "changes": [

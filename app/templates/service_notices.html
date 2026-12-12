@@ -1,0 +1,9 @@
+{% if service_notices %}
+<div aria-live="polite" aria-atomic="true">
+{% for service in service_notices %}
+<p class="application-warning" data-application-warning="{{ service.key }}" {% if service.state != 'offline' %}hidden{% endif %}>
+<strong>{{ service.name }}</strong> {{ _('is currently unavailable. Features that need this service may be interrupted. You can continue using the portal.') }}
+</p>
+{% endfor %}
+</div>
+{% endif %}

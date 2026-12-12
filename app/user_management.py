@@ -58,7 +58,7 @@ def manage(request:Request,uid:int,data=Depends(form)):
         # Commit notification only after the remote server accepts the password.
         from .main import emby
         emby.password(user.emby_id,data['password'])
-        notification(db,user,user.email,'password_changed');db.commit();invalidate(db,user)
+        notification(db,user,user.email,'password_changed');db.commit();invalidate(db,user,clear_password=True)
     else:raise ValueError('Invalid action')
     return redirect('/admin/users/'+str(uid)+'?saved=account')
 

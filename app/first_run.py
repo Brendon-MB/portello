@@ -103,7 +103,7 @@ def claim(request,data):
     db.execute(delete(Session).where(Session.user_id==user.id))
     db.execute(update(Token).where(Token.user_id==user.id).values(used=True))
     user.admin=True
-    user.password_hash=None
+    user.password_hash=main.hasher.hash(str(data['password']))
     user.locale=request.state.locale
     set_config(db,'setup_complete','true')
     set_config(db,'onboarding_required','true')

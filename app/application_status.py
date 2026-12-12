@@ -9,6 +9,16 @@ def service_key(key):
     if key in ('radarr','sonarr','bazarr','tracearr','tdarr'):return key
     return None
 
+def notices(db, user, locale="en"):
+    from .applications import catalog
+    items = catalog(db, user, locale=locale) if user else []
+    return [
+        {"key": item["key"], "name": item["name"],
+         "state": public_status(db, service)}
+        for item in items if (service := service_key(item["key"]))
+    ]
+
+
 @router.get('/api/application-status')
 def status(request:Request):
     from .main import require_user

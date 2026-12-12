@@ -115,10 +115,14 @@ def authorize(db,request,tool):
     user=effective(db,session)
     if not user or tool not in allowed_tools(db,user):return None
     from .main import emby,invalidate
-    from .emby import EmbyError
-    # Proxy requests bypass the portal middleware; enforce native revocation here too.
-    try:remote=emby.user(user.emby_id)
-    except EmbyError:return None
+    from .emby import EmbyError, EmbyUnavailable
+    from .connection_health import public_status
+    # The portal's local grants continue to govern other services during an outage.
+    remote = {}
+    if public_status(db, "emby") != "offline":
+        try:remote=emby.user(user.emby_id)
+        except EmbyUnavailable:pass
+        except EmbyError:return None
     if remote.get('Policy',{}).get('IsDisabled') or remote.get('HasPassword') is False:
         user.active=False;invalidate(db,user);return None
     return type('ProxyAccess',(),{'session_digest':session.digest,'user_id':user.id})()

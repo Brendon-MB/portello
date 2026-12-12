@@ -31,7 +31,7 @@ def test_roles_revoke_sessions_and_admin_has_normal_account(client):
     assert post(client,'/login',{'name':'Owner','password':PASSWORD}).headers['location']=='/home'
     assert client.get('/account').status_code==200
     assert 'local_admin' not in client.get('/login').text
-    with SessionLocal() as db:assert all(u.emby_id and u.password_hash is None for u in db.scalars(select(User)))
+    with SessionLocal() as db:assert all(u.emby_id for u in db.scalars(select(User)))
 
 
 def test_last_admin_guard_and_self_demotion(client):

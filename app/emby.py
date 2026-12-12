@@ -10,6 +10,10 @@ _ADMIN = object()
 class EmbyError(Exception):
     pass
 
+class EmbyUnavailable(EmbyError):
+    """The upstream could not be reached or returned a server failure."""
+
+
 class EmbyClient:
     kind='emby'
     def __init__(self,base_url=None,api_key=None):
@@ -34,7 +38,13 @@ class EmbyClient:
                 response = client.request(method, base + path, headers=headers, **kwargs)
             response.raise_for_status()
             return response.json() if response.content else None
-        except (httpx.HTTPError, ValueError) as exc:
+        except httpx.RequestError as exc:
+            raise EmbyUnavailable("Media server unavailable") from exc
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code >= 500:
+                raise EmbyUnavailable("Media server unavailable") from exc
+            raise EmbyError("Emby indisponible ou accès refusé") from exc
+        except ValueError as exc:
             raise EmbyError("Emby indisponible ou accès refusé") from exc
 
     def authenticate(self, name, password):

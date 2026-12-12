@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app import main
 from app.db import SessionLocal
 from app.models import User, Token, Session, Config, MenuItem, MailJob
-from app.security import digest, decrypt
+from app.security import digest, decrypt, verify
 from app.settings import settings
 
 PASSWORD = 'AdminPassword123!'
@@ -78,7 +78,7 @@ def test_setup_once_and_admin_login(client):
     assert post(client, '/setup', {'name': 'Other', 'email': 'other@example.com', 'password': PASSWORD}, '/admin').status_code == 403
     with SessionLocal() as db:
         admin = db.scalar(select(User).where(User.admin.is_(True)))
-        assert admin.password_hash is None
+        assert verify(admin.password_hash, PASSWORD)
         assert admin.emby_id=='admin-1'
     logout(client)
     assert post(client, '/login', {'name': 'Owner', 'password': PASSWORD}).status_code == 303

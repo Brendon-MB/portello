@@ -1,3 +1,12 @@
+# Gatearr 0.6.1
+
+## Improvements
+
+- Verify the last successfully used Emby or Jellyfin password locally during connection failures or upstream server errors.
+- Keep valid portal sessions, portal settings, and locally authorized service proxies available during media-server outages.
+- Show connection-problem notices for the configured services visible to each user, refreshed every minute.
+
+
 # 0.5.1 — 2 November 2026
 
 ## 0.6.0 — 2026-11-04

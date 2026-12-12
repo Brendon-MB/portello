@@ -1,17 +1,16 @@
-# Gatearr 0.6.0 — public beta
+# Gatearr 0.6.1
 
 ## Improvements
 
-- **Themes:** Six new light and dark themes with matching Gatearr logos and a visual preset gallery.
-- **Text editing:** Insert guide and email variables at the cursor with convenient buttons.
-
-## Fixes
-
-- Keep theme previews separate from saved palettes and prevent overlapping theme saves.
-- Preserve the selected appearance mode when applying and publishing a theme.
+- Verify the last successfully used Emby or Jellyfin password locally during connection failures or upstream server errors.
+- Keep valid portal sessions, portal settings, and locally authorized service proxies available during media-server outages.
+- Show connection-problem notices for the configured services visible to each user, refreshed every minute.
 
 ## Upgrade
 
-Back up the complete `/data` volume, including `bootstrap.json` or your configured encryption key. Update to `ghcr.io/heklalab/gatearr:0.6.0` or `latest`. No new database migrations are required. Existing custom logos, settings and content are preserved.
-
-See [upgrade instructions](https://github.com/HeklaLab/gatearr/blob/main/UPGRADING.md).
+Back up the complete /data volume and retain the existing secret key. No database migration is required.
+After upgrading, each user must complete one successful online login before offline login is available.
+Passwords are stored as Argon2 hashes. Explicit authentication rejection never triggers offline login.
+External password changes refresh the local hash on the next successful online login. Account revocation
+is enforced when detected by the existing media-server synchronization or online account checks.
+The Docker personal tag continues to identify the newest personal release.

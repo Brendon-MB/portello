@@ -3,6 +3,8 @@ import pytest
 from app.emby import EmbyClient, EmbyError
 
 def transport_client(monkeypatch, handler):
+    # Contract tests configure their own upstream instead of inheriting a previous test's database.
+    monkeypatch.setattr("app.emby.emby_connection", lambda: ("http://emby.test/emby", "test-api-key"))
     original = httpx.Client
     monkeypatch.setattr(httpx, 'Client', lambda **kwargs: original(transport=httpx.MockTransport(handler), **kwargs))
 
