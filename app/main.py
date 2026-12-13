@@ -386,10 +386,11 @@ def limit(request, action, identity="", maximum=5, window=900):
             "expires": case((RateBucket.expires < now(), now()+window), else_=RateBucket.expires),
         }))
     db.commit()
-    if any(db.get(RateBucket, key).count > maximum for key in keys):
+    blocked = [db.get(RateBucket, key) for key in keys if db.get(RateBucket, key).count > maximum]
+    if blocked:
         from .captcha import record
         record(db,action if action in ('login','forgot') else 'captcha','blocked')
-        raise HTTPException(429, 'Too many attempts. Try again in a few minutes.', headers={"Retry-After": str(window)})
+        raise HTTPException(429, 'Too many attempts. Try again in a few minutes.', headers={"Retry-After": str(max(1, max(bucket.expires for bucket in blocked) - now() + 1))})
 
 def require_user(request):
     if not request.state.user:

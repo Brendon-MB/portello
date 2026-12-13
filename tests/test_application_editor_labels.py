@@ -11,7 +11,7 @@ def test_editor_distinguishes_builtin_and_custom_sonarr_without_renaming_tiles(c
         db.add(item);db.commit()
         custom='menu:'+str(item.id)
         entries={app['key']:app for app in catalog(db,editor=True)}
-        assert entries['sonarr']['editor_label']=='Sonarr · Built-in'
-        assert entries[custom]['editor_label']=='Sonarr · Custom link'
+        assert entries['sonarr']['editor_label']=='Sonarr · API'
+        assert entries[custom]['editor_label']=='Sonarr · Custom'
         assert entries['sonarr']['name']==entries[custom]['name']=='Sonarr'
         assert all('editor_label' not in app for app in catalog(db))

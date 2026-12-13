@@ -175,7 +175,7 @@ body:has(.studio) .shell{display:block;max-width:1800px;width:100%;box-sizing:bo
 }
 
 /* Compact question editors; expanded state belongs only to this editor session. */
-.accordion-editor-panel{margin:12px 0;border:1px solid var(--line);border-radius:14px;min-width:0;overflow:hidden}
+.studio-inspector details.accordion-editor-panel{margin:12px 0;padding:0;border:1px solid var(--line);border-radius:14px;min-width:0;overflow:hidden}
 .accordion-editor-panel>summary{padding:14px 16px;cursor:pointer;font-weight:600;overflow-wrap:anywhere;line-height:1.5}
 .accordion-editor-panel>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 .accordion-editor-panel>.accordion-editor{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:16px}

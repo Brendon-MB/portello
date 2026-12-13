@@ -47,7 +47,7 @@ def catalog(db,user=None,editor=False,locale='en'):
                 app['editor_label'] = app['name']
                 continue
             custom = app['key'].startswith('menu:') or app['key'].startswith('access:service-')
-            app['editor_label'] = app['name'] + ' · ' + translate('Custom link' if custom else 'Built-in', locale)
+            app['editor_label'] = app['name'] + ' · ' + translate('Custom' if custom else 'API', locale)
     return [describe(db, app) for app in result]
 
 def normalize(layout,db):

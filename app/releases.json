@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.7.2",
+    "date": "2026-12-13",
+    "changes": [
+      "Redirect signed-out or expired-session visits to /home to the sign-in page.",
+      "Shorten application editor labels to API and Custom without renaming published tiles.",
+      "Remove inherited padding above collapsed accordion question headings.",
+      "Disable frosted-glass effects on transparent blocks in editor previews and published pages.",
+      "State that rate-limited template tests send no email and show the actual remaining retry delay."
+    ],
+    "features": [],
+    "fixes": [
+      "Redirect signed-out or expired-session visits to /home to the sign-in page.",
+      "Shorten application editor labels to API and Custom without renaming published tiles.",
+      "Remove inherited padding above collapsed accordion question headings.",
+      "Disable frosted-glass effects on transparent blocks in editor previews and published pages.",
+      "State that rate-limited template tests send no email and show the actual remaining retry delay."
+    ]
+  },
+  {
     "version": "0.7.1",
     "date": "2026-12-13",
     "changes": [

@@ -16,6 +16,8 @@ router = APIRouter()
 
 @router.get('/home')
 def home(request: Request):
+    if not request.state.user:
+        return redirect('/login')
     require_user(request)
     from .page_builder import enforce_home
     enforce_home(request.state.db,request.state.user)

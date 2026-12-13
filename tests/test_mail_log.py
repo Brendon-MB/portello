@@ -181,3 +181,40 @@ def test_template_expanded_by_sanitization_is_rejected_before_save(client, trans
     assert response.status_code == 400
     assert '50,000 characters after formatting' in response.text
     assert client.get('/admin/mail-editor').status_code == 200
+
+
+@pytest.mark.parametrize('seasons,email', [(False,False),(True,False),(False,True),(True,True)])
+def test_season_template_test_sends_regardless_of_personal_notification_preferences(client,transport,monkeypatch,seasons,email):
+    from app.models import LibraryPreference
+    setup(client);smtp(client)
+    monkeypatch.setattr('app.tracearr.configured',lambda db:True)
+    with SessionLocal() as db:
+        admin=db.scalar(select(User).where(User.emby_id=='admin-1'))
+        recipient=admin.email
+        db.merge(LibraryPreference(user_id=admin.id,seasons=seasons,email=email,statistics=True));db.commit()
+    response=edit(client,purpose='new_season',action='test',subject='${title}: season ${season}',html='<p>Season ${season} of ${title}</p>')
+    assert response.status_code==200
+    assert len(transport.messages)==1
+    assert transport.messages[0]['To']==recipient
+    assert transport.messages[0]['Subject']=='Fargo: season 5'
+    rows=records()
+    assert len(rows)==1 and rows[0].state=='accepted' and rows[0].context=='template_test'
+    with SessionLocal() as db:
+        preference=db.get(LibraryPreference,admin.id)
+        assert preference.seasons is seasons and preference.email is email
+
+
+def test_rate_limited_template_test_reports_remaining_wait_and_sends_nothing(client,transport,monkeypatch):
+    from app.models import RateBucket
+    from app.security import digest
+    setup(client);smtp(client)
+    with SessionLocal() as db:
+        admin=db.scalar(select(User).where(User.emby_id=='admin-1'))
+        db.merge(RateBucket(key=digest('mail_preview_test:identity:'+str(admin.id)),count=5,expires=main.now()+42));db.commit()
+    response=edit(client,action='test')
+    assert response.status_code==429
+    assert 'No test email sent.' in response.text
+    seconds=int(response.headers['retry-after'])
+    assert 40 <= seconds <= 43
+    assert 'Try again in '+str(seconds)+' seconds.' in response.text
+    assert transport.messages==[] and records()==[]

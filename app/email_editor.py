@@ -59,7 +59,14 @@ def save(request:Request,data=Depends(form)):
     action=data.get('action','save')
     if action=='preview':return editor(request,purpose,locale,subject,html)
     if action=='test':
-        limit(request,'mail_preview_test',str(admin.id),maximum=5)
+        try:
+            limit(request,'mail_preview_test',str(admin.id),maximum=5)
+        except HTTPException as exc:
+            if exc.status_code != 429:
+                raise
+            seconds = int((exc.headers or {}).get('Retry-After', '900'))
+            message = i18n.translate('No test email sent. Too many email test attempts. Try again in {seconds} seconds.', locale).format(seconds=seconds)
+            raise HTTPException(429, message, headers=exc.headers) from exc
         # Render without saving the draft or producing a real verification token.
         # Use a nested transaction so the regular SMTP path can send this unsaved draft.
         db=request.state.db

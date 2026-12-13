@@ -1,15 +1,14 @@
-# Gatearr 0.7.1
+# Gatearr 0.7.2
 
-## Interface improvements
+## Fixes
 
-- Show Online / Offline on monitored application tiles, with editable translated labels.
-- Distinguish built-in applications and custom links in Page builder, preserving published tile names.
-- Add Show service warning ribbons under Page colours and layout. This per-page setting is independent of tile warnings and defaults to enabled.
-- Center warning ribbon text and use service brand colours, with a neutral fallback for unrecognised custom applications.
-- Collapse each accordion question editor under its question heading. New questions open automatically; expanded items stay open during editing and reordering.
-- Rename the Access guide block to Device Tutorials. Hide its Add block option when already present, and restore the option when the block is deleted.
-- Remove the duplicate Administration tools shortcut, retaining its empty slot so Manage access stays the same size beside Personalize.
+- Redirect signed-out visits to /home to /login, including expired sessions.
+- Use shorter API / Custom labels for application choices in Page builder.
+- Remove excess space above collapsed accordion question headings.
+- Disable frosted-glass blur on transparent page blocks, including text blocks on My Account.
+- Clearly state that rate-limited email template tests send no email, with the actual remaining wait in seconds.
+- Add coverage confirming that season template tests send independently of personal notification preferences. The existing five-tests-per-15-minutes limit remains unchanged.
 
 ## Upgrade
 
-Continue using ghcr.io/brendon-mb/gatearr:personal. No new database migration is required for this release.
+Continue using ghcr.io/brendon-mb/gatearr:personal. No new database migration is required.

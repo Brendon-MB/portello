@@ -31,7 +31,7 @@ def style_css(value):
     if 'padding_horizontal' in value:css+='padding-inline:'+str(value['padding_horizontal'])+'px;'
     if 'radius' in value:css+='border-radius:'+str(value['radius'])+'px;'
     mode=value.get('background_mode','default')
-    if mode=='transparent':css+='background:transparent;box-shadow:none;'
+    if mode=='transparent':css+='background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;'
     elif mode=='color':css+='background:'+value.get('bg','#0b101b')+';'
     elif mode=='gradient':css+='background:linear-gradient('+str(value.get('angle',135))+'deg,'+value.get('gradient_start','#0b101b')+','+value.get('gradient_end','#159eff')+');'
     elif mode=='picture' and value.get('background_image'):css+='background:center/cover no-repeat url("'+value['background_image']+'");'
