@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.7.5",
+    "date": "2026-12-13",
+    "changes": [
+      "Use matching card-style accordions and compact layouts for Seerr group and individual-user permissions.",
+      "Keep individual permission indicators next to labels and collapse large Emby user selections by default.",
+      "Use five member-list columns on wide screens, with responsive layouts on smaller screens.",
+      "Place the activity Date format selector directly below Period in Page builder."
+    ],
+    "features": [],
+    "fixes": [
+      "Use matching card-style accordions and compact layouts for Seerr group and individual-user permissions.",
+      "Keep individual permission indicators next to labels and collapse large Emby user selections by default.",
+      "Use five member-list columns on wide screens, with responsive layouts on smaller screens.",
+      "Place the activity Date format selector directly below Period in Page builder."
+    ]
+  },
+  {
     "version": "0.7.4",
     "date": "2026-12-13",
     "changes": [

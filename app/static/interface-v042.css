@@ -538,8 +538,28 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
 #group-editor .group-member-grid a{min-width:0;overflow-wrap:anywhere}
 @media(min-width:1400px){
  #group-editor .group-policy-control .policy-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
- #group-editor .group-member-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #group-editor .group-member-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 @media(max-width:1099px){#group-editor .group-member-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:899px){#group-editor .group-policy-control .policy-choices{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:599px){#group-editor .group-member-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Shared compact permission layout for Seerr groups and individual accounts. */
+.seerr-categories{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:16px 0}
+.seerr-categories .seerr-category.card{padding:0;margin:0;min-width:0}
+.seerr-categories .permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}
+.seerr-categories .group-seerr-choice,.seerr-categories .seerr-permission-choice{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0;min-height:42px;padding:6px 0;margin:0;width:fit-content;max-width:100%;border:0}
+.seerr-categories .group-seerr-choice>.group-seerr-label,.seerr-categories .seerr-permission-choice>.permission-name{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.seerr-categories .seerr-permission-choice>.check{order:-1;flex:none;justify-content:flex-start;width:68px;min-width:68px;margin:0}
+.seerr-categories .group-seerr-choice>.sync-indicator,.seerr-categories .seerr-permission-choice>.sync-indicator{flex:none;margin:0;padding:0;justify-self:auto;font-size:11px;white-space:normal}
+.permissions-workspace .policy-control-heading{justify-content:flex-start;gap:10px}
+.permissions-workspace .policy-control-heading .sync-indicator{flex:none;margin:0}
+.permissions-workspace .policy-bool{max-width:600px}
+.permissions-workspace .policy-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}
+.permissions-workspace .policy-choices label.check{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:fit-content;max-width:100%;min-width:0;margin:0;padding:5px 0}
+.permissions-workspace .policy-choices label.check>span:not(.gatearr-switch):not(.sync-indicator){flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.permissions-workspace .policy-choices .sync-indicator{flex:none;margin:0;padding:0;border:0}
+@media(min-width:1400px){.seerr-categories .permission-grid,.permissions-workspace .policy-choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1000px){.seerr-categories .permission-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:899px){.permissions-workspace .policy-choices{grid-template-columns:minmax(0,1fr)}}
+.permissions-workspace .policy-control>:is(input:not([type=checkbox]),select,textarea){max-width:460px}

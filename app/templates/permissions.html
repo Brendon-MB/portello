@@ -8,7 +8,7 @@
 <form method="post" action="/admin/users/{{ member.id }}/permissions/category">
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ policy_state.version }}"><input type="hidden" name="category" value="{{ category.id }}">
 <fieldset {% if owner_group or policy_state.error=='Media server unreachable; showing the last observed permissions' %}disabled{% endif %}>
-{% for field in category.fields %}<{% if field.editor=='choices' %}details{% else %}div{% endif %} class="policy-control policy-{{ 'choice-field' if field.editor=='choices' else field.editor }}" {% if field.editor=='choices' and field.key=='EnabledFolders' %}open{% endif %}>
+{% for field in category.fields %}<{% if field.editor=='choices' %}details{% else %}div{% endif %} class="policy-control policy-{{ 'choice-field' if field.editor=='choices' else field.editor }}">
 <{% if field.editor=='choices' %}summary{% else %}div{% endif %} class="policy-control-heading">{% if field.editor=='choices' %}<span>{{ content('policy-label:'+field.key,field.label) }} <small class="hint">({{ field.options|length }})</small></span>{% else %}<label for="policy-{{ field.key }}">{{ content('policy-label:'+field.key,field.label) }}</label>{% endif %}<span class="sync-indicator sync-{{ field.access_color if field.access_color is defined else field.color }}" title="{{ _(field.detail) }}" aria-label="{{ _(field.detail) }}">●</span></{% if field.editor=='choices' %}summary{% else %}div{% endif %}>
 {% if field.editable and not field.unavailable %}
 <input type="hidden" name="fields" value="{{ field.key }}"><input type="hidden" name="hash_{{ field.key }}" value="{{ field.hash }}">
