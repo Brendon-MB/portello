@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.7.6",
+    "date": "2026-12-14",
+    "changes": [
+      "Add internal padding to Seerr permission status badges, including administrator-role, Yes and No labels.",
+      "Arrange individual Application access settings in two columns, with administration and subtitle controls on the left and applications stacked on the right.",
+      "Keep application notes inline beside their names, with a responsive single-column layout on smaller screens."
+    ],
+    "features": [],
+    "fixes": [
+      "Add internal padding to Seerr permission status badges, including administrator-role, Yes and No labels.",
+      "Arrange individual Application access settings in two columns, with administration and subtitle controls on the left and applications stacked on the right.",
+      "Keep application notes inline beside their names, with a responsive single-column layout on smaller screens."
+    ]
+  },
+  {
     "version": "0.7.5",
     "date": "2026-12-13",
     "changes": [

@@ -1,3 +1,13 @@
+# Gatearr 0.7.6
+
+## Interface fixes
+
+- Add comfortable internal padding to Seerr permission badges, including Via administrator role, Yes and No.
+- Match individual Application access to the group two-column layout: administration and subtitle settings on the left, a vertical application list on the right.
+- Align application switches, icons and labels, with explanatory notes inline beside each application name.
+- Use a single-column layout on smaller screens.
+
+
 # Gatearr 0.7.5
 
 ## Interface adjustments

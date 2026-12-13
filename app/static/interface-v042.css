@@ -563,3 +563,29 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
 @media(max-width:1000px){.seerr-categories .permission-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:899px){.permissions-workspace .policy-choices{grid-template-columns:minmax(0,1fr)}}
 .permissions-workspace .policy-control>:is(input:not([type=checkbox]),select,textarea){max-width:460px}
+
+/* Give textual Seerr permission badges room inside their outline. */
+.seerr-categories .seerr-permission-choice>.sync-indicator{padding:3px 8px;line-height:1.5;box-sizing:border-box}
+
+/* Keep individual application-access rows aligned like the group controls. */
+.is-admin .user-access-card .admin-tools-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
+.is-admin .user-access-card .user-tool-choice{display:grid;grid-template-columns:68px 20px minmax(0,1fr);align-items:center;justify-content:start;gap:12px;margin:0;min-width:0;padding:8px 0}
+.user-access-card .user-tool-choice>img{width:20px;height:20px;object-fit:contain}
+.user-access-card .user-tool-copy{min-width:0;overflow-wrap:anywhere;line-height:1.5}
+.user-access-card .user-tool-copy small{display:block;margin-top:4px;color:var(--muted);font-size:11px;line-height:1.5}
+.is-admin .user-access-card .admin-tools-section>.check{display:flex;justify-content:flex-start;align-items:center;gap:12px;min-width:0}
+.user-access-card .subtitle-capacity-field{max-width:320px}
+@media(max-width:899px){.is-admin .user-access-card .admin-tools-choices{grid-template-columns:minmax(0,1fr)}}
+
+/* User access follows the same two-column arrangement as group Admin tools. */
+.is-admin .user-access-card .admin-tools-fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:24px}
+.is-admin .user-access-card .admin-tools-section:nth-of-type(1){grid-column:1;grid-row:1}
+.is-admin .user-access-card .admin-tools-section:nth-of-type(2){grid-column:2;grid-row:1}
+.is-admin .user-access-card .admin-tools-section:nth-of-type(3){grid-column:1;grid-row:2}
+.is-admin .user-access-card .admin-tools-fields>.form-actions{grid-column:1/-1}
+.is-admin .user-access-card .admin-tools-choices{grid-template-columns:minmax(0,1fr);gap:10px}
+.user-access-card .user-tool-copy small{display:inline;margin-top:0;margin-inline-start:8px;vertical-align:baseline}
+@media(max-width:899px){
+ .is-admin .user-access-card .admin-tools-fields{grid-template-columns:minmax(0,1fr)}
+ .is-admin .user-access-card .admin-tools-section:nth-of-type(n){grid-column:auto;grid-row:auto}
+}
