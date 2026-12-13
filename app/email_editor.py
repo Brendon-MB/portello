@@ -25,7 +25,7 @@ def value(db,key,locale):
     source=html_source(db,purpose) if part=='html' else config(db,key,DEFAULTS[key])
     return i18n.content(db,'mail:'+purpose+':'+part,source,locale)
 
-def editor(request,purpose,locale,subject=None,html=None,notice=''):
+def editor(request,purpose,locale,subject=None,html=None,notice='',notice_kind='success',retry_seconds=0):
     db=request.state.db
     subject=value(db,purpose+'_subject',locale) if subject is None else subject
     if html is None:
@@ -33,7 +33,7 @@ def editor(request,purpose,locale,subject=None,html=None,notice=''):
     html=clean(html)
     sample={'app_name':config(db,'app_name',settings.app_name),'username':'Alex','minutes':'30','title':'Fargo','season':'5','link':config(db,'public_url',settings.public_url)+('/reset?token=preview' if purpose=='reset' else '/library/open/preview' if purpose=='new_season' else '/verify-email?token=preview')}
     preview=document(interpolate(html,sample))
-    return render(request,'mail_editor.html',edit_locale=locale,mail_languages=i18n.languages(db),purpose=purpose,purposes=purposes(db),subject=subject,html=html,mail_preview=preview,notice=notice,edit_language_name=i18n.languages(db)[locale],mail_link_required=__import__('app.rich_mail',fromlist=['requires_link']).requires_link(purpose),source_stamp=i18n.source_hash(config(db,purpose+'_subject',DEFAULTS[purpose+'_subject'])+'\n'+html_source(db,purpose)))
+    return render(request,'mail_editor.html',edit_locale=locale,mail_languages=i18n.languages(db),purpose=purpose,purposes=purposes(db),subject=subject,html=html,mail_preview=preview,notice=notice,notice_kind=notice_kind,retry_seconds=retry_seconds,edit_language_name=i18n.languages(db)[locale],mail_link_required=__import__('app.rich_mail',fromlist=['requires_link']).requires_link(purpose),source_stamp=i18n.source_hash(config(db,purpose+'_subject',DEFAULTS[purpose+'_subject'])+'\n'+html_source(db,purpose)))
 
 @router.get('/admin/mail-editor')
 def page(request:Request):
@@ -66,10 +66,14 @@ def save(request:Request,data=Depends(form)):
                 raise
             seconds = int((exc.headers or {}).get('Retry-After', '900'))
             message = i18n.translate('No test email sent. Too many email test attempts. Try again in {seconds} seconds.', locale).format(seconds=seconds)
-            raise HTTPException(429, message, headers=exc.headers) from exc
+            response=editor(request,purpose,locale,subject,html,message,'error',seconds)
+            response.status_code=429
+            response.headers.update(exc.headers or {})
+            return response
         # Render without saving the draft or producing a real verification token.
         # Use a nested transaction so the regular SMTP path can send this unsaved draft.
         db=request.state.db
+        send_failed=False
         with db.begin_nested() as transaction:
             if locale=='en' and i18n.default_language(request.state.db)=='en':
                 set_config(db,purpose+'_subject',subject);set_config(db,purpose+'_html',html)
@@ -78,8 +82,14 @@ def save(request:Request,data=Depends(form)):
                 i18n.store_content(db,'mail:'+purpose+':html',html_source(db,purpose),locale,html)
             db.flush()
             try:send(db,admin.email,purpose,{'app_name':config(db,'app_name',settings.app_name),'username':admin.name,'link':config(db,'public_url',settings.public_url)+('/reset?token=preview' if purpose=='reset' else '/library/open/preview' if purpose=='new_season' else '/verify-email?token=preview'),'minutes':'30','title':'Fargo','season':'5','_locale':locale,'_allow_disabled':True,'_mail_context':'template_test'})
-            except Exception:raise HTTPException(503,'SMTP failed. Check host, TLS, credentials and sender.')
-            finally:transaction.rollback()
+            except Exception:
+                send_failed=True
+            finally:
+                if transaction.is_active:transaction.rollback()
+        if send_failed:
+            response=editor(request,purpose,locale,subject,html,'Test email failed. Check the Email log and SMTP settings.','error')
+            response.status_code=503
+            return response
         return editor(request,purpose,locale,subject,html,'Test email sent. The draft has not been saved.')
     if action!='save':raise ValueError('Invalid action')
     db=request.state.db

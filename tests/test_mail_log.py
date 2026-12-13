@@ -67,6 +67,7 @@ def test_unsaved_template_test_logs_exact_subject_without_saving_draft(client,tr
     setup(client);smtp(client)
     response=edit(client,action='test',subject='Unsaved message for ${username}')
     assert response.status_code==200
+    assert 'class="mail-test-ribbon" data-kind="success"' in response.text
     rows=records();assert len(rows)==1 and rows[0].context=='template_test'
     assert rows[0].subject=='Unsaved message for Owner' and rows[0].state=='accepted'
     with SessionLocal() as db:assert db.get(Config,'invite_subject') is None
@@ -214,7 +215,22 @@ def test_rate_limited_template_test_reports_remaining_wait_and_sends_nothing(cli
     response=edit(client,action='test')
     assert response.status_code==429
     assert 'No test email sent.' in response.text
+    assert 'class="mail-test-ribbon" data-kind="error"' in response.text
+    assert 'id="mail-editor-form"' in response.text
+    assert 'data-retry-seconds=' in response.text
     seconds=int(response.headers['retry-after'])
     assert 40 <= seconds <= 43
     assert 'Try again in '+str(seconds)+' seconds.' in response.text
     assert transport.messages==[] and records()==[]
+
+
+def test_failed_template_test_stays_in_editor_with_unsaved_content(client,transport):
+    setup(client);smtp(client)
+    transport.fail=OSError('unreachable')
+    response=edit(client,action='test',subject='My unsaved subject')
+    assert response.status_code==503
+    assert 'class="mail-test-ribbon" data-kind="error"' in response.text
+    assert 'id="mail-editor-form"' in response.text and 'My unsaved subject' in response.text
+    assert 'Test email failed.' in response.text
+    assert len(records())==1 and records()[0].state=='failed'
+    with SessionLocal() as db:assert db.get(Config,'invite_subject') is None

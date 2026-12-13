@@ -524,3 +524,5 @@ body .page-menu .service.portal-service{min-height:155px}body .page-menu.layout-
 body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,.guided-select-trigger){margin:8px 0 0}
 
 .admin-directory-placeholder{visibility:hidden;pointer-events:none}
+
+.group-policy-categories .group-policy-setting{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.group-policy-setting>summary{cursor:pointer;font-weight:600;line-height:1.5;padding:8px 0}.group-policy-setting-body>label{display:block;font-weight:500}.group-policy-setting select[data-group-mode]{width:100%;margin:8px 0 0}.group-policy-setting [data-group-values]{border:0;margin:12px 0 0;padding:0;min-width:0}.group-policy-setting [data-group-values][hidden]{display:none!important}.group-policy-setting details:not([open])>:not(summary){display:none}

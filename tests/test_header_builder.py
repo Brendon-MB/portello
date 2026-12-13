@@ -37,7 +37,8 @@ def test_header_default_and_shared_draft_publication(client):
     assert design(client,'header','save',value,1).status_code==409
     logout(client)
     guest=header_html(client.get('/login').text)
-    assert 'Our community' in guest and 'href="/login"' in guest
+    assert 'Our community' in guest and 'href="/login"' not in guest
+    assert 'href="/login"' in header_html(client.get('/forgot').text)
     assert 'action="/logout"' not in guest and 'href="/admin"' not in guest
     assert client.get('/admin/design/header',follow_redirects=False).status_code in (401,403,303)
 

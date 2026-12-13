@@ -1,5 +1,36 @@
 [
   {
+    "version": "0.7.3",
+    "date": "2026-12-13",
+    "changes": [
+      "Replace paired Emby group switches with explicit rules and collapse large permission selections.",
+      "Add text cards with editable headings, text, watermark icons and optional portal or web destinations.",
+      "Show email test results at the top of the editor, with fading success feedback and a retry countdown for rate limits.",
+      "Hide the redundant header sign-in link on the login page and its preview.",
+      "Keep the API suffix for built-in application choices and remove the Custom suffix from custom links.",
+      "Preserve unsaved email templates when a test fails or is rate limited."
+    ],
+    "features": [
+      {
+        "title": "Clearer group permissions",
+        "text": "Replace paired Emby group switches with explicit rules and collapse large permission selections."
+      },
+      {
+        "title": "Text cards",
+        "text": "Add text cards with editable headings, text, watermark icons and optional portal or web destinations."
+      },
+      {
+        "title": "Email test ribbons",
+        "text": "Show email test results at the top of the editor, with fading success feedback and a retry countdown for rate limits."
+      }
+    ],
+    "fixes": [
+      "Hide the redundant header sign-in link on the login page and its preview.",
+      "Keep the API suffix for built-in application choices and remove the Custom suffix from custom links.",
+      "Preserve unsaved email templates when a test fails or is rate limited."
+    ]
+  },
+  {
     "version": "0.7.2",
     "date": "2026-12-13",
     "changes": [

@@ -1,14 +1,19 @@
-# Gatearr 0.7.2
+# Gatearr 0.7.3
+
+## Features
+
+- Simplify Emby group switches to Leave unchanged / Enabled / Disabled. Other values use Leave unchanged / Set for group, with their controls shown only when managed.
+- Collapse large group selections such as excluded subfolders, allowed devices, text lists and schedules. Existing saved policies and permission application remain compatible.
+- Add Text card blocks with editable headings and text, icon or image watermarks, application-card effects, and optional portal-page or web links.
+- Show email test feedback as centered ribbons at the top of the editor. Success fades after six seconds; rate-limit failures count down and temporarily disable the test button. Other sending failures remain visible.
 
 ## Fixes
 
-- Redirect signed-out visits to /home to /login, including expired sessions.
-- Use shorter API / Custom labels for application choices in Page builder.
-- Remove excess space above collapsed accordion question headings.
-- Disable frosted-glass blur on transparent page blocks, including text blocks on My Account.
-- Clearly state that rate-limited email template tests send no email, with the actual remaining wait in seconds.
-- Add coverage confirming that season template tests send independently of personal notification preferences. The existing five-tests-per-15-minutes limit remains unchanged.
+- Keep unsaved subject and template content in the editor after a failed or rate-limited test.
+- Hide the redundant header Sign in link on the login page and its preview.
+- Keep the API suffix on built-in application choices, and show custom link names without a suffix.
 
 ## Upgrade
 
-Continue using ghcr.io/brendon-mb/gatearr:personal. No new database migration is required.
+Continue using ghcr.io/brendon-mb/gatearr:personal. No database migration is required.
+Existing group policies are retained; installing the update does not apply new permission rules.

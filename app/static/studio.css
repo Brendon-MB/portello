@@ -181,3 +181,7 @@ body:has(.studio) .shell{display:block;max-width:1800px;width:100%;box-sizing:bo
 .accordion-editor-panel>.accordion-editor{border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:16px}
 
 #page-studio .studio-palette button[hidden]{display:none!important}
+
+.mail-test-ribbon{margin:0 0 24px;padding:14px 20px;border:1px solid #67b68a;border-radius:10px;background:color-mix(in srgb,#389d62 23%,var(--surface));color:var(--text);text-align:center;line-height:1.5;transition:opacity .4s}
+.mail-test-ribbon[data-kind=error]{border-color:#dc7884;background:color-mix(in srgb,#c54657 23%,var(--surface))}.mail-test-ribbon.is-fading{opacity:0}.mail-test-ribbon[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.mail-test-ribbon{transition:none}}

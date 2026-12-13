@@ -285,11 +285,25 @@ def save_group(request:Request,gid:int,data=Depends(form)):
         # Unavailable controls cannot silently remove an existing group policy.
         policy={k:v for k,v in original.items() if k not in controls_by_key or not controls_by_key[k]['editable'] or controls_by_key[k]['unavailable']}
     else:policy={}
-    for key in data.getlist('permission'):
+    requested=list(data.getlist('permission'))
+    modes={}
+    if human:
+        for name in data:
+            if not name.startswith('group_mode_'):continue
+            key=name[len('group_mode_'):];mode=data[name]
+            if key not in controls_by_key:raise ValueError('Unsupported group permission')
+            field=controls_by_key[key]
+            if not field['editable'] or field['unavailable']:continue
+            valid=('inherit','enabled','disabled') if field['editor']=='bool' else ('inherit','set')
+            if mode not in valid:raise ValueError('Invalid group permission rule')
+            modes[key]=mode
+            if key in requested:requested.remove(key)
+            if mode!='inherit':requested.append(key)
+    for key in requested:
         if key in GROUP_EXCLUDED or (not human and key in LIBRARY_KEYS):raise ValueError('Account security settings must be edited individually')
         if human:
             if key not in controls_by_key:raise ValueError('This permission is not supported by the connected server')
-            value=parse(controls_by_key[key],data,prefix='value_')
+            value=(modes[key]=='enabled') if modes.get(key) in ('enabled','disabled') else parse(controls_by_key[key],data,prefix='value_')
         else:value=json.loads(str(data.get('value_'+key,'null')))
         if key=='AccessSchedules':value=[{k:v for k,v in slot.items() if k not in ('Id','UserId')} for slot in value]
         safe_field(key,value,reference)

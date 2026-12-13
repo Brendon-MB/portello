@@ -10,7 +10,7 @@ from .security import url_ok
 from . import i18n
 
 REGIONS = ('login', 'header', 'sidebar', 'main', 'footer')
-KINDS = ('header_container', 'header_navigation', 'header_account', 'welcome', 'title', 'text', 'image', 'video', 'button', 'services', 'account', 'spacer', 'columns', 'login_form', 'forgot_form', 'reset_form', 'account_form', 'account_intro', 'account_email', 'account_password', 'account_notifications', 'account_language', 'account_subtitles', 'account_photo', 'logo', 'divider', 'application', 'applications','widget_media','widget_seerr','widget_tracearr','widget_library','page_menu','accordion','guide_embed')
+KINDS = ('header_container', 'header_navigation', 'header_account', 'welcome', 'title', 'text', 'text_card', 'image', 'video', 'button', 'services', 'account', 'spacer', 'columns', 'login_form', 'forgot_form', 'reset_form', 'account_form', 'account_intro', 'account_email', 'account_password', 'account_notifications', 'account_language', 'account_subtitles', 'account_photo', 'logo', 'divider', 'application', 'applications','widget_media','widget_seerr','widget_tracearr','widget_library','page_menu','accordion','guide_embed')
 DEFAULT = {'nav_position': 'top', 'sidebar_position': 'left', 'theme': {'accent': '#159eff', 'button_hover':'#45cdf4', 'bg': '#edf4ff', 'surface': '#ffffff', 'text': '#12234a', 'muted': '#526789', 'ink':'#051c40'}, 'blocks': [{'id': 'welcome', 'kind': 'welcome', 'region': 'main', 'order': 10, 'span': 12, 'title': 'Welcome, {username}.', 'body': 'All your services, one place.', 'alt': ''}, {'id': 'services', 'kind': 'services', 'region': 'main', 'order': 20, 'span': 12, 'menu_key': 'main', 'include_emby': True, 'title': '', 'body': '', 'alt': ''}, {'id': 'account', 'kind': 'account', 'region': 'main', 'order': 30, 'span': 12, 'title': 'My account', 'body': 'Manage your details and password.', 'alt': ''}]}
 
 def load(db, draft=False):
@@ -86,6 +86,15 @@ def validate(layout):
                 validate_item(item)
         if block['kind']=='guide_embed' and layout.get('page') in ('home','login','footer'):raise ValueError('Access guide blocks are only available on subpages.')
         if block['kind']=='guide_embed' and not re.fullmatch(r'[a-z0-9_-]{1,80}',str(block.get('service_key',''))):raise ValueError('Select an application journey')
+        if block['kind']=='text_card':
+            from .icons import font_icon
+            from .image_sources import require_image
+            font_icon(block.get('icon','circle-info'))
+            require_image(block.get('icon_url',''),optional=True)
+            action=block.get('card_action','none')
+            if action not in ('none','link','page') or type(block.get('new_tab',False)) is not bool:raise ValueError('Invalid text card action')
+            if action=='link':link_url(block.get('url',''),layout.get('page')=='login')
+            if action=='page' and not re.fullmatch(r'(?:home|p-[1-9][0-9]*)',str(block.get('page_key',''))):raise ValueError('Select a page')
         if block['kind']=='video':
             from .video_blocks import source
             source(block.get('url',''))
@@ -173,6 +182,9 @@ def for_display(layout,locale,user=None,db=None,editor=False,page_title=None):
         if block.get('rich'):
             from .footer import clean_html
             block['body']=clean_html(block['body'])
+        if block['kind']=='text_card':
+            from .image_sources import require_image
+            block['icon_url']=require_image(block.get('icon_url',''),db,optional=True)
         if block['kind']=='accordion':
             from .accordion import validate_item
             for item in block.get('items',[]):
@@ -187,7 +199,7 @@ def for_display(layout,locale,user=None,db=None,editor=False,page_title=None):
     from .applications import catalog
     available={a['key']:a for a in catalog(db,user,editor=editor,locale=locale)} if db is not None else {}
     for b in indexed.values():
-        if b['kind']=='button' and b.get('button_action')=='page':
+        if (b['kind']=='button' and b.get('button_action')=='page') or (b['kind']=='text_card' and b.get('card_action')=='page'):
             from .page_builder import catalog as page_catalog
             target=next((p for p in page_catalog(db,user,editor,locale=locale) if p['key']==b.get('page_key')),None) if db is not None else None
             b['page_href']=target['href'] if target else ''

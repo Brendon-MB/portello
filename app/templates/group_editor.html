@@ -9,10 +9,20 @@
 <div data-group-panel="emby" {% if group_tab!='emby' %}hidden{% endif %}>
 <h2>{{ media_name }} · {{ _('Permissions') }}</h2><p class="hint">{{ _('Enable management only for the settings this group should enforce.') }}</p>
 <div class="permission-categories group-policy-categories">{% for category in permission_categories %}<details class="card permission-category permission-category-{{ category.id }} permission-fold" {% if category.id==request.query_params.get('saved','libraries') %}open{% endif %}><summary><i class="fa-solid fa-{{ {'libraries':'folder-open','playback':'play','parental':'child','devices':'display','schedules':'calendar-days','media':'film','security':'shield-halved'}.get(category.id,'sliders') }}" aria-hidden="true"></i><span><h3>{{ _(category.title) }}</h3><small>{{ _('Permissions') }} · {{ category.fields|length }}</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="permission-fold-body">
-{% for field in category.fields %}<div class="group-policy-control" data-group-policy>
-<label class="check group-management"><input type="checkbox" name="permission" value="{{ field.key }}" {% if field.key in policy %}checked{% endif %} {% if not field.editable or field.unavailable %}disabled{% endif %}>{{ content('policy-label:'+field.key,field.label) }}<span class="sync-indicator sync-{{ 'neutral' if field.key not in policy else field.access_color if field.access_color is defined else 'green' }}" title="{{ _('Managed by group' if field.key in policy else 'Not managed') }}">●</span></label>
-<fieldset data-group-values {% if field.key not in policy or not field.editable or field.unavailable %}disabled{% endif %}><div class="policy-control policy-{{ 'choice-field' if field.editor=='choices' else field.editor }}">{% if field.editable and not field.unavailable %}{% set control_name='value_'+field.key %}{% include 'policy_input.html' %}{% else %}<p class="hint">{{ _('Server information unavailable. Refresh before editing.' if field.unavailable else 'Managed by the media server') }}</p>{% endif %}</div></fieldset>
-</div>{% endfor %}</div></details>{% endfor %}</div>
+{% for field in category.fields %}
+{% set expandable=field.editor in ['choices','tokens','schedules'] %}
+<{% if expandable %}details{% else %}div{% endif %} class="group-policy-control group-policy-setting" data-group-policy>
+{% if expandable %}<summary>{{ content('policy-label:'+field.key,field.label) }}{% if field.editor=='choices' %} <small class="hint">({{ field.options|length }})</small>{% endif %}</summary>{% endif %}
+<div class="group-policy-setting-body">
+<label{% if not expandable %} class="group-policy-label"{% endif %}>{% if not expandable %}{{ content('policy-label:'+field.key,field.label) }}{% else %}{{ _('Group rule') }}{% endif %}
+<select name="group_mode_{{ field.key }}" data-group-mode {% if not field.editable or field.unavailable %}disabled{% endif %}>
+<option value="inherit" {% if field.key not in policy %}selected{% endif %}>{{ _('Leave unchanged') }}</option>
+{% if field.editor=='bool' %}<option value="enabled" {% if field.key in policy and field.value %}selected{% endif %}>{{ _('Enabled') }}</option><option value="disabled" {% if field.key in policy and not field.value %}selected{% endif %}>{{ _('Disabled') }}</option>
+{% else %}<option value="set" {% if field.key in policy %}selected{% endif %}>{{ _('Set for group') }}</option>{% endif %}
+</select></label>
+{% if field.editor!='bool' %}<fieldset data-group-values {% if field.key not in policy or not field.editable or field.unavailable %}disabled hidden{% endif %}><div class="policy-control policy-{{ 'choice-field' if field.editor=='choices' else field.editor }}">{% if field.editable and not field.unavailable %}{% set control_name='value_'+field.key %}{% include 'policy_input.html' %}{% else %}<p class="hint">{{ _('Server information unavailable. Refresh before editing.' if field.unavailable else 'Managed by the media server') }}</p>{% endif %}</div></fieldset>{% endif %}
+</div></{% if expandable %}details{% else %}div{% endif %}>
+{% endfor %}</div></details>{% endfor %}</div>
 </div><div data-group-panel="seerr" {% if group_tab!='seerr' %}hidden{% endif %}>
 <section class="card"><h2>{{ _('Application access') }}</h2><div><label class="check"><input type="checkbox" name="manage_seerr_access" {% if 'seerr_access' in group_access %}checked{% endif %}>{{ _('Manage Seerr access') }}</label><label class="check"><input type="checkbox" name="seerr_access" {% if group_access.get('seerr_access',True) %}checked{% endif %}>{{ _('Allow Seerr access from Gatearr') }}</label></div></section>
 <section class="card"><h2>{{ _('Seerr permissions') }}</h2><label class="check"><input type="checkbox" name="manage_seerr_permissions" {% if 'seerr_permissions' in group_access %}checked{% endif %}>{{ _('Manage Seerr permissions for this group') }}</label>

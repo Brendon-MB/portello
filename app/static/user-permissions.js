@@ -36,7 +36,10 @@
    editor.querySelector('[data-schedule-rows]').append(row);
   });
  }
- for(const row of document.querySelectorAll('[data-group-policy]')){const manage=row.querySelector('input[name=permission]'),values=row.querySelector('[data-group-values]');manage.addEventListener('change',()=>{values.disabled=!manage.checked;});}
+ for(const row of document.querySelectorAll('[data-group-policy]')){
+  const mode=row.querySelector('[data-group-mode]'),values=row.querySelector('[data-group-values]');
+  if(mode){const update=()=>{if(values){values.disabled=mode.disabled||mode.value!=='set';values.hidden=values.disabled;}};mode.addEventListener('change',update);update();}
+ }
  const workspace=document.querySelector('[data-permission-user]');if(!workspace)return;
  let initial=workspace.dataset.snapshot||null;
  async function check(){if(document.hidden)return;try{
