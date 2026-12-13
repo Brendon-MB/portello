@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Behoud het navigatiepad tot het laatste apparaat en bepaal of blokken alleen op de startpagina of in de hele handleiding zichtbaar zijn.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Maak knopstijl en tussenruimte consistent en verwijder dubbele of overbodige bediening voor pagina’s en navigatie.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Bewerk kop- en voettekst alleen in hun eigen builders. Het accordeonblok verdwijnt uit het palet voor de voettekst.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Verbeter de interfaceteksten en vul de nieuwe labels aan in alle 21 meegeleverde talen."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Verbeter de interfaceteksten en vul de nieuwe labels aan in alle 21 meegeleverde talen.",
+  "Offline": "Offline",
+  "Built-in": "Ingebouwd",
+  "Custom link": "Aangepaste link",
+  "Show service warning ribbons": "Waarschuwingsbanners voor diensten tonen",
+  "Device Tutorials": "Apparaathandleidingen"
 }

@@ -14,10 +14,9 @@
 ('/admin/groups','users','Groups','Members and shared rules'),
 ('/admin/emby','user-plus','Create / clone users','Create and duplicate accounts'),
 ('/admin/security','shield-halved','Security','Sign-in and access protection'),
-('/admin/integrations','plug','Applications & API','Service configuration and connections'),
-('/admin/integrations','sliders','Administration tools','Interfaces integrated into the portal')])
+('/admin/integrations','plug','Applications & API','Service configuration and connections')])
 ] %}
-<section class="card admin-directory-panel"><div class="admin-directory-panel-heading"><span class="admin-directory-icon"><i class="fa-solid fa-{{ icon }}" aria-hidden="true"></i></span><div><h2>{{ _(title) }}</h2><p>{{ _(description) }}</p></div></div><div class="admin-directory-links">{% for href,item_icon,label,detail in entries %}<a class="admin-directory-link" href="{{ href }}"><i class="fa-solid fa-{{ item_icon }}" aria-hidden="true"></i><span><strong>{{ _(label) }}</strong><small>{{ _(detail) }}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endfor %}</div></section>
+<section class="card admin-directory-panel"><div class="admin-directory-panel-heading"><span class="admin-directory-icon"><i class="fa-solid fa-{{ icon }}" aria-hidden="true"></i></span><div><h2>{{ _(title) }}</h2><p>{{ _(description) }}</p></div></div><div class="admin-directory-links">{% for href,item_icon,label,detail in entries %}<a class="admin-directory-link" href="{{ href }}"><i class="fa-solid fa-{{ item_icon }}" aria-hidden="true"></i><span><strong>{{ _(label) }}</strong><small>{{ _(detail) }}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endfor %}{% if title=='Manage access' %}<div class="admin-directory-link admin-directory-placeholder" aria-hidden="true"><span></span><span><strong>&nbsp;</strong><small>&nbsp;</small></span><span></span></div>{% endif %}</div></section>
 {% endfor %}
 </div>
 <h2 class="admin-directory-section-label">{{ _('Communicate and monitor') }}</h2>

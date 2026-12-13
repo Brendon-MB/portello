@@ -1,8 +1,8 @@
-{% if service_notices %}
+{% if service_notices and layout.get('show_service_notices',true) %}
 <div aria-live="polite" aria-atomic="true">
 {% for service in service_notices %}
-<p class="application-warning" data-application-warning="{{ service.key }}" {% if service.state != 'offline' %}hidden{% endif %}>
-<strong>{{ service.name }}</strong> {{ _('is currently unavailable. Features that need this service may be interrupted. You can continue using the portal.') }}
+<p class="application-warning service-warning-ribbon" style="--service-colour:{{ service.colour|default('#52b54b') }}" data-application-warning="{{ service.key }}" {% if service.state != 'offline' %}hidden{% endif %}>
+<span><strong>{{ service.name }}</strong> {{ _('is currently unavailable. Features that need this service may be interrupted. You can continue using the portal.') }}</span>
 </p>
 {% endfor %}
 </div>

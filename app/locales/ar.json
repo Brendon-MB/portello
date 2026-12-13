@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "احتفظ بمسار التنقل حتى الجهاز الأخير، واختر عرض الكتل في بداية الدليل فقط أو في جميع خطواته.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "وحّد مظهر الأزرار وتباعدها، وأزل أدوات إنشاء الصفحات والتنقل المكررة أو غير الضرورية.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "عدّل رأس الصفحة وتذييلها في المحرر الخاص بكل منهما فقط. أزيلت كتلة الأكورديون من قائمة كتل التذييل.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "تحسين نصوص الواجهة واستكمال التسميات الجديدة بجميع اللغات الـ21 المضمنة."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "تحسين نصوص الواجهة واستكمال التسميات الجديدة بجميع اللغات الـ21 المضمنة.",
+  "Offline": "غير متصل",
+  "Built-in": "مدمج",
+  "Custom link": "رابط مخصص",
+  "Show service warning ribbons": "إظهار أشرطة تحذير الخدمات",
+  "Device Tutorials": "شروحات الأجهزة"
 }

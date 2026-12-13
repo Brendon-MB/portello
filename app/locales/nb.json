@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Behold navigasjonsstien helt til den siste enheten, og velg om blokker bare vises i starten eller i hele veiledningen.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Gi knapper et enhetlig utseende og avstand, og fjern doble eller overflødige kontroller for sider og navigasjon.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Rediger topptekst og bunntekst bare i sine egne byggere. Trekkspillblokken fjernes fra bunntekstens palett.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Forbedrede grensesnitttekster og komplette nye etiketter på alle de 21 medfølgende språkene."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Forbedrede grensesnitttekster og komplette nye etiketter på alle de 21 medfølgende språkene.",
+  "Offline": "Frakoblet",
+  "Built-in": "Innebygd",
+  "Custom link": "Egendefinert lenke",
+  "Show service warning ribbons": "Vis varselbannere for tjenester",
+  "Device Tutorials": "Enhetsveiledninger"
 }

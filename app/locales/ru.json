@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Навигационная цепочка сохраняется до последнего устройства. Блоки можно показывать только в начале руководства или на всех этапах.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Единое оформление и отступы кнопок; удалены лишние и дублирующиеся элементы создания страниц и навигации.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Редактируйте шапку и подвал только в соответствующих редакторах. Аккордеон удалён из палитры подвала.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Уточнены тексты интерфейса и добавлены новые подписи на всех 21 встроенном языке."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Уточнены тексты интерфейса и добавлены новые подписи на всех 21 встроенном языке.",
+  "Offline": "Не в сети",
+  "Built-in": "Встроенное",
+  "Custom link": "Пользовательская ссылка",
+  "Show service warning ribbons": "Показывать предупреждения сервисов",
+  "Device Tutorials": "Инструкции устройств"
 }

@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "השאירו את נתיב הניווט עד למכשיר האחרון ובחרו אם הבלוקים יוצגו רק בתחילת המדריך או בכל שלביו.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "מראה וריווח אחידים לכפתורים והסרת פקדים כפולים או מיותרים ליצירת עמודים ולניווט.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "ערכו את הכותרת העליונה והתחתונה רק בעורכים הייעודיים שלהן. בלוק האקורדיון הוסר מרשימת הבלוקים של הכותרת התחתונה.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "נוסחי הממשק שופרו והתוויות החדשות הושלמו בכל 21 השפות הכלולות."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "נוסחי הממשק שופרו והתוויות החדשות הושלמו בכל 21 השפות הכלולות.",
+  "Offline": "לא מקוון",
+  "Built-in": "מובנה",
+  "Custom link": "קישור מותאם אישית",
+  "Show service warning ribbons": "הצגת כרזות אזהרה של שירותים",
+  "Device Tutorials": "מדריכי מכשירים"
 }

@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Navigační cesta zůstane viditelná až k poslednímu zařízení. Bloky lze zobrazit jen na úvodní stránce nebo v celém průvodci.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Sjednoťte vzhled a mezery tlačítek a odstraňte nadbytečné ovládací prvky pro vytváření stránek a navigaci.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Záhlaví a zápatí upravujte jen v jejich vlastních editorech. Akordeon už není v paletě zápatí.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Vylepšené texty rozhraní a doplněné nové popisky ve všech 21 dodávaných jazycích."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Vylepšené texty rozhraní a doplněné nové popisky ve všech 21 dodávaných jazycích.",
+  "Offline": "Offline",
+  "Built-in": "Vestavěné",
+  "Custom link": "Vlastní odkaz",
+  "Show service warning ribbons": "Zobrazit varovné pruhy služeb",
+  "Device Tutorials": "Návody pro zařízení"
 }

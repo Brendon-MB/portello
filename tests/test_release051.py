@@ -113,7 +113,7 @@ def test_rich_sizes_are_safe_and_retained_in_page_accordion_and_guide_sanitizers
 
 
 def test_new_public_status_labels_exist_in_all_languages_and_are_editable():
-    keys={'Online','Connection problem','Status unavailable','This service is experiencing problems. Access may be disrupted.','Breadcrumb'}
+    keys={'Online','Offline','Connection problem','Status unavailable','This service is experiencing problems. Access may be disrupted.','Breadcrumb'}
     assert keys<=i18n.PUBLIC_INTERFACE_KEYS
     for locale,catalog in i18n.CATALOGS.items():
         assert keys<=catalog.keys(),locale

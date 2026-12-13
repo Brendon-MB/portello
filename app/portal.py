@@ -107,6 +107,7 @@ def validate(layout):
             raise ValueError('Invalid menu ID')
     from .page_design import validate_style
     validate_style(layout.get('colors',{}))
+    if type(layout.get('show_service_notices',True)) is not bool:raise ValueError('Invalid service warning ribbon setting')
     if type(layout.get('show_header',True)) is not bool:raise ValueError('Invalid header setting')
     indexed={b['id']:b for b in layout['blocks']}
     for block in layout['blocks']:

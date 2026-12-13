@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "面包屑导航保留至最后一个设备；可选择仅在指南起始页显示区块，或在所有步骤中显示。",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "统一按钮的样式和间距，并移除重复的创建页面按钮及多余的导航设置。",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "页眉和页脚仅能在各自的编辑器中修改；从页脚区块列表中移除折叠面板。",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "优化界面用语，并补全全部 21 种内置语言的新增文本。"
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "优化界面用语，并补全全部 21 种内置语言的新增文本。",
+  "Offline": "离线",
+  "Built-in": "内置",
+  "Custom link": "自定义链接",
+  "Show service warning ribbons": "显示服务警告横幅",
+  "Device Tutorials": "设备教程"
 }

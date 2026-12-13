@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Mantieni il percorso di navigazione fino all’ultimo dispositivo e scegli se mostrare i blocchi solo all’inizio della guida o in tutti i passaggi.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Uniforma lo stile e la spaziatura dei pulsanti e rimuovi i controlli duplicati o inutili per creazione pagine e navigazione.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Modifica intestazione e piè di pagina solo nei rispettivi editor; rimuovi la fisarmonica dalla palette del piè di pagina.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Migliora i testi dell’interfaccia e completa le nuove etichette in tutte le 21 lingue incluse."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Migliora i testi dell’interfaccia e completa le nuove etichette in tutte le 21 lingue incluse.",
+  "Offline": "Offline",
+  "Built-in": "Integrato",
+  "Custom link": "Link personalizzato",
+  "Show service warning ribbons": "Mostra avvisi dei servizi",
+  "Device Tutorials": "Guide dispositivi"
 }

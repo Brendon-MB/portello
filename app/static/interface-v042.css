@@ -522,3 +522,5 @@ body .page-menu .service.portal-service{min-height:155px}body .page-menu.layout-
 
 /* Align language-policy actions with the actual select, without its default bottom margin. */
 body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,.guided-select-trigger){margin:8px 0 0}
+
+.admin-directory-placeholder{visibility:hidden;pointer-events:none}

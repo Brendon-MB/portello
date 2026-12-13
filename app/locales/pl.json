@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Zachowaj ścieżkę nawigacji aż do ostatniego urządzenia i wybierz, czy bloki mają być widoczne tylko na początku, czy w całym poradniku.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Ujednolić wygląd i odstępy przycisków oraz usunąć zbędne lub powielone elementy tworzenia stron i nawigacji.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Edytuj nagłówek i stopkę wyłącznie w ich edytorach. Blok akordeonu nie jest już dostępny w palecie stopki.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Popraw treść interfejsu i uzupełnij nowe etykiety we wszystkich 21 dołączonych językach."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Popraw treść interfejsu i uzupełnij nowe etykiety we wszystkich 21 dołączonych językach.",
+  "Offline": "Offline",
+  "Built-in": "Wbudowane",
+  "Custom link": "Własny link",
+  "Show service warning ribbons": "Pokaż ostrzeżenia usług",
+  "Device Tutorials": "Poradniki urządzeń"
 }

@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Gezinti yolunu son cihaza kadar koruyun ve blokların yalnızca başlangıçta mı yoksa tüm kılavuzda mı gösterileceğini seçin.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Düğmelerin görünümünü ve aralıklarını tutarlı hale getirin; yinelenen veya gereksiz sayfa oluşturma ve gezinme denetimlerini kaldırın.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Üst ve alt bilgiyi yalnızca kendi düzenleyicilerinde değiştirin. Akordeon bloğu alt bilgi paletinden kaldırılır.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Arayüz metinleri iyileştirildi ve yeni etiketler sunulan 21 dilin tamamında tamamlandı."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Arayüz metinleri iyileştirildi ve yeni etiketler sunulan 21 dilin tamamında tamamlandı.",
+  "Offline": "Çevrimdışı",
+  "Built-in": "Yerleşik",
+  "Custom link": "Özel bağlantı",
+  "Show service warning ribbons": "Hizmet uyarı şeritlerini göster",
+  "Device Tutorials": "Cihaz Kılavuzları"
 }

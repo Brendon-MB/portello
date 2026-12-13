@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "最後のデバイスまでパンくずリストを表示し、ブロックをガイドの最初だけに表示するか、すべての手順で表示するかを選べます。",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "ボタンの見た目と余白を統一し、重複したページ作成ボタンや不要なナビゲーション設定を削除しました。",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "ヘッダーとフッターは専用のエディターでのみ編集できます。フッターのブロック一覧からアコーディオンを削除しました。",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "画面の表現を見直し、新しいラベルを付属の全21言語で追加しました。"
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "画面の表現を見直し、新しいラベルを付属の全21言語で追加しました。",
+  "Offline": "オフライン",
+  "Built-in": "組み込み",
+  "Custom link": "カスタムリンク",
+  "Show service warning ribbons": "サービスの警告バナーを表示",
+  "Device Tutorials": "デバイスガイド"
 }

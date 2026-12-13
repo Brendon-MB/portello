@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Refine interface wording and complete new labels in all 21 bundled languages."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Refine interface wording and complete new labels in all 21 bundled languages.",
+  "Offline": "Offline",
+  "Built-in": "Built-in",
+  "Custom link": "Custom link",
+  "Show service warning ribbons": "Show service warning ribbons",
+  "Device Tutorials": "Device Tutorials"
 }

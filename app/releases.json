@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.7.1",
+    "date": "2026-12-13",
+    "changes": [
+      "Add a per-page warning ribbon toggle with centered text and service brand colours.",
+      "Make question editors collapsible, preserving expanded items during editing and opening new questions automatically.",
+      "Label application connection states Online and Offline, with editable translations.",
+      "Distinguish built-in applications from custom links in Page builder without changing published tile names.",
+      "Rename the Access guide block to Device Tutorials and hide its palette option while the page already contains one.",
+      "Remove the duplicate Administration tools shortcut while preserving the empty slot and administration panel size."
+    ],
+    "features": [
+      {
+        "title": "Service warning ribbons",
+        "text": "Add a per-page warning ribbon toggle with centered text and service brand colours."
+      },
+      {
+        "title": "Compact accordion editing",
+        "text": "Make question editors collapsible, preserving expanded items during editing and opening new questions automatically."
+      }
+    ],
+    "fixes": [
+      "Label application connection states Online and Offline, with editable translations.",
+      "Distinguish built-in applications from custom links in Page builder without changing published tile names.",
+      "Rename the Access guide block to Device Tutorials and hide its palette option while the page already contains one.",
+      "Remove the duplicate Administration tools shortcut while preserving the empty slot and administration panel size."
+    ]
+  },
+  {
     "version": "0.7.0",
     "date": "2026-12-13",
     "changes": [

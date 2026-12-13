@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Säilytä navigointipolku viimeiseen laitteeseen asti ja valitse, näkyvätkö lohkot vain aloitussivulla vai koko ohjeessa.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Yhtenäistä painikkeiden ulkoasu ja välit sekä poista tarpeettomat sivujen luonti- ja navigointipainikkeet.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Muokkaa ylä- ja alatunnistetta vain niiden omissa muokkaimissa. Haitarilohko poistetaan alatunnisteen valikoimasta.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Käyttöliittymän tekstejä on parannettu ja uudet tekstit täydennetty kaikkiin 21 mukana toimitettavaan kieleen."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Käyttöliittymän tekstejä on parannettu ja uudet tekstit täydennetty kaikkiin 21 mukana toimitettavaan kieleen.",
+  "Offline": "Offline",
+  "Built-in": "Sisäänrakennettu",
+  "Custom link": "Mukautettu linkki",
+  "Show service warning ribbons": "Näytä palveluiden varoituspalkit",
+  "Device Tutorials": "Laiteoppaat"
 }

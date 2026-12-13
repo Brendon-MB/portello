@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Навігаційний ланцюжок залишається до останнього пристрою. Блоки можна показувати лише на початку посібника або на всіх етапах.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Узгоджено вигляд і відступи кнопок; прибрано зайві й дубльовані елементи створення сторінок та навігації.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Редагуйте шапку й підвал лише у відповідних редакторах. Акордеон прибрано з палітри підвалу.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Уточнено тексти інтерфейсу та додано нові підписи всіма 21 вбудованою мовою."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Уточнено тексти інтерфейсу та додано нові підписи всіма 21 вбудованою мовою.",
+  "Offline": "Не в мережі",
+  "Built-in": "Вбудоване",
+  "Custom link": "Власне посилання",
+  "Show service warning ribbons": "Показувати попередження сервісів",
+  "Device Tutorials": "Інструкції пристроїв"
 }

@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Der Navigationspfad bleibt bis zum letzten Gerät sichtbar. Blöcke lassen sich auf die Startseite der Anleitung beschränken oder in allen Schritten anzeigen.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Schaltflächen erhalten einheitliche Stile und Abstände. Doppelte oder überflüssige Bedienelemente für Seitenerstellung und Navigation entfallen.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Kopf- und Fußzeile werden ausschließlich im jeweiligen Builder bearbeitet. Neue Akkordeons sind in der Fußzeilenpalette nicht mehr verfügbar.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Überarbeitete Oberflächentexte und vollständige neue Beschriftungen in allen 21 mitgelieferten Sprachen."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Überarbeitete Oberflächentexte und vollständige neue Beschriftungen in allen 21 mitgelieferten Sprachen.",
+  "Offline": "Offline",
+  "Built-in": "Integriert",
+  "Custom link": "Eigener Link",
+  "Show service warning ribbons": "Warnbanner für Dienste anzeigen",
+  "Device Tutorials": "Geräteanleitungen"
 }

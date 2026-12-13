@@ -40,6 +40,14 @@ def catalog(db,user=None,editor=False,locale='en'):
             if application['image']=='/static/services/emby.png':application['image']=default_icon('jellyfin')
     result.append(dict(key='account',name='My account',href='/account',image='',icon='user-circle',external=False,howto=''))
     from .application_behavior import describe
+    if editor:
+        from .i18n import translate
+        for app in result:
+            if app['key'] == 'account':
+                app['editor_label'] = app['name']
+                continue
+            custom = app['key'].startswith('menu:') or app['key'].startswith('access:service-')
+            app['editor_label'] = app['name'] + ' · ' + translate('Custom link' if custom else 'Built-in', locale)
     return [describe(db, app) for app in result]
 
 def normalize(layout,db):

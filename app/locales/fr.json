@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Fil d’Ariane conservé jusqu’au dernier appareil et affichage des blocs au choix : à l’accueil du guide ou à toutes les étapes.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Apparence et espacement des boutons harmonisés ; suppression des commandes de création de page et de navigation inutiles ou en double.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "En-tête et pied de page modifiables uniquement dans leur éditeur respectif ; retrait du bloc Accordéon de la palette du pied de page.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Formulations de l’interface revues et nouveaux libellés traduits dans les 21 langues fournies."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Formulations de l’interface revues et nouveaux libellés traduits dans les 21 langues fournies.",
+  "Offline": "Hors ligne",
+  "Built-in": "Intégré",
+  "Custom link": "Lien personnalisé",
+  "Show service warning ribbons": "Afficher les bandeaux d’alerte des services",
+  "Device Tutorials": "Tutoriels appareils"
 }

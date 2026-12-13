@@ -2202,5 +2202,10 @@
   "Keep breadcrumbs through the final device and choose whether guide-page blocks appear only at the start or throughout the guide.": "Mantén la ruta de navegación hasta el último dispositivo y elige si los bloques aparecen solo al inicio de la guía o en todo el recorrido.",
   "Use consistent button styling and spacing; remove redundant page-creation and navigation controls.": "Unifica el estilo y el espaciado de los botones y elimina controles duplicados o innecesarios de creación de páginas y navegación.",
   "Restrict shared header and footer editing to their own builders; remove Accordion from the footer palette.": "Edita la cabecera y el pie de página solo en sus respectivos editores; el acordeón ya no aparece en la paleta del pie de página.",
-  "Refine interface wording and complete new labels in all 21 bundled languages.": "Mejora los textos de la interfaz y completa las nuevas etiquetas en los 21 idiomas incluidos."
+  "Refine interface wording and complete new labels in all 21 bundled languages.": "Mejora los textos de la interfaz y completa las nuevas etiquetas en los 21 idiomas incluidos.",
+  "Offline": "Sin conexión",
+  "Built-in": "Integrado",
+  "Custom link": "Enlace personalizado",
+  "Show service warning ribbons": "Mostrar avisos de los servicios",
+  "Device Tutorials": "Tutoriales de dispositivos"
 }
