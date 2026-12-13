@@ -77,11 +77,14 @@ def test_public_health_is_cached_safe_permission_filtered_and_independent(client
     assert 'data-application-health="access:emby"' in home and 'data-application-warning="access:emby"' in home
     assert 'This service is experiencing problems.' in home and 'SECRET HOST' not in home
     monkeypatch.setattr(connection_health,'probe',lambda *a:pytest.fail('A public read must not perform a probe'))
+    monkeypatch.setattr('app.custom_link_health.probe',lambda *a:pytest.fail('A public read must not perform a custom probe'))
     response=client.get('/api/application-status');assert response.status_code==200
     assert response.headers['cache-control']=='no-store'
-    assert response.json()['access:emby']=='offline' and not any(k.startswith('menu:') for k in response.json())
+    assert response.json()['access:emby']=='offline'
+    assert not any(k.startswith('menu:') for k in response.json())
     logout(client);assert login_user(client).status_code==303
     statuses=client.get('/api/application-status').json();assert 'radarr' not in statuses
+    assert not any(k.startswith('menu:') for k in statuses)
     with SessionLocal() as db:
         row_=db.get(ConnectionCheck,'emby');row_.checked_at=int(time.time())-151;db.commit()
         assert connection_health.public_status(db,'emby')=='unknown'
@@ -89,12 +92,13 @@ def test_public_health_is_cached_safe_permission_filtered_and_independent(client
 
 
 def test_health_monitor_runs_without_visitors_and_waits_one_minute(monkeypatch):
-    calls=[];sleeps=[]
+    calls=[];sleeps=[];custom_calls=[]
     monkeypatch.setattr(connection_health,'checks',lambda db,refresh=False: calls.append(refresh))
+    monkeypatch.setattr('app.custom_link_health.refresh',lambda db,force=False: custom_calls.append(force))
     async def stop_after_first(delay):sleeps.append(delay);raise asyncio.CancelledError()
     monkeypatch.setattr(asyncio,'sleep',stop_after_first)
     with pytest.raises(asyncio.CancelledError):asyncio.run(connection_health.monitor())
-    assert calls==[True] and 59<=sleeps[0]<=60
+    assert calls==[True] and custom_calls==[True] and 59<=sleeps[0]<=60
 
 
 def test_rich_sizes_are_safe_and_retained_in_page_accordion_and_guide_sanitizers():

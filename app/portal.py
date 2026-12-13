@@ -10,7 +10,7 @@ from .security import url_ok
 from . import i18n
 
 REGIONS = ('login', 'header', 'sidebar', 'main', 'footer')
-KINDS = ('header_container', 'header_navigation', 'header_account', 'welcome', 'title', 'text', 'image', 'button', 'services', 'account', 'spacer', 'columns', 'login_form', 'forgot_form', 'reset_form', 'account_form', 'account_intro', 'account_email', 'account_password', 'account_notifications', 'account_language', 'account_subtitles', 'account_photo', 'logo', 'divider', 'application', 'applications','widget_media','widget_seerr','widget_tracearr','widget_library','page_menu','accordion','guide_embed')
+KINDS = ('header_container', 'header_navigation', 'header_account', 'welcome', 'title', 'text', 'image', 'video', 'button', 'services', 'account', 'spacer', 'columns', 'login_form', 'forgot_form', 'reset_form', 'account_form', 'account_intro', 'account_email', 'account_password', 'account_notifications', 'account_language', 'account_subtitles', 'account_photo', 'logo', 'divider', 'application', 'applications','widget_media','widget_seerr','widget_tracearr','widget_library','page_menu','accordion','guide_embed')
 DEFAULT = {'nav_position': 'top', 'sidebar_position': 'left', 'theme': {'accent': '#159eff', 'button_hover':'#45cdf4', 'bg': '#edf4ff', 'surface': '#ffffff', 'text': '#12234a', 'muted': '#526789', 'ink':'#051c40'}, 'blocks': [{'id': 'welcome', 'kind': 'welcome', 'region': 'main', 'order': 10, 'span': 12, 'title': 'Welcome, {username}.', 'body': 'All your services, one place.', 'alt': ''}, {'id': 'services', 'kind': 'services', 'region': 'main', 'order': 20, 'span': 12, 'menu_key': 'main', 'include_emby': True, 'title': '', 'body': '', 'alt': ''}, {'id': 'account', 'kind': 'account', 'region': 'main', 'order': 30, 'span': 12, 'title': 'My account', 'body': 'Manage your details and password.', 'alt': ''}]}
 
 def load(db, draft=False):
@@ -86,6 +86,9 @@ def validate(layout):
                 validate_item(item)
         if block['kind']=='guide_embed' and layout.get('page') in ('home','login','footer'):raise ValueError('Access guide blocks are only available on subpages.')
         if block['kind']=='guide_embed' and not re.fullmatch(r'[a-z0-9_-]{1,80}',str(block.get('service_key',''))):raise ValueError('Select an application journey')
+        if block['kind']=='video':
+            from .video_blocks import source
+            source(block.get('url',''))
         if block['kind']=='image':
             asset_url(block.get('url',''),optional=True)
             from .image_blocks import validate as validate_image
@@ -151,6 +154,9 @@ def for_display(layout,locale,user=None,db=None,editor=False,page_title=None):
     for block in sorted(layout['blocks'],key=lambda block:(block['order'],block['id'])):
         if block['kind'] in TYPES and block['id'] not in visible_widgets:continue
         if not editor and block['kind'].startswith('account_') and not __import__('app.account_blocks',fromlist=['visible']).visible(db,user,block['kind']):continue
+        if block['kind']=='video':
+            from .video_blocks import source
+            block['video_source']=source(block.get('url',''))
         if block['kind']=='image' and block.get('url')=='/static/services/emby.png' and db is not None:
             from .service_assets import default_icon
             from .connections import media_kind
@@ -197,10 +203,8 @@ def for_display(layout,locale,user=None,db=None,editor=False,page_title=None):
             if not editor:b['cards']=[card for card in b['cards'] if card['href']]
             for card in b['cards']:
                 card['information']=application_information(db,user,card['key'],b.get('information',{}).get(card['key'],{}),editor)
-                from .connection_health import public_status
-                from .application_status import service_key
-                service=service_key(card['key'])
-                card['health']=public_status(db,service) if service else None
+                from .application_status import card_status
+                card['health']=card_status(db,user,card['key'])
             b['visible_columns']=min(b.get('columns',3),max(1,len(b['cards'])))
     for block in indexed.values():
         if block.get('parent'):

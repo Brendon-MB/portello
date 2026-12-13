@@ -117,7 +117,10 @@ async def monitor():
     import asyncio
     from starlette.concurrency import run_in_threadpool
     def cycle():
-        with SessionLocal() as db:checks(db,refresh=True)
+        with SessionLocal() as db:
+            checks(db,refresh=True)
+            from .custom_link_health import refresh
+            refresh(db, force=True)
     while True:
         started=time.monotonic()
         try:await run_in_threadpool(cycle)

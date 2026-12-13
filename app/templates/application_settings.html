@@ -24,6 +24,7 @@
             <div class="custom-link-assets">{{ picker(item.icon,item.icon_url) }}</div>
             <div class="custom-link-options">
               <label class="check"><input type="checkbox" name="new_tab" {% if item.new_tab %}checked{% endif %}>{{ _('New tab') }}</label>
+              <label class="check"><input type="checkbox" name="monitor_status" {% if item.monitor_status %}checked{% endif %}>{{ _('Monitor connection status') }}</label>
               <input type="hidden" name="menu_key" value="{{ item.menu_key }}">
             </div>
           </form>
@@ -48,7 +49,7 @@
       <label>{{ _('URL') }}<input type="url" name="url" placeholder="https://requests.example.com"></label>
     </div>
     <div class="custom-link-assets">{{ picker('link','') }}</div>
-    <div class="custom-link-create-actions"><label class="check"><input type="checkbox" name="new_tab" checked>{{ _('New tab') }}</label><button>{{ _('Add application') }}</button></div>
+    <div class="custom-link-create-actions"><label class="check"><input type="checkbox" name="new_tab" checked>{{ _('New tab') }}</label><label class="check"><input type="checkbox" name="monitor_status">{{ _('Monitor connection status') }}</label><button>{{ _('Add application') }}</button></div>
   </form>
 </section>
 </div>

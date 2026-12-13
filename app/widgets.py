@@ -27,6 +27,7 @@ def validate(block):
     if not isinstance(metrics,list) or any(not isinstance(m,str) or m not in METRICS[kind] for m in metrics) or len(set(metrics))!=len(metrics):raise ValueError('Invalid widget metrics')
     if not isinstance(groups,list) or len(groups)>100 or any(type(g) is not int or g<=0 for g in groups):raise ValueError('Invalid widget audience')
     if type(block.get('show_logo',False)) is not bool:raise ValueError('Invalid widget logo setting')
+    if kind == 'widget_tracearr' and type(block.get('show_poster', True)) is not bool:raise ValueError('Invalid poster setting')
     if block.get('count_mode','exact') not in ('exact','promotion'):raise ValueError('Invalid count display')
     if type(block.get('round_to',100)) is not int or block.get('round_to',100) not in (10,100):raise ValueError('Invalid rounding step')
     if block.get('period','week') not in ('week','month','30days'):raise ValueError('Invalid widget period')
@@ -153,7 +154,7 @@ def tracearr_metrics(db,user,block):
     metrics = [{'key': k, 'label': METRICS['widget_tracearr'][k], 'value': values[k]}
                for k in block.get('metrics', ['watch_time', 'favorite'])
                if k != 'activity' and (k != 'bandwidth' or all(type(r.get('bitrate')) in (int, float) for r in history))]
-    if favorite:
+    if favorite and block.get('show_poster', True):
         title = favorite[0][0]
         series_ids = {str(row['grandparent_rating_key']) for row in history
                       if row.get('show_title') == title and row.get('grandparent_rating_key')}

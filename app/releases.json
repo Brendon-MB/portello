@@ -1,5 +1,37 @@
 [
   {
+    "version": "0.7.0",
+    "date": "2026-12-13",
+    "changes": [
+      "Add a Show poster toggle to Statistics blocks, with the series title shown when posters are disabled.",
+      "Add opt-in connection monitoring for custom application links, with cached status visible to administrators.",
+      "Use the Logo and Identity image as the browser favicon across portal, sign-in and administration pages.",
+      "Add Video blocks supporting YouTube links and direct HTTP(S) video URLs from local or remote servers.",
+      "Reserve an invisible status row on application tiles without monitoring to align their icons and text with monitored tiles."
+    ],
+    "features": [
+      {
+        "title": "Optional series posters",
+        "text": "Add a Show poster toggle to Statistics blocks, with the series title shown when posters are disabled."
+      },
+      {
+        "title": "Custom application monitoring",
+        "text": "Add opt-in connection monitoring for custom application links, with cached status visible to administrators."
+      },
+      {
+        "title": "Portal favicon",
+        "text": "Use the Logo and Identity image as the browser favicon across portal, sign-in and administration pages."
+      },
+      {
+        "title": "Video tutorials",
+        "text": "Add Video blocks supporting YouTube links and direct HTTP(S) video URLs from local or remote servers."
+      }
+    ],
+    "fixes": [
+      "Reserve an invisible status row on application tiles without monitoring to align their icons and text with monitored tiles."
+    ]
+  },
+  {
     "version": "0.6.4",
     "date": "2026-12-13",
     "changes": [

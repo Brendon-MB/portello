@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 from urllib.parse import parse_qs, urlsplit
 import httpx
+import pytest
 from sqlalchemy import select
 from app import main, widgets, tracearr
 from app.db import SessionLocal
@@ -10,7 +11,8 @@ from test_portal import setup, logout
 from test_icon_uploads import png
 
 
-def test_activity_favorite_uses_tracearr_series_identity(client, monkeypatch):
+@pytest.mark.parametrize('show_poster', [None, True, False])
+def test_activity_favorite_uses_tracearr_series_identity(client, monkeypatch, show_poster):
     setup(client)
 
     @contextmanager
@@ -24,12 +26,18 @@ def test_activity_favorite_uses_tracearr_series_identity(client, monkeypatch):
     ])
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.name == 'Owner'))
-        result = widgets.tracearr_metrics(db, user, {'kind': 'widget_tracearr', 'metrics': ['favorite']})
+        block = {'kind': 'widget_tracearr', 'metrics': ['favorite']}
+        if show_poster is not None:
+            block['show_poster'] = show_poster
+        result = widgets.tracearr_metrics(db, user, block)
     metric = result['metrics'][0]
     assert metric['value'] == 'A long series title & subtitle'
-    assert parse_qs(urlsplit(metric['cover_url']).query) == {
-        'title': ['A long series title & subtitle'], 'item_id': ['series-1'],
-    }
+    if show_poster is False:
+        assert 'cover_url' not in metric
+    else:
+        assert parse_qs(urlsplit(metric['cover_url']).query) == {
+            'title': ['A long series title & subtitle'], 'item_id': ['series-1'],
+        }
 
 
 def test_cover_is_user_scoped_and_keeps_credentials_on_server(client, fake, monkeypatch):
@@ -85,3 +93,41 @@ def test_cover_template_keeps_full_title_for_unavailable_artwork():
     assert 'alt="A full series title"' in html
     assert 'class="widget-series-title">A full series title</strong>' in html
     assert 'data-widget-cover hidden' in html
+
+
+def test_disabled_poster_uses_title_even_if_cached_metrics_contain_a_cover():
+    metric = {'key':'favorite','value':'Full series title','label':'Most watched series',
+              'cover_url':'/widgets/series-cover?title=Full+series+title'}
+    html = main.templates.env.get_template('widget.html').render(
+        block={'kind':'widget_tracearr','show_poster':False,'widget':{'metrics':[metric]}},
+        _=lambda text: text,
+    )
+    assert 'data-widget-cover' not in html
+    assert 'class="widget-series-title">Full series title</strong>' in html
+
+
+@pytest.mark.parametrize('show_poster', [True, False])
+def test_show_poster_setting_survives_save_reload_and_publish(client, show_poster):
+    from app.visual_builder import load, version
+    from test_visual_studio import design
+    setup(client)
+    with SessionLocal() as db:
+        layout = load(db, 'home', True)
+        revision = version(db, 'home')
+    layout['blocks'] = [dict(id='stats',kind='widget_tracearr',region='main',span=12,order=10,
+                             metrics=['favorite'],show_poster=show_poster)]
+    saved = design(client, 'home', 'save', layout, revision)
+    assert saved.status_code == 200, saved.text
+    with SessionLocal() as db:
+        draft = load(db, 'home', True)
+        revision = version(db, 'home')
+    assert draft['blocks'][0]['show_poster'] is show_poster
+    assert design(client, 'home', 'publish', draft, revision).status_code == 200
+    with SessionLocal() as db:
+        assert load(db, 'home')['blocks'][0]['show_poster'] is show_poster
+
+
+@pytest.mark.parametrize('value', ['false', 0, 1, None])
+def test_show_poster_setting_requires_a_boolean(value):
+    with pytest.raises(ValueError, match='Invalid poster setting'):
+        widgets.validate({'kind':'widget_tracearr','show_poster':value})

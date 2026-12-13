@@ -55,6 +55,7 @@ def fake(monkeypatch):
     monkeypatch.setattr('app.permissions.run_pending',lambda:None)
     monkeypatch.setattr('app.permission_refresh.refresh_due',lambda:None)
     monkeypatch.setattr('app.library_updates.run_due',lambda:None)
+    monkeypatch.setattr('app.custom_link_health.refresh', lambda db, **kwargs: None)
     instance = FakeEmby()
     monkeypatch.setattr(main, 'emby', instance)
     monkeypatch.setattr('app.onboarding.probe_media', lambda kind,base,key: {'id':'test-media-server','name':'Test media','count':len(instance.users())})

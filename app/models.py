@@ -62,6 +62,7 @@ class MenuItem(Base):
     icon: Mapped[str] = mapped_column(String(30), default="↗")
     position: Mapped[int] = mapped_column(Integer, default=0)
     new_tab: Mapped[bool] = mapped_column(Boolean, default=True)
+    monitor_status: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     icon_url: Mapped[str] = mapped_column(Text, default="", server_default="")
     access_service: Mapped[str | None] = mapped_column(String(40))
     menu_key: Mapped[str] = mapped_column(String(40), default="main", server_default="main")

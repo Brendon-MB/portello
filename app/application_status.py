@@ -9,13 +9,23 @@ def service_key(key):
     if key in ('radarr','sonarr','bazarr','tracearr','tdarr'):return key
     return None
 
+def card_status(db, user, key):
+    service = service_key(key)
+    if service:
+        return public_status(db, service)
+    if user and user.admin:
+        from .custom_link_health import public_status as custom_status
+        return custom_status(db, key)
+    return None
+
+
 def notices(db, user, locale="en"):
     from .applications import catalog
     items = catalog(db, user, locale=locale) if user else []
     return [
         {"key": item["key"], "name": item["name"],
-         "state": public_status(db, service)}
-        for item in items if (service := service_key(item["key"]))
+         "state": state}
+        for item in items if (state := card_status(db, user, item["key"])) is not None
     ]
 
 
@@ -25,5 +35,5 @@ def status(request:Request):
     from .applications import catalog
     from fastapi.responses import JSONResponse
     user=require_user(request);db=request.state.db
-    values={item['key']:public_status(db,service) for item in catalog(db,user) if (service:=service_key(item['key']))}
+    values={item['key']:state for item in catalog(db,user) if (state:=card_status(db,user,item['key'])) is not None}
     return JSONResponse(values,headers={'Cache-Control':'no-store'})
