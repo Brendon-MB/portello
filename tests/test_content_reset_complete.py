@@ -8,7 +8,9 @@ from test_content_pages import create_page,save_page
 
 
 def snapshot(db,model):
-    return sorted((tuple(getattr(row,c.name) for c in model.__table__.columns) for row in db.scalars(select(model))),key=repr)
+    # Normal authenticated requests may refresh this observation timestamp.
+    columns=[c for c in model.__table__.columns if not (model is User and c.name=='emby_seen_at')]
+    return sorted((tuple(getattr(row,c.name) for c in columns) for row in db.scalars(select(model))),key=repr)
 
 
 def test_content_reset_rebuilds_all_presets_and_preserves_accounts_permissions_connections_smtp(client):

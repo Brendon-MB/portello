@@ -154,13 +154,17 @@
  check(inspector,'Show application logo',b.show_logo,v=>change(()=>b.show_logo=v));
  for(const [key,label]of Object.entries(boot.widgets.metrics[b.kind]||{}))check(inspector,label,(b.metrics||[]).includes(key),v=>change(()=>b.metrics=v?[...(b.metrics||[]),key]:(b.metrics||[]).filter(x=>x!==key)));
  if(b.kind==='widget_media'){select(inspector,'Count display',b.count_mode||'exact',[['exact','Exact counts'],['promotion','Promotion']],v=>{change(()=>b.count_mode=v);settings();});if(b.count_mode==='promotion')select(inspector,'Round down to',String(b.round_to||100),[['10','Nearest lower ten'],['100','Nearest lower hundred']],v=>change(()=>b.round_to=Number(v)));}
- if(b.kind==='widget_tracearr')check(inspector,'Show poster',b.show_poster!==false,v=>change(()=>b.show_poster=v));
+ if(b.kind==='widget_tracearr'){
+  select(inspector,'Date format',b.date_format||'yyyy-mm-dd',[['dd-mm-yyyy','DD-MM-YYYY'],['yyyy-mm-dd','YYYY-MM-DD'],['mm-dd-yyyy','MM-DD-YYYY'],['dd/mm/yyyy','DD/MM/YYYY'],['mm/dd/yyyy','MM/DD/YYYY']],v=>change(()=>b.date_format=v));
+  check(inspector,'Show poster',b.show_poster!==false,v=>change(()=>b.show_poster=v));
+ }
  if(b.kind==='widget_tracearr')select(inspector,'Period',b.period||'week',[['week','This week'],['month','This month'],['30days','Last 30 days']],v=>change(()=>b.period=v));
  if(b.kind==='widget_library'){if(boot.widgets.seerr)check(inspector,'Available requests',b.requests!==false,v=>change(()=>b.requests=v));if(boot.widgets.tracearr)check(inspector,'New seasons',b.seasons!==false,v=>change(()=>b.seasons=v));select(inspector,'Keep announcements',b.retention||'duration',boot.widgets.tracearr?[['duration','For a duration'],['watched','Until watched']]:[['duration','For a duration']],v=>{change(()=>b.retention=v);settings();});if(b.retention!=='watched')field(inspector,'Days',b.days||14,v=>change(()=>b.days=Math.max(1,Math.min(365,Number(v)))),'number');}
  field(inspector,'Priority',b.priority||0,v=>change(()=>b.priority=Math.max(0,Math.min(100,Number(v)))),'number');inspector.append(el('p','One widget of each type is shown per user. Targeted groups take priority over roles and general audiences.','hint'));
  }
  if(b.kind==='text_card'){
-  field(inspector,'Text',b.body||'',v=>change(()=>b.body=v),'textarea');
+  const body=b.rich?b.body:el('div',b.body||'').innerHTML.replace(/\n/g,'<br>');
+  rich(inspector,'Text',body,v=>change(()=>{b.rich=true;b.body=v;}),true);
   pageIcon(inspector,b);imageUpload(inspector,url=>{change(()=>b.icon_url=url);settings();},b.icon_url||'');
   select(inspector,'When clicked',b.card_action||'none',[['none','No link'],['page','Open a Gatearr page'],['link','Open link']],v=>{change(()=>{b.card_action=v;if(v==='page')b.page_key||='home';});settings();});
   if(b.card_action==='page')select(inspector,'Page',b.page_key||'home',(boot.pages||[]).map(p=>[p.key,p.title]),v=>change(()=>b.page_key=v));

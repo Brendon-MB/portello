@@ -22,11 +22,21 @@ def available(db,kind):
     from .seerr_permissions import configured as seerr_configured
     return bool(config(db,'emby_api_key')) if kind=='widget_media' else seerr_configured(db) if kind=='widget_seerr' else tracearr.configured(db) if kind=='widget_tracearr' else seerr_configured(db) or tracearr.configured(db)
 
+DATE_FORMATS={'yyyy-mm-dd':'%Y-%m-%d','dd-mm-yyyy':'%d-%m-%Y','mm-dd-yyyy':'%m-%d-%Y','dd/mm/yyyy':'%d/%m/%Y','mm/dd/yyyy':'%m/%d/%Y'}
+
+
+def activity_date(value, date_format='yyyy-mm-dd'):
+    if not value:return ''
+    try:return datetime.strptime(value,'%Y-%m-%d').strftime(DATE_FORMATS[date_format])
+    except (ValueError,TypeError,KeyError):return value
+
+
 def validate(block):
     kind=block['kind'];metrics=block.get('metrics',list(METRICS[kind])[:2]);groups=block.get('groups',[])
     if not isinstance(metrics,list) or any(not isinstance(m,str) or m not in METRICS[kind] for m in metrics) or len(set(metrics))!=len(metrics):raise ValueError('Invalid widget metrics')
     if not isinstance(groups,list) or len(groups)>100 or any(type(g) is not int or g<=0 for g in groups):raise ValueError('Invalid widget audience')
     if type(block.get('show_logo',False)) is not bool:raise ValueError('Invalid widget logo setting')
+    if kind == 'widget_tracearr' and block.get('date_format','yyyy-mm-dd') not in DATE_FORMATS:raise ValueError('Invalid activity date format')
     if kind == 'widget_tracearr' and type(block.get('show_poster', True)) is not bool:raise ValueError('Invalid poster setting')
     if block.get('count_mode','exact') not in ('exact','promotion'):raise ValueError('Invalid count display')
     if type(block.get('round_to',100)) is not int or block.get('round_to',100) not in (10,100):raise ValueError('Invalid rounding step')

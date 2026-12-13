@@ -181,7 +181,11 @@ def for_display(layout,locale,user=None,db=None,editor=False,page_title=None):
         if block['kind']=='title':block['title']=block['title'].replace('{page_title}',page_title)
         if block.get('rich'):
             from .footer import clean_html
-            block['body']=clean_html(block['body'])
+            if block['kind']=='text_card':
+                from .accordion import clean_answer
+                block['body']=clean_answer(block['body'])
+            else:
+                block['body']=clean_html(block['body'])
         if block['kind']=='text_card':
             from .image_sources import require_image
             block['icon_url']=require_image(block.get('icon_url',''),db,optional=True)
@@ -194,6 +198,11 @@ def for_display(layout,locale,user=None,db=None,editor=False,page_title=None):
         if block['kind'] in TYPES:
             block['widget']=widget_display(db,user,block,editor)
             if not block['widget']:continue
+            if block['kind']=='widget_tracearr':
+                from .widgets import activity_date
+                block['widget']=dict(block['widget'])
+                for name in ('period_start','period_end'):
+                    block['widget'][name+'_label']=activity_date(block['widget'].get(name,''),block.get('date_format','yyyy-mm-dd'))
         block['slots']=[[] for _ in range(block.get('columns',2))] if block['kind'] in ('columns','header_container') else []
         indexed[block['id']]=block
     from .applications import catalog

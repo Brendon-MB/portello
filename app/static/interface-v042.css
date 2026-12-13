@@ -526,3 +526,20 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
 .admin-directory-placeholder{visibility:hidden;pointer-events:none}
 
 .group-policy-categories .group-policy-setting{display:block;padding:14px 0;border-bottom:1px solid var(--line)}.group-policy-setting>summary{cursor:pointer;font-weight:600;line-height:1.5;padding:8px 0}.group-policy-setting-body>label{display:block;font-weight:500}.group-policy-setting select[data-group-mode]{width:100%;margin:8px 0 0}.group-policy-setting [data-group-values]{border:0;margin:12px 0 0;padding:0;min-width:0}.group-policy-setting [data-group-values][hidden]{display:none!important}.group-policy-setting details:not([open])>:not(summary){display:none}
+
+/* Keep each group choice and its indicator together, with denser wide-screen grids. */
+#group-editor .group-policy-control .policy-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}
+#group-editor .policy-choices label.check{display:flex;justify-content:flex-start;align-items:center;gap:10px;width:fit-content;max-width:100%;min-width:0;margin:0;padding:5px 0}
+#group-editor .policy-choices label.check>span:not(.gatearr-switch):not(.sync-indicator){flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+#group-editor .policy-choices .sync-indicator{flex:none;margin:0;padding:0;border:0}
+#group-editor .group-policy-setting select[data-group-mode]{max-width:460px}
+#group-editor .group-member-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 20px}
+#group-editor .group-member-grid>.check{justify-content:flex-start;gap:10px;min-width:0;margin:0;padding:4px 0}
+#group-editor .group-member-grid a{min-width:0;overflow-wrap:anywhere}
+@media(min-width:1400px){
+ #group-editor .group-policy-control .policy-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #group-editor .group-member-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:1099px){#group-editor .group-member-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:899px){#group-editor .group-policy-control .policy-choices{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:599px){#group-editor .group-member-grid{grid-template-columns:minmax(0,1fr)}}

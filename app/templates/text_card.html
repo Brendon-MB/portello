@@ -3,6 +3,6 @@
 <{{ tag }} class="service portal-service portal-text-card"{% if destination %} href="{{ destination }}"{% if block.get('new_tab') %} target="_blank" rel="noopener noreferrer"{% endif %}{% endif %} style="{{ style_css(block.get('style',{})) }}">
 {% if block.get('icon_url') %}<img class="service-watermark" src="{{ block.icon_url }}" alt="" aria-hidden="true" loading="lazy">{% else %}<span class="service-watermark service-symbol-watermark" aria-hidden="true"><i class="{{ font_icon_class(block.get('icon','circle-info')) }}"></i></span>{% endif %}
 <span class="service-icon">{% if block.get('icon_url') %}<img class="app-icon" src="{{ block.icon_url }}" alt="" loading="lazy">{% else %}<i class="{{ font_icon_class(block.get('icon','circle-info')) }}" aria-hidden="true"></i>{% endif %}</span>
-<span class="service-copy"><strong>{{ block.title }}</strong><span class="service-description">{{ block.body }}</span></span>
+<div class="service-copy"><strong>{{ block.title }}</strong>{% if block.get('rich') %}<div class="service-description text-card-rich">{{ block.body|safe }}</div>{% else %}<div class="service-description">{{ block.body }}</div>{% endif %}</div>
 {% if destination %}<span class="service-launch" aria-hidden="true"><i class="fa-solid fa-{{ 'arrow-up-right-from-square' if block.get('new_tab') else 'arrow-right' }}"></i></span>{% endif %}
 </{{ tag }}>

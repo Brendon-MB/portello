@@ -28,3 +28,14 @@ def test_text_card_rejects_invalid_options(client,changes):
     block=dict(id='card',kind='text_card',region='main',span=6,order=10,title='Title',body='Text',icon='wrench')
     block.update(changes);layout['blocks']=[block]
     with pytest.raises(ValueError):portal.validate(layout)
+
+
+def test_text_card_formatting_is_preserved_and_unsafe_content_removed(client):
+    setup(client)
+    layout,revision=state()
+    layout['blocks']=[dict(id='formatted',kind='text_card',region='main',span=6,order=10,title='Maintenance',rich=True,body='<p><b>Notice</b> <span style="color:#55aa33;font-size:24px">Green text</span></p><ul><li>Details</li></ul><script>bad()</script><a href="https://example.com">Nested link</a>',icon='wrench',card_action='link',url='https://example.com/maintenance')]
+    assert write(client,layout,revision).status_code==200
+    html=client.get('/home').text.split('data-block-id="formatted"',1)[1].split('</section>',1)[0]
+    assert '<b>Notice</b>' in html and 'color:#55aa33' in html and 'font-size:24px' in html
+    assert '<ul><li>Details</li></ul>' in html
+    assert '<script>' not in html and html.count('<a ')==1

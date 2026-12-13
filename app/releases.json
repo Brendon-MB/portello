@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.7.4",
+    "date": "2026-12-13",
+    "changes": [
+      "Add selectable viewing-activity date formats, including DD-MM-YYYY and DD/MM/YYYY.",
+      "Add rich text formatting to Text cards, preserving emphasis, colours, font sizes and lists.",
+      "Compact group permission selections into three columns and member lists into four columns on wide screens, keeping indicators beside their labels.",
+      "Make email test feedback ribbons span the full editor width."
+    ],
+    "features": [
+      {
+        "title": "Activity date formats",
+        "text": "Add selectable viewing-activity date formats, including DD-MM-YYYY and DD/MM/YYYY."
+      },
+      {
+        "title": "Text card formatting",
+        "text": "Add rich text formatting to Text cards, preserving emphasis, colours, font sizes and lists."
+      }
+    ],
+    "fixes": [
+      "Compact group permission selections into three columns and member lists into four columns on wide screens, keeping indicators beside their labels.",
+      "Make email test feedback ribbons span the full editor width."
+    ]
+  },
+  {
     "version": "0.7.3",
     "date": "2026-12-13",
     "changes": [

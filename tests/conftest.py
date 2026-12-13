@@ -51,6 +51,11 @@ class FakeEmby:
 
 @pytest.fixture
 def fake(monkeypatch):
+    # Unit/integration tests invoke jobs explicitly; background ticks race assertions on slow hosts.
+    async def idle_scheduler():
+        import asyncio
+        await asyncio.Event().wait()
+    monkeypatch.setattr(main,'scheduled',idle_scheduler)
     monkeypatch.setattr('app.versioning.refresh_due',lambda:None)
     monkeypatch.setattr('app.permissions.run_pending',lambda:None)
     monkeypatch.setattr('app.permission_refresh.refresh_due',lambda:None)
