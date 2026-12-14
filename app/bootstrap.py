@@ -10,8 +10,8 @@ import argparse
 
 
 def migrate_database_path(environ):
-    target=Path(environ.get('DATABASE_URL','sqlite:////data/gatearr.db').removeprefix('sqlite:///'))
-    if target.name!='gatearr.db' or target.exists() or not target.parent.exists():return
+    target=Path(environ.get('DATABASE_URL','sqlite:////data/portello.db').removeprefix('sqlite:///'))
+    if target.name!='portello.db' or target.exists() or not target.parent.exists():return
     candidates=[]
     for path in target.parent.glob('*.db'):
         with sqlite3.connect(path) as db:
@@ -25,12 +25,12 @@ def migrate_database_path(environ):
 def prepare(environ=None):
     environ=os.environ if environ is None else environ
     migrate_database_path(environ)
-    path=Path(environ.get('GATEARR_SECRETS_FILE','/data/bootstrap.json'))
+    path=Path(environ.get('PORTELLO_SECRETS_FILE','/data/bootstrap.json'))
     missing=[name for name in ('SECRET_KEY',) if not environ.get(name)]
     if missing:
         if not path.exists():
             # An existing initialized installation must retain its original encryption key.
-            database=environ.get('DATABASE_URL','sqlite:////data/gatearr.db')
+            database=environ.get('DATABASE_URL','sqlite:////data/portello.db')
             if database.startswith('sqlite:///'):
                 db_path=Path(database[len('sqlite:///'):])
                 if db_path.exists() and not environ.get('SECRET_KEY'):
@@ -59,28 +59,28 @@ def prepare(environ=None):
 def check_storage(environ=None):
     environ=os.environ if environ is None else environ
     import tempfile
-    path=Path(environ.get('GATEARR_SECRETS_FILE','/data/bootstrap.json'))
-    database=Path(environ.get('DATABASE_URL','sqlite:////data/gatearr.db').removeprefix('sqlite:///'))
+    path=Path(environ.get('PORTELLO_SECRETS_FILE','/data/bootstrap.json'))
+    database=Path(environ.get('DATABASE_URL','sqlite:////data/portello.db').removeprefix('sqlite:///'))
     for directory in {path.parent,database.parent}:
         directory.mkdir(parents=True,exist_ok=True)
-        with tempfile.TemporaryFile(dir=directory) as probe:probe.write(b'Gatearr storage check')
+        with tempfile.TemporaryFile(dir=directory) as probe:probe.write(b'Portello storage check')
     for file in (path,database):
         if file.exists():
             with file.open('r+b'):pass
 
 
 def main():
-    parser=argparse.ArgumentParser(description='Start Gatearr and migrate its database')
+    parser=argparse.ArgumentParser(description='Start Portello and migrate its database')
     parser.add_argument('--check',action='store_true',help='Check storage access without changing secrets or database')
     args=parser.parse_args()
     try:
         check_storage()
         if args.check:
-            print('Gatearr storage check passed. UID='+str(os.getuid())+' GID='+str(os.getgid()));return
+            print('Portello storage check passed. UID='+str(os.getuid())+' GID='+str(os.getgid()));return
         prepare()
         subprocess.run([sys.executable,'-m','alembic','upgrade','head'],check=True)
     except PermissionError:
-        print('Gatearr cannot read/write its data directory. UID='+str(os.getuid())+' GID='+str(os.getgid())+'. For a bind mount, create the host directory and assign it to this UID/GID before starting. Keep bootstrap.json and the database; do not use chmod 777. See README: installation prerequisites.',file=sys.stderr)
+        print('Portello cannot read/write its data directory. UID='+str(os.getuid())+' GID='+str(os.getgid())+'. For a bind mount, create the host directory and assign it to this UID/GID before starting. Keep bootstrap.json and the database; do not use chmod 777. See README: installation prerequisites.',file=sys.stderr)
         raise SystemExit(78)
     os.execvp('uvicorn',['uvicorn','app.main:app','--host','0.0.0.0','--port','8000','--workers','1','--no-access-log','--proxy-headers','--forwarded-allow-ips',os.getenv('TRUSTED_PROXY_IPS','127.0.0.1')])
 

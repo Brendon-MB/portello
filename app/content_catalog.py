@@ -12,7 +12,7 @@ def sources(db):
     def add(key,source,context,kind='text',maximum=5000):
         if source:rows[(key,i18n.source_hash(source))]={'key':key,'source':source,'context':context,'kind':kind,'maximum':maximum}
     add('branding:browser_title',config(db,'browser_title',''),'Branding',maximum=200)
-    add('branding:app_name',config(db,'app_name','Gatearr'),'Branding',maximum=80)
+    add('branding:app_name',config(db,'app_name','Portello'),'Branding',maximum=80)
     def blocks(value,scope,context):
         for block in value['blocks']:
             prefix=scope+':'+block['id']

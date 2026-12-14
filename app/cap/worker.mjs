@@ -1,7 +1,7 @@
 // Cap 0.1.6: local bounded RPC worker, no HTTP listener or dashboard.
 import readline from 'node:readline';
 import {generateChallenge, validateChallenge} from './core/src/index.js';
-const secret=process.env.GATEARR_CAP_SECRET;
+const secret=process.env.PORTELLO_CAP_SECRET;
 if(!secret||secret.length<32)process.exit(78);
 for await(const line of readline.createInterface({input:process.stdin,crlfDelay:Infinity})){
  try{const msg=JSON.parse(line);let nonce;

@@ -35,7 +35,7 @@ def test_native_response_preserves_wire_encoding(client, monkeypatch, encoding, 
         db.commit()
     plain = b'<html><body>Radarr UI</body></html>' if not asset else (b'window.loaded=true;' if asset.endswith('.js') else b'\x89PNG\r\n\x1a\n\x00\xff\x80')
     wire = gzip.compress(plain) if encoding == 'gzip' else zlib.compress(plain) if encoding == 'deflate' else zlib.compress(gzip.compress(plain)) if encoding == 'gzip, deflate' else plain
-    # Unknown encodings model formats unavailable in Gatearr's HTTP client;
+    # Unknown encodings model formats unavailable in Portello's HTTP client;
     # they must still reach the browser intact with their encoding metadata.
     if encoding == 'vendor-compression':
         wire = b'\x00\xff\x80opaque-compressed-payload'

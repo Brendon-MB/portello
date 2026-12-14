@@ -1,11 +1,11 @@
 name: Report a bug in the public beta
-description: Help improve Gatearr with a reproducible bug report
+description: Help improve Portello with a reproducible bug report
 labels: [bug]
 body:
   - type: input
     id: version
     attributes:
-      label: Gatearr version
+      label: Portello version
     validations:
       required: true
   - type: textarea

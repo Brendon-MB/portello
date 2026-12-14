@@ -5,7 +5,7 @@ from sqlalchemy import select,delete
 from .models import AuditEvent,User
 from .db import SessionLocal
 from .mailer import config
-log=logging.getLogger('gatearr.audit')
+log=logging.getLogger('portello.audit')
 router=APIRouter()
 def record(actor,subject,action,outcome,detail=''):
     with SessionLocal() as db:
@@ -82,7 +82,7 @@ def describe_form(request,data):
     if 'members' in data:
         ids=[int(x) for x in data.getlist('members') if x.isdigit()]
         details.append('members: '+', '.join(db.scalars(select(User.name).where(User.id.in_(ids))))[:500])
-    if path.endswith('/role'):details.append('Gatearr administrator: '+str(data.get('admin')=='on')+'; tools: '+(', '.join(data.getlist('tools')) or 'none'))
+    if path.endswith('/role'):details.append('Portello administrator: '+str(data.get('admin')=='on')+'; tools: '+(', '.join(data.getlist('tools')) or 'none'))
     for key in ('smtp_password','api_key','password'):
         if data.get(key):details.append(key.replace('_',' ')+': [hidden]')
     for tool in ('radarr','sonarr','bazarr','tracearr','tdarr'):

@@ -45,7 +45,7 @@ def test_updates_future_notes_are_hidden_and_roadmap_link_is_available(client, m
     page = client.get('/admin/updates').text
     assert 'Do not display this future fix' not in page
     assert 'data-release-version="99.0.0"' not in page
-    assert 'https://github.com/HeklaLab/gatearr/blob/main/ROADMAP.md' in page
+    assert 'https://github.com/BRENDON-MB/portello/blob/main/ROADMAP.md' in page
 
 
 def test_all_series_have_visible_features_and_unmodified_patch_fixes(client):

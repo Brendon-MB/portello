@@ -52,7 +52,7 @@ def test_email_templates_english_and_locale_override(client, monkeypatch):
         from app import i18n
         i18n.store_content(db,'mail:reset:subject','${app_name}: choose a password','fr','Ancien sujet français')
         db.commit()
-        send(db,'demo@example.com','reset',{'app_name':'Gatearr','username':'demo','minutes':'30','link':'http://testserver/reset?token=x','_locale':'en'})
+        send(db,'demo@example.com','reset',{'app_name':'Portello','username':'demo','minutes':'30','link':'http://testserver/reset?token=x','_locale':'en'})
     assert 'choose a password' in captured[0]['Subject']
     assert 'Hello demo' in captured[0].get_content()
     assert 'Bonjour' not in captured[0].get_content()
@@ -68,7 +68,7 @@ def version():
 def test_builder_draft_publish_preview_escape_and_menu_positions(client):
     setup(client,locale='fr')
     assert client.get('/admin/portal').status_code==200
-    response=builder_post(client,'/admin/portal/block',{'kind':'text','region':'main','order':'11','span':'6','title_fr':'Mon portail unique','title_en':'My unique portal','body_fr':'<script>alert(1)</script>','body_en':'Welcome to Gatearr'})
+    response=builder_post(client,'/admin/portal/block',{'kind':'text','region':'main','order':'11','span':'6','title_fr':'Mon portail unique','title_en':'My unique portal','body_fr':'<script>alert(1)</script>','body_en':'Welcome to Portello'})
     assert response.status_code==303
     assert 'Mon portail unique' not in client.get('/home').text
     preview=client.get('/admin/portal/preview').text
@@ -139,7 +139,7 @@ def test_native_clone_contract_and_cleanup(monkeypatch):
     assert remote['Name']=='new-person' and remote['Policy']['IsAdministrator'] is False
     create=next(c for c in calls if c[1]=='/Users/New')
     assert create[2]['CopyFromUserId']=='s' and create[2]['UserCopyOptions']==['Policy','Configuration']
-    assert create[2]['Name'].startswith('gatearr-')
+    assert create[2]['Name'].startswith('portello-')
     policy_steps=[c[2] for c in calls if c[1].endswith('/Policy')]
     assert policy_steps[0]['IsDisabled'] is True and policy_steps[-1]['IsDisabled'] is False
     assert any(c[2].get('NewPw')=='InitialPassword123!' for c in calls if isinstance(c[2],dict))

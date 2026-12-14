@@ -33,7 +33,7 @@ def test_header_default_and_shared_draft_publication(client):
         h=header_html(client.get(url).text)
         assert 'Our community' in h and h.index('kind-header_navigation')<h.index('kind-logo')
         assert 'action="/logout"' in h
-    assert '<title>Gatearr — Shared header</title>' in client.get('/home').text
+    assert '<title>Portello — Shared header</title>' in client.get('/home').text
     assert design(client,'header','save',value,1).status_code==409
     logout(client)
     guest=header_html(client.get('/login').text)

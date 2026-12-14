@@ -8,7 +8,7 @@ import httpx
 ROOT=Path(__file__).resolve().parents[1]/'app/locales'
 LANGUAGES={'fr':'fr','es':'es','de':'de','it':'it','pt-br':'pt','nl':'nl','pl':'pl','ru':'ru','uk':'uk','cs':'cs','sv':'sv','da':'da','nb':'no','fi':'fi','tr':'tr','ar':'ar','he':'iw','ja':'ja','ko':'ko','zh-cn':'zh-CN'}
 SOURCE=json.loads((ROOT/'en.json').read_text())
-PATTERN=re.compile(r'\$?\{[^{}]+\}|https?://[^\s<>]+|\n|\b(?:Gatearr|Emby|Jellyfin|Seerr|Radarr|Sonarr|Bazarr|SMTP|API|PNG|SVG|Font Awesome|App Store|Play Store|Windows|Android|iPhone|macOS)\b')
+PATTERN=re.compile(r'\$?\{[^{}]+\}|https?://[^\s<>]+|\n|\b(?:Portello|Emby|Jellyfin|Seerr|Radarr|Sonarr|Bazarr|SMTP|API|PNG|SVG|Font Awesome|App Store|Play Store|Windows|Android|iPhone|macOS)\b')
 def protect(source):
     tokens=[]
     def sub(m):tokens.append(m[0]);return '__PH_'+str(len(tokens)-1)+'__'

@@ -13,5 +13,5 @@
   const state=['online','offline'].includes(values[el.dataset.applicationHealth])?values[el.dataset.applicationHealth]:'unknown';el.dataset.state=state;const labels=JSON.parse(el.dataset.labels);el.querySelector('[data-health-label]').textContent=labels[state];
  });document.querySelectorAll('[data-application-warning]').forEach(el=>{el.hidden=values[el.dataset.applicationWarning]!=='offline';});}
  function bind(){clearInterval(timer);controller?.abort();if(document.querySelector('[data-application-health], [data-application-warning]')){update();timer=setInterval(update,60000);}}
- document.addEventListener('gatearr:navigated',bind);window.addEventListener('pagehide',()=>{clearInterval(timer);controller?.abort();});bind();
+ document.addEventListener('portello:navigated',bind);window.addEventListener('pagehide',()=>{clearInterval(timer);controller?.abort();});bind();
 })();

@@ -126,7 +126,7 @@ def test_shared_header_copy_is_discoverable_and_localized_without_changing_ident
         db.commit()
     for path in ('/home','/account'):
         html=client.get(path).text
-        assert 'Bienvenue sur Gatearr</span>' in html
+        assert 'Bienvenue sur Portello</span>' in html
         assert 'Welcome to' not in html
         assert i18n.CATALOGS['fr']['Account menu for {name}'].format(name='Owner') in html
     assert {'Account menu for {name}','Main navigation','Pages'}<=i18n.PUBLIC_INTERFACE_KEYS

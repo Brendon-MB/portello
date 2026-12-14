@@ -65,7 +65,7 @@ def test_assistance_identity_readonly_actor_and_expiry(client):
     assert 'Logged as demo' in home and 'Welcome, demo.' in home
     assert client.get('/admin').status_code==403
     assert post(client,'/account/theme',{'theme':'dark'},'/account').status_code==403
-    assert 'must sign in to Gatearr again' in client.get('/services/emby/open').text
+    assert 'must sign in to Portello again' in client.get('/services/emby/open').text
     with SessionLocal() as db:
         event=db.scalar(select(AuditEvent).where(AuditEvent.action=='assistance.start'));assert event.actor_id==owner and event.subject_id==uid
         row=db.scalar(select(SupportSession));row.expires=int(time.time())-1;db.commit()
@@ -127,7 +127,7 @@ def test_proxy_strips_browser_credentials_streams_and_uses_fixed_upstream(client
         session=db.scalar(select(Session).where(Session.user_id==owner.id))
         for key,value in {'radarr_enabled':'true','radarr_public_url':'https://radarr.test','radarr_url':'http://private.test:7878','radarr_api_key':encrypt('server-only-key')}.items():main.set_config(db,key,value)
         db.add(ToolGrant(digest=digest('test-cookie'),session_digest=session.digest,user_id=owner.id,tool='radarr',expires=int(time.time())+60,redeemed=True));db.commit()
-    client.cookies.set('gatearr_tool_session','test-cookie',domain='radarr.test',path='/')
+    client.cookies.set('portello_tool_session','test-cookie',domain='radarr.test',path='/')
     result=client.get('/tools/radarr/app/api/v3/movie?sortKey=title',headers={'Authorization':'Bearer evil','X-Api-Key':'evil','X-Forwarded-Host':'evil.test'})
     assert result.status_code==200 and b'Radarr UI' in result.content
     assert str(observed[0].url)=='http://private.test:7878/tools/radarr/app/api/v3/movie?sortKey=title'
@@ -180,7 +180,7 @@ def test_howto_service_and_tutorial_are_created_without_manual_identifiers(clien
 
 def test_storage_preflight_uses_runtime_uid_and_reports_access_errors(tmp_path):
     from app.bootstrap import check_storage
-    check_storage({'DATABASE_URL':'sqlite:///'+str(tmp_path/'data/gatearr.db'),'GATEARR_SECRETS_FILE':str(tmp_path/'data/bootstrap.json')})
+    check_storage({'DATABASE_URL':'sqlite:///'+str(tmp_path/'data/portello.db'),'PORTELLO_SECRETS_FILE':str(tmp_path/'data/bootstrap.json')})
     assert not (tmp_path/'data/bootstrap.json').exists()
 
 
@@ -238,7 +238,7 @@ def test_assistance_exit_invalidates_unredeemed_seerr_ticket(client,fake,monkeyp
         page=client.get('/services/seerr/open')
         raw=re.search(r'name="ticket" value="([^"]+)"',page.text)[1]
         assert post(client,'/support/stop',{},'/home').status_code==303
-        response=client.post('/gatearr-login',data={'ticket':raw},headers={'origin':'http://testserver','host':'requests.test'},follow_redirects=False)
+        response=client.post('/portello-login',data={'ticket':raw},headers={'origin':'http://testserver','host':'requests.test'},follow_redirects=False)
         assert response.status_code==403
 
 
@@ -260,8 +260,8 @@ def test_tool_websocket_uses_same_live_grant_and_checks_origin(client,monkeypatc
     def connection(url,**kwargs):observed.append((url,kwargs));return Remote()
     monkeypatch.setattr('websockets.asyncio.client.connect',connection)
     with pytest.raises(WebSocketDisconnect):
-        with client.websocket_connect('/tools/radarr/app/signalr',headers={'origin':'https://evil.test','cookie':'gatearr_session='+client.cookies.get('gatearr_session')}):pass
-    with client.websocket_connect('/tools/radarr/app/signalr',headers={'origin':'http://testserver','cookie':'gatearr_session='+client.cookies.get('gatearr_session')}) as ws:
+        with client.websocket_connect('/tools/radarr/app/signalr',headers={'origin':'https://evil.test','cookie':'portello_session='+client.cookies.get('portello_session')}):pass
+    with client.websocket_connect('/tools/radarr/app/signalr',headers={'origin':'http://testserver','cookie':'portello_session='+client.cookies.get('portello_session')}) as ws:
         assert ws.receive_json()=={'event':'update'}
     assert len(observed)==1 and observed[0][0]=='ws://private.test:7878/tools/radarr/app/signalr'
     assert observed[0][1]['additional_headers']=={'X-Api-Key':'ws-server-key'} and observed[0][1]['proxy'] is None

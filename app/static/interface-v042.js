@@ -5,9 +5,9 @@
  function switches(root=document) {
   const inputs=[...(root.matches?.('input[type=checkbox]')?[root]:[]),...root.querySelectorAll('input[type=checkbox]')];
   for(const input of inputs) {
-   if(input.closest('.gatearr-switch')||input.hidden)continue;
-   const wrapper=document.createElement('span');wrapper.className='gatearr-switch';
-   const track=document.createElement('span');track.className='gatearr-switch-track';track.setAttribute('aria-hidden','true');
+   if(input.closest('.portello-switch')||input.hidden)continue;
+   const wrapper=document.createElement('span');wrapper.className='portello-switch';
+   const track=document.createElement('span');track.className='portello-switch-track';track.setAttribute('aria-hidden','true');
    input.before(wrapper);wrapper.append(input,track);input.setAttribute('role','switch');
   }
  }
@@ -37,5 +37,5 @@
    place(selected(),false);
   }
  }
- bindMenus();document.addEventListener('gatearr:headerupdated',bindMenus);document.addEventListener('gatearr:navigated',bindMenus);
+ bindMenus();document.addEventListener('portello:headerupdated',bindMenus);document.addEventListener('portello:navigated',bindMenus);
 })();

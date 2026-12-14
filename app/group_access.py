@@ -10,7 +10,7 @@ def group_for(db,user):
 def unlocked(db,user):
     if group_for(db,user):raise HTTPException(409,'Permissions are managed by this user’s group. Edit the group instead.')
 
-def access_values(user):return {'gatearr_admin':bool(user.admin),'tools':json.loads(user.tool_access),'seerr_access':True,'bazarr_subtitles':bool(user.bazarr_subtitles),'bazarr_subtitle_limit':user.bazarr_subtitle_limit if user.bazarr_subtitle_limit is not None else 3}
+def access_values(user):return {'portello_admin':bool(user.admin),'tools':json.loads(user.tool_access),'seerr_access':True,'bazarr_subtitles':bool(user.bazarr_subtitles),'bazarr_subtitle_limit':user.bazarr_subtitle_limit if user.bazarr_subtitle_limit is not None else 3}
 
 def seerr_allowed(db,user):
     if not user:return False
@@ -28,7 +28,7 @@ def apply_access(db,user,group):
     values.setdefault('bazarr_subtitles',bool(user.bazarr_subtitles))
     values.setdefault('bazarr_subtitle_limit',user.bazarr_subtitle_limit if user.bazarr_subtitle_limit is not None else 3);baseline.values=json.dumps(values)
     values.update(json.loads(group.access_policy) if group else {})
-    grant=values.get('gatearr_admin',user.admin)
+    grant=values.get('portello_admin',user.admin)
     if not grant and user.admin and user.active:
         count=db.scalar(select(func.count(User.id)).where(User.admin.is_(True),User.active.is_(True),User.emby_missing.is_(False)))
         if count<=1:raise HTTPException(409,'The last active administrator cannot be removed')

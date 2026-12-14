@@ -26,9 +26,9 @@ class EmbyClient:
             token = api_key
         if not base:
             raise EmbyError("Emby non configuré")
-        headers = {"X-Emby-Authorization": 'Emby Client="Gatearr", Device="Portal", DeviceId="gatearr-portal", Version="1.0"'}
+        headers = {"X-Emby-Authorization": 'Emby Client="Portello", Device="Portal", DeviceId="portello-portal", Version="1.0"'}
         if self.kind=='jellyfin':
-            headers={'Authorization':'MediaBrowser Client="Gatearr", Device="Portal", DeviceId="gatearr-portal", Version="1.0"'}
+            headers={'Authorization':'MediaBrowser Client="Portello", Device="Portal", DeviceId="portello-portal", Version="1.0"'}
             if token:
                 headers['Authorization']+=', Token="'+token+'"'
         elif token:
@@ -175,7 +175,7 @@ class EmbyClient:
         self.validate_copy(source_id, options)
         # A random temporary name avoids publishing the requested login until it is protected.
         created = self.request("POST", "/Users/New", token=_ADMIN,
-            json={"Name": "gatearr-" + secrets.token_hex(16), "CopyFromUserId": source_id, "UserCopyOptions": options})
+            json={"Name": "portello-" + secrets.token_hex(16), "CopyFromUserId": source_id, "UserCopyOptions": options})
         if not isinstance(created, dict) or not created.get("Id") or created["Id"] == source_id:
             raise EmbyError("Invalid created user")
         target_id = created["Id"]
@@ -194,7 +194,7 @@ class EmbyClient:
             try:
                 self.request("DELETE", "/Users/" + quote(target_id, safe=""), token=_ADMIN)
             except EmbyError:
-                raise EmbyError("Provisioning failed; inspect temporary gatearr user " + target_id) from exc
+                raise EmbyError("Provisioning failed; inspect temporary portello user " + target_id) from exc
             raise EmbyError("Provisioning failed; new user removed") from exc
         return self.user(target_id)
 

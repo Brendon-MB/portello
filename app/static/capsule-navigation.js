@@ -66,7 +66,7 @@
  }
  async function navigate(url, fromHistory = false) {
   if(committing)return;
-  if (window.GatearrPage.beforeLeave && !await window.GatearrPage.beforeLeave()) return;
+  if (window.PortelloPage.beforeLeave && !await window.PortelloPage.beforeLeave()) return;
   request?.abort(); request = new AbortController();
   const id = ++sequence, main = document.querySelector('.shell > main');
   const previous = location.pathname;
@@ -77,7 +77,7 @@
   main.querySelector('.capsule-load-error')?.remove();
   main.setAttribute('aria-busy', 'true');
   select(url.pathname);
-  window.GatearrSidebar?.select(url);
+  window.PortelloSidebar?.select(url);
   try {
    const response = await fetch(url.href, {credentials:'same-origin', cache:'no-store', signal:request.signal, headers:{Accept:'text/html'}});
    if (id !== sequence) return;
@@ -86,7 +86,7 @@
    if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) throw Error();
    const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
    // A published theme must finish loading before a page drops draft overrides.
-   if(window.GatearrTheme?.pending)await window.GatearrTheme.pending;
+   if(window.PortelloTheme?.pending)await window.PortelloTheme.pending;
    if (id !== sequence) return;
    let nextMain = doc.querySelector('.shell > main');
    const nextHeader = doc.querySelector('.topbar-modern');
@@ -126,9 +126,9 @@
     const old=oldMenus.find(nav=>!nav.hasAttribute('data-group-tabs') && signature(nav)===signature(fresh));
     if(old){for(const link of old.querySelectorAll('a')){const next=[...fresh.querySelectorAll('a')].find(a=>a.href===link.href);if(next?.hasAttribute('aria-current'))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}fresh.replaceWith(old);}
    }
-   const retainedSidebar=window.GatearrSidebar?.sync(nextMain.querySelector('.admin-sidebar'));
+   const retainedSidebar=window.PortelloSidebar?.sync(nextMain.querySelector('.admin-sidebar'));
    committing=true;
-   window.GatearrPage.reset();
+   window.PortelloPage.reset();
    if(retainedSidebar && main.contains(retainedSidebar)){
     // Keep the sidebar connected so its slide never resets at a page commit.
     main.querySelector(':scope>.admin-content').replaceWith(nextMain.querySelector(':scope>.admin-content'));
@@ -160,8 +160,8 @@
    }
    if(scripts){for(const source of [...scripts.querySelectorAll('script[src]')]){const src=new URL(source.getAttribute('src'),location.origin);if(src.origin!==location.origin || !src.pathname.startsWith('/static/'))continue;const script=document.createElement('script');script.src=src.href;script.async=false;await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;source.replaceWith(script);});}}
    select(destination.pathname);
-   document.dispatchEvent(new CustomEvent('gatearr:headerupdated'));
-   document.dispatchEvent(new CustomEvent('gatearr:navigated', {detail:{url:destination.href}}));
+   document.dispatchEvent(new CustomEvent('portello:headerupdated'));
+   document.dispatchEvent(new CustomEvent('portello:navigated', {detail:{url:destination.href}}));
    const heading = nextMain.querySelector('h1');
    if (heading) { heading.setAttribute('tabindex','-1'); heading.classList.add('capsule-page-heading'); heading.classList.toggle('keyboard-page-focus',keyboardInput); heading.focus({preventScroll:true}); }
    const position = fromHistory ? history.state?.capsuleScroll || [0,0] : [0,0];
@@ -169,7 +169,7 @@
   } catch (error) {
    if (error.name === 'AbortError' || id !== sequence) return;
    select(previous);
-   window.GatearrSidebar?.select(previousUrl);
+   window.PortelloSidebar?.select(previousUrl);
    for(const nav of document.querySelectorAll(localMenus))for(const link of nav.querySelectorAll('a')){if(link.href===previousUrl.href)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
    if (fromHistory) { location.reload(); return; }
    const notice = document.createElement('p');
@@ -182,7 +182,7 @@
  }
  // Reuse page navigation for successful forms that do not have a local save
  // region. Same-page preferences retain scroll without a document reload.
- window.GatearrNavigation={afterSave(target=location.href){
+ window.PortelloNavigation={afterSave(target=location.href){
   const url=new URL(target,location.href);
   if(!eligible(url)){location.assign(url.href);return Promise.resolve();}
   if(url.pathname===location.pathname){history.replaceState({...history.state,capsuleScroll:[scrollX,scrollY]},'',url.href);return navigate(url,true);}
@@ -199,13 +199,13 @@
   navigate(url);
  });
  window.addEventListener('popstate', event => {
-  if(event.state?.gatearrGroupTab && document.querySelector('[data-group-tabs]'))return;
+  if(event.state?.portelloGroupTab && document.querySelector('[data-group-tabs]'))return;
   const url = new URL(location.href);
   if (eligible(url) && document.querySelector('.primary-capsule:not(.guest-primary-capsule)')) navigate(url, true);
   else location.reload();
  });
- document.addEventListener('gatearr:headerupdated', bind);
- document.addEventListener('gatearr:navigated', bind);
+ document.addEventListener('portello:headerupdated', bind);
+ document.addEventListener('portello:navigated', bind);
  window.addEventListener('pageshow', bind);
  document.fonts?.ready.then(bind);
  bind();

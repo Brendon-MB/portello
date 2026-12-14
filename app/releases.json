@@ -1,5 +1,58 @@
 [
   {
+    "version": "0.8.0",
+    "date": "2026-12-14",
+    "features": [
+      {
+        "text": "Portello identity, original portal branding and standalone repository; application version 0.8.0 Public Beta.",
+        "title": "Portello Public Beta"
+      },
+      {
+        "text": "Optional persistent login and cached credential sign-in during Emby outages.",
+        "title": "Portello Public Beta"
+      },
+      {
+        "text": "Tracearr application tiles, tutorial links and service status; optional custom application monitoring.",
+        "title": "Portello Public Beta"
+      },
+      {
+        "text": "Page builder video embeds, rich text cards, independent column alignment and collapsible accordion editing.",
+        "title": "Portello Public Beta"
+      },
+      {
+        "text": "Activity posters, optional poster visibility, compact layout and selectable date formats.",
+        "title": "Portello Public Beta"
+      },
+      {
+        "text": "Identity logo favicon, aligned service tiles and configurable themed outage ribbons.",
+        "title": "Portello Public Beta"
+      },
+      {
+        "text": "Consistent user and group permission panels, clearer group rules and collapsible large option lists.",
+        "title": "Portello Public Beta"
+      }
+    ],
+    "fixes": [
+      "Signed-out home redirects to login; redundant login navigation removed.",
+      "Transparent text blocks, tutorial address headers and editable sign-in copy corrected.",
+      "Email template test feedback uses full-width ribbons and visible retry countdowns.",
+      "API entries distinguished from custom links; permission badges and application access spacing improved."
+    ],
+    "changes": [
+      "Portello identity, original portal branding and standalone repository; application version 0.8.0 Public Beta.",
+      "Optional persistent login and cached credential sign-in during Emby outages.",
+      "Tracearr application tiles, tutorial links and service status; optional custom application monitoring.",
+      "Page builder video embeds, rich text cards, independent column alignment and collapsible accordion editing.",
+      "Activity posters, optional poster visibility, compact layout and selectable date formats.",
+      "Identity logo favicon, aligned service tiles and configurable themed outage ribbons.",
+      "Consistent user and group permission panels, clearer group rules and collapsible large option lists.",
+      "Signed-out home redirects to login; redundant login navigation removed.",
+      "Transparent text blocks, tutorial address headers and editable sign-in copy corrected.",
+      "Email template test feedback uses full-width ribbons and visible retry countdowns.",
+      "API entries distinguished from custom links; permission badges and application access spacing improved."
+    ]
+  },
+  {
     "version": "0.7.6",
     "date": "2026-12-14",
     "changes": [

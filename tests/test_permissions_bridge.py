@@ -123,11 +123,11 @@ def test_seerr_bridge_session_identity_ticket_origin_and_replay(client,monkeypat
     with SessionLocal() as db:
         stored=db.scalar(select(SeerrSession));assert 'private.session' not in stored.payload
         assert db.get(SeerrTicket,digest(ticket))
-    assert client.post('/gatearr-login',data={'ticket':ticket},headers={'origin':'https://evil.test','host':'requests.test'}).status_code==403
-    result=client.post('/gatearr-login',data={'ticket':ticket},headers={'origin':'http://testserver','host':'requests.test'},follow_redirects=False)
+    assert client.post('/portello-login',data={'ticket':ticket},headers={'origin':'https://evil.test','host':'requests.test'}).status_code==403
+    result=client.post('/portello-login',data={'ticket':ticket},headers={'origin':'http://testserver','host':'requests.test'},follow_redirects=False)
     assert result.status_code==303 and result.headers['location']=='https://requests.test/'
     assert 'connect.sid=' in result.headers['set-cookie'] and 'HttpOnly' in result.headers['set-cookie'] and 'Secure' in result.headers['set-cookie']
-    assert client.post('/gatearr-login',data={'ticket':ticket},headers={'origin':'http://testserver','host':'requests.test'}).status_code==403
+    assert client.post('/portello-login',data={'ticket':ticket},headers={'origin':'http://testserver','host':'requests.test'}).status_code==403
     logout(client)
     with SessionLocal() as db:assert db.scalar(select(SeerrSession)) is None
     assert any(str(req.url).endswith('/auth/logout') for req in calls)
@@ -139,8 +139,8 @@ def test_seerr_ticket_expires_and_cannot_outlive_portal_session(client,monkeypat
     page=client.get('/services/seerr/open');ticket=re.search(r'name="ticket" value="([^"]+)"',page.text)[1]
     with SessionLocal() as db:
         row=db.get(SeerrTicket,digest(ticket));row.expires=int(time.time())-1;db.commit()
-    assert client.post('/gatearr-login',data={'ticket':ticket},headers={'origin':'http://testserver','host':'requests.test'}).status_code==403
-    assert client.post('/gatearr-login',data={'ticket':'guess'},headers={'origin':'http://testserver','host':'requests.test'}).status_code==403
+    assert client.post('/portello-login',data={'ticket':ticket},headers={'origin':'http://testserver','host':'requests.test'}).status_code==403
+    assert client.post('/portello-login',data={'ticket':'guess'},headers={'origin':'http://testserver','host':'requests.test'}).status_code==403
 
 
 def test_editing_one_permission_does_not_overwrite_unrelated_remote_drift(client,policy_api):
@@ -158,12 +158,12 @@ def test_default_palette_matches_logo_and_has_no_white_logo_background():
     from app import portal
     from pathlib import Path
     assert portal.DEFAULT['theme']['accent']=='#159eff' and portal.DEFAULT['theme']['bg']=='#edf4ff'
-    css=Path('app/static/style.css').read_text().split('.brand img.gatearr-logo')[-1].split('}')[0]
+    css=Path('app/static/style.css').read_text().split('.brand img.portello-logo')[-1].split('}')[0]
     assert 'background:transparent' in css and 'padding:0' in css
 
 
 def test_bridge_rejects_oversized_body_before_processing(client):
-    response=client.post('/gatearr-login',content=b'x'*2049,headers={'content-type':'application/x-www-form-urlencoded'})
+    response=client.post('/portello-login',content=b'x'*2049,headers={'content-type':'application/x-www-form-urlencoded'})
     assert response.status_code==400
 
 

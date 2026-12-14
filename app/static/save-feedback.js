@@ -13,7 +13,7 @@
   try{
    const response=await fetch(action.href,{method:'POST',body:data,credentials:'same-origin',redirect:'follow'});
    if(response.redirected&&new URL(response.url).pathname==='/login'){location.assign(response.url);return;}
-   if(!response.ok){const html=await response.text(),doc=new DOMParser().parseFromString(html,'text/html');const text=doc.querySelector('main .card p,main .lead,[role=alert]')?.textContent||`HTTP ${response.status}`;let notice=form.querySelector('.save-error');if(!notice){notice=document.createElement('p');notice.className='save-error';notice.setAttribute('role','alert');form.append(notice);}notice.textContent=text;document.dispatchEvent(new CustomEvent('gatearr:savefailed',{detail:{form,action}}));await finish(button,false);return;}
+   if(!response.ok){const html=await response.text(),doc=new DOMParser().parseFromString(html,'text/html');const text=doc.querySelector('main .card p,main .lead,[role=alert]')?.textContent||`HTTP ${response.status}`;let notice=form.querySelector('.save-error');if(!notice){notice=document.createElement('p');notice.className='save-error';notice.setAttribute('role','alert');form.append(notice);}notice.textContent=text;document.dispatchEvent(new CustomEvent('portello:savefailed',{detail:{form,action}}));await finish(button,false);return;}
    const doc=new DOMParser().parseFromString(await response.text(),'text/html');let successful=true;if(button.dataset.feedback==='test'){const service=data.get('service')||'smtp';const results=[...doc.querySelectorAll('[data-connection]')];successful=action.pathname==='/admin/security/captcha'?doc.querySelector('[data-cap-health]')?.dataset.capHealth==='true':service==='all'?results.length>0&&results.every(result=>result.dataset.connectionOk==='true'):results.some(result=>result.dataset.connection===service&&result.dataset.connectionOk==='true');}
    await finish(button,successful);
    if(form.dataset.dynamic){
@@ -27,12 +27,12 @@
      const region=form.closest('[data-save-region]'),updated=region?.id&&doc.getElementById(region.id);
      if(updated){const opened=[...region.querySelectorAll('details')].map(d=>d.open);region.replaceChildren(...updated.childNodes);region.querySelectorAll('details').forEach((d,i)=>d.open=opened[i]??d.open);}
     }
-    document.dispatchEvent(new CustomEvent('gatearr:saved',{detail:{form,doc,action,data,success:successful}}));
-   }else if(window.GatearrNavigation)await window.GatearrNavigation.afterSave(response.redirected?response.url:location.href);
+    document.dispatchEvent(new CustomEvent('portello:saved',{detail:{form,doc,action,data,success:successful}}));
+   }else if(window.PortelloNavigation)await window.PortelloNavigation.afterSave(response.redirected?response.url:location.href);
    else location.assign(response.redirected?response.url:location.href);
-  }catch{document.dispatchEvent(new CustomEvent('gatearr:savefailed',{detail:{form,action}}));await finish(button,false);}finally{button.disabled=false;locked.forEach(e=>e.disabled=false);forms.delete(form);}
+  }catch{document.dispatchEvent(new CustomEvent('portello:savefailed',{detail:{form,action}}));await finish(button,false);}finally{button.disabled=false;locked.forEach(e=>e.disabled=false);forms.delete(form);}
  });
  document.addEventListener('click',event=>{const button=event.target.closest('[data-command=publish],[data-action=publish]');if(button)start(button);},true);
- window.addEventListener('gatearr:feedback',async event=>{for(const button of document.querySelectorAll('[data-command=publish],[data-action=publish]'))if(busy.has(button))await finish(button,event.detail.success);});
+ window.addEventListener('portello:feedback',async event=>{for(const button of document.querySelectorAll('[data-command=publish],[data-action=publish]'))if(busy.has(button))await finish(button,event.detail.success);});
  window.addEventListener('pageshow',()=>{for(const button of document.querySelectorAll('button[aria-busy]')){const state=busy.get(button);button.removeAttribute('aria-busy');button.classList.remove('is-saving','is-saved');button.querySelector('.button-feedback')?.remove();if(state?.label){state.text.remove();state.label.replaceWith(...state.label.childNodes);}busy.delete(button);}});
 })();

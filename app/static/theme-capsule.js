@@ -15,9 +15,9 @@ async function reloadTheme(){
  next.media=previous.media||'all';previous.remove();
  for(const key of themeOverrides)document.documentElement.style.removeProperty('--'+key);
  document.documentElement.style.removeProperty('color-scheme');document.body.style.removeProperty('background');
- document.dispatchEvent(new CustomEvent('gatearr:themeapplied'));
+ document.dispatchEvent(new CustomEvent('portello:themeapplied'));
 }
-window.GatearrTheme={pending:null,reload(){const work=reloadTheme();this.pending=work;work.finally(()=>{if(this.pending===work)this.pending=null;}).catch(()=>{});return work;}};
+window.PortelloTheme={pending:null,reload(){const work=reloadTheme();this.pending=work;work.finally(()=>{if(this.pending===work)this.pending=null;}).catch(()=>{});return work;}};
 function bindCapsules(){for(const capsule of document.querySelectorAll('.theme-capsule:not([data-theme-bound])')){
  capsule.dataset.themeBound='true';
  const buttons=[...capsule.querySelectorAll('button')];let pending=false;
@@ -29,12 +29,12 @@ function bindCapsules(){for(const capsule of document.querySelectorAll('.theme-c
   try{
    const response=await fetch('/account/theme',{method:'POST',body:data,credentials:'same-origin'});if(!response.ok)throw Error();
    if(document.body.dataset.authenticated==='true'&&response.redirected&&new URL(response.url).pathname==='/login'){location.assign(response.url);return;}
-   await window.GatearrTheme.reload();
-   document.dispatchEvent(new CustomEvent('gatearr:themechange',{detail:{mode:button.value}}));
+   await window.PortelloTheme.reload();
+   document.dispatchEvent(new CustomEvent('portello:themechange',{detail:{mode:button.value}}));
   }catch{select(previous);let notice=capsule.querySelector('[role=alert]');if(!notice){notice=document.createElement('span');notice.setAttribute('role','alert');capsule.append(notice);}notice.textContent=document.body.dataset.failed;}
   finally{pending=false;}
  });
 }
 
 }
-bindCapsules();document.addEventListener('gatearr:headerupdated',bindCapsules);
+bindCapsules();document.addEventListener('portello:headerupdated',bindCapsules);

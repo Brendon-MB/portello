@@ -31,7 +31,7 @@ def theme_css(request: Request):
     layout = portal.load(request.state.db, draft)
     from .themes import css,remember_appearance
     user=request.state.user
-    appearance=request.cookies.get('gatearr_appearance')
+    appearance=request.cookies.get('portello_appearance')
     if not user and not draft and appearance in ('light','dark','auto'):
         from types import SimpleNamespace
         user=SimpleNamespace(theme_preference=appearance)
@@ -285,7 +285,7 @@ def test_connection(request: Request, data=Depends(form)):
         parsed=urlsplit(base)
         if parsed.query or parsed.fragment:raise ValueError('Enter a server URL without query parameters')
         if service in ('radarr','sonarr','bazarr'):
-            if parsed.path.rstrip('/') not in ('','/tools/'+service+'/app'):raise ValueError('Use the private server root URL or its Gatearr URL Base')
+            if parsed.path.rstrip('/') not in ('','/tools/'+service+'/app'):raise ValueError('Use the private server root URL or its Portello URL Base')
             base=parsed.scheme+'://'+parsed.netloc
         key=str(data.get('api_key','')).strip() or decrypt(config(request.state.db,service+'_api_key'))
         if service!='tdarr' and not key:raise ValueError('API key required')
@@ -318,7 +318,7 @@ def user_role(request:Request,local_id:int,data=Depends(form)):
     from .group_access import unlocked
     unlocked(db,target)
     request.state.audit_subject=local_id
-    request.state.audit_detail='Gatearr administrator: '+str(target.admin)+' → '+str(data.get('admin')=='on')+'\nBazarr subtitle permission: '+str(target.bazarr_subtitles)+' → '+str(data.get('bazarr_subtitles')=='on')+'\nTools: '+target.tool_access+' → '+str(data.getlist('tools'))
+    request.state.audit_detail='Portello administrator: '+str(target.admin)+' → '+str(data.get('admin')=='on')+'\nBazarr subtitle permission: '+str(target.bazarr_subtitles)+' → '+str(data.get('bazarr_subtitles')=='on')+'\nTools: '+target.tool_access+' → '+str(data.getlist('tools'))
     grant=data.get('admin')=='on'
     if grant and (not target.active or target.emby_missing):raise HTTPException(400,'An active media account is required')
     import json

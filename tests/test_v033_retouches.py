@@ -22,7 +22,7 @@ def test_branding_uploaded_logo_name_and_full_browser_title(client):
         page=client.get(route).text
         assert '<title>Family media — Welcome home</title>' in page
         assert f'src="{url}"' in page
-        assert '/static/gatearr-logo.png' not in page
+        assert '/static/portello-logo.png' not in page
     # Old clients can still save the original identity fields and keep the custom title.
     assert post(client,'/admin/settings',{k:v for k,v in data.items() if k not in ('csrf','browser_title','brand_display')}|{'logo_url':url},'/admin/branding').status_code==303
     assert '<title>Family media — Welcome home</title>' in client.get('/home').text
@@ -81,7 +81,7 @@ def test_group_unavailable_metadata_preserves_existing_policy(client,policy_api)
 
 def test_email_builder_reloads_existing_content_and_preserves_email_styles(client):
     setup(client)
-    source='<h2>Your account</h2><img src="http://testserver/static/gatearr-logo.png" width="400" alt="Family" style="display:block;margin-left:auto;margin-right:auto"><a href="${link}" style="display:table;padding:10px 18px;border-radius:6px;background-color:#159eff">Confirm</a>'
+    source='<h2>Your account</h2><img src="http://testserver/static/portello-logo.png" width="400" alt="Family" style="display:block;margin-left:auto;margin-right:auto"><a href="${link}" style="display:table;padding:10px 18px;border-radius:6px;background-color:#159eff">Confirm</a>'
     assert post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':'en','subject':'Welcome ${username}','html':source},'/admin/mail-editor').status_code==303
     page=client.get('/admin/mail-editor').text
     assert 'class="studio mail-studio"' in page and 'class="mail-workspace"' not in page

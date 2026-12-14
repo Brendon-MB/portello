@@ -1,3 +1,7 @@
+# Portello attribution
+
+Portello derives from Gatearr by HeklaLab and contributors. Original MIT copyright is retained in LICENSE. Historical notices below describe the inherited dependencies.
+
 # Third-party components
 
 Gatearr remains MIT licensed. Bundled Cap components retain their upstream Apache-2.0 license; see `app/cap/core/LICENSE` and `app/static/cap/LICENSE`.
@@ -11,3 +15,9 @@ Gatearr remains MIT licensed. Bundled Cap components retain their upstream Apach
 Cap sources: https://github.com/tiagozip/cap
 Tracearr logo: https://github.com/connorgallopo/Tracearr/blob/main/apps/web/public/logo-transparent.png
 Tdarr logo: https://github.com/HaveAGitGat/Tdarr/blob/master/assets/tdarr-logo.png
+
+Portello updates the existing Cap iframe adaptation message identifier from gatearr:cap-run to portello:cap-run; the upstream Apache licence remains unchanged.
+
+## Provisional Portello logo
+
+The default logo is a recoloured adaptation of Sergey Yakovenko's Portal logo (https://dribbble.com/shots/6677498-Portal-logo), selected by the project maintainer pending permission. It is not covered by this repository's MIT code licence. Reuse permission has not yet been confirmed; replace or obtain permission before distributing it as licensed project artwork.

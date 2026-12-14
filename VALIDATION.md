@@ -1,4 +1,4 @@
-# Gatearr 0.4.4 validation — 2026-10-27
+# Portello 0.4.4 validation — 2026-10-27
 
 - **559 automated tests passed**, one optional rendered-theme export skipped and one existing dependency deprecation warning. All 32 top-level JavaScript files passed syntax checks.
 - Translation checks cover the same keys and preserved interpolation variables across all 21 bundled catalogues, reviewed interface terms and rendered pages in each locale, including RTL direction. Wording was reviewed manually in context; these checks do not constitute native-speaker certification. A fresh migration enables English only and keeps the other bundled languages available but disabled.
@@ -7,7 +7,7 @@
 - The reported external Windows/Docker email deployment and gadon.tv installation were not directly accessed. The confirmed template-size mismatch is fixed; its relation to the reporter's environment remains unconfirmed.
 - GitHub Actions gates publication on the complete suite and isolated Docker Compose/SMTP smoke, then builds AMD64/ARM64 images and publishes their verified digest. No local Docker engine or production media services were used for the final review.
 
-# Gatearr 0.4.3 validation — 2026-10-26
+# Portello 0.4.3 validation — 2026-10-26
 
 - **544 automated tests passed**, one optional rendered-theme export skipped and one existing dependency deprecation warning. All 32 top-level JavaScript files passed syntax checks.
 - Regression coverage includes independent application-card destinations, draft/publication isolation, same-named custom links, permission boundaries, URL ports/paths, Tdarr hash URLs, image resizing/alignment, appearance persistence and migration 0027 idempotence.
@@ -16,7 +16,7 @@
 - The deployment-specific Emby port report (#5) remains unconfirmed on the reporter’s server. Music is deferred to the roadmap. No production media server or local Docker engine was used for this final review.
 - GitHub Actions gates publication on the full suite and Docker Compose/SMTP smoke before building AMD64/ARM64 images and releasing their verified digest.
 
-# Gatearr 0.4.2 validation — 2026-10-25
+# Portello 0.4.2 validation — 2026-10-25
 
 - **477 automated tests passed**, one optional rendered-theme export test skipped, and one existing dependency deprecation warning. All shipped top-level JavaScript files passed syntax checks.
 - Browser review covered 204 page/theme/viewport combinations across the six bundled theme variants, plus 96 Portal builder checks at 16 widths from 320 to 1920 CSS pixels. Checks found no page overflow, scripted errors or measured text-contrast failures in those views. These checks are not a complete accessibility certification and do not cover arbitrary administrator-authored colors.
@@ -24,11 +24,11 @@
 - Focused follow-ups checked the account menu and language hover across all six themes, application subtitles/card information across 60 rendered views, and top/bottom guide return buttons at phone and desktop widths.
 - Bazarr tests cover opt-in individual/group permission separately from tool access, configured-profile gating, personal capacity, existing-language idempotence, profile preservation, concurrency/readback, free/day/permanent replacement locks and administrative unlocks. Native Bazarr responses are simulated; the persistent demo profile is a fixture, not a live Bazarr deployment.
 - SMTP history tests cover accepted/failed attempts, safe metadata, account/notification/test send paths, retention outside transient queue jobs and transaction rollbacks. An accepted SMTP transaction is not proof of inbox delivery.
-- Earlier 0.4.2 verification exercised an isolated native Tdarr 3.01.00 server through Gatearr, including signup, dashboard, API and WebSocket exchanges, without media or workers. The installation that originally showed a blank page was not accessed; real deployment compatibility remains to be confirmed there.
+- Earlier 0.4.2 verification exercised an isolated native Tdarr 3.01.00 server through Portello, including signup, dashboard, API and WebSocket exchanges, without media or workers. The installation that originally showed a blank page was not accessed; real deployment compatibility remains to be confirmed there.
 - The isolated HTTP/SMTP smoke passed setup, native photo round trips and cache invalidation, account cloning, library permissions, settings copy, visual previews/publication, nested application journeys, uploads, verified email, password change/reset and Seerr preference propagation. Native services in this smoke were simulators; the running user demo was not reset.
 - GitHub Actions additionally gates release publication on the full suite, actual Docker Compose startup and HTTP/SMTP smoke checks, then builds AMD64 and ARM64 container images. No local Docker engine or production Emby/Jellyfin/Seerr/Bazarr deployment was used for this release review.
 
-# Gatearr 0.4.1 validation — 2026-10-23
+# Portello 0.4.1 validation — 2026-10-23
 
 - **403 automated tests passed**, one optional rendered-theme export test skipped, and one existing Starlette/httpx deprecation warning. All shipped top-level JavaScript files passed syntax checks.
 - Browser checks covered structured user profiles, group permission sections, immediate language switching, complete device breadcrumbs, consistent guide rows, theme-control alignment and portal/access-guide previews at desktop and phone widths. Preview sizing recalculates without an inner scrollbar; preview/palette wheel input scrolls the builder page.
@@ -37,7 +37,7 @@
 - Native services in automated/browser checks were simulated. Actual Tdarr deployment compatibility still requires verification. Docker startup, HTTP/SMTP smoke and multiarchitecture images are validated by GitHub Actions before release publication, rather than a local Docker engine.
 - No additional migration is introduced after 0.4.0. The release preserves custom portal layouts, uploaded logos, authored templates and stored integration settings.
 
-# Validation — Gatearr 0.4.0 — 23 October 2026
+# Validation — Portello 0.4.0 — 23 October 2026
 
 ## Publication review — 23 October 2026
 
@@ -52,7 +52,7 @@
 ## Earlier interface follow-up
 
 - **365 automated tests passed**, one existing Starlette/httpx warning. Ten initial regressions plus two additional failure-path cases cover fresh conditional defaults/non-overwrite, Emby and Jellyfin image API paths/base64/headers, private avatar access, native tag/removal invalidation, email-only dependencies, group rename conflicts, two-factor destructive confirmation, administrator guards, linked API preflight and partial native deletion retention.
-- The complete isolated HTTP/SMTP smoke passed. It now includes Gatearr-to-native photo upload, native readback, a direct native photo change, synchronization and invalidated Gatearr image URLs, as well as account cloning, groups/library permissions, editors, verified email, password changes/recovery and Seerr propagation. All upstream services in this run were simulators.
+- The complete isolated HTTP/SMTP smoke passed. It now includes Portello-to-native photo upload, native readback, a direct native photo change, synchronization and invalidated Portello image URLs, as well as account cloning, groups/library permissions, editors, verified email, password changes/recovery and Seerr propagation. All upstream services in this run were simulators.
 - Browser review completed all five dynamic setup stages in French. Language switching preserved entered API URL/key; a wrong native password displayed beside the buttons without clearing the form. Seerr testing showed server green/API red for a rejected key, then both green with the accepted key. SMTP connectivity and validation were checked. Finishing created media/Seerr cards, their aligned widgets and a full-width account card.
 - The capsule navigation, dropdown and portal were visually reviewed at 1280, 768 and 320 px; the navigation stays on one line at tablet/mobile widths and the document has no horizontal overflow at those tested widths. CSS colors remain independent of geometry. The local user demo is reloaded with its saved accounts and designs preserved.
 - Native JPEG/PNG profiles are validated and bounded; Jellyfin upload routing is covered with an HTTP mock transport. No real upstream deployment or Docker engine was exercised. Natural wording was revised in the bundled catalogs and placeholder/catalog consistency checked; this is not independent native-speaker proofreading of all 21 languages.
@@ -75,7 +75,7 @@
 - All 21 catalogs retain matching source keys and interpolation placeholders. New-season mail defaults are localized in all bundled languages. Core wording was reviewed; exhaustive native-speaker proofreading of every sentence is not claimed.
 - No local Docker engine is available, so Docker build/startup and live native-server validation are **not** claimed. The Node runtime image tag was checked for Linux AMD64/ARM64; the existing GitHub workflow still gates future publication on tests, Docker startup and HTTP/SMTP smoke. Nothing was published during this development pass.
 
-# Validation — Gatearr 0.3.4 — 22 October 2026
+# Validation — Portello 0.3.4 — 22 October 2026
 
 - **286 automated tests passed**, with the existing Starlette/httpx deprecation warning.
 - Reviewed common interface terminology in all 21 bundled catalogs. Catalog keys and all interpolation placeholders are unchanged. Automated page checks cover every non-English language, RTL markup for Arabic/Hebrew, and persistence/priority of custom interface and email translations. This is a focused terminology review, not independent native-speaker proofreading of every catalog sentence.
@@ -85,7 +85,7 @@
 - Local isolated HTTP/SMTP smoke passed against simulated media and Seerr servers, including account recovery, native policy readback and editor flows. No production-server or local Docker validation is claimed.
 - The existing demonstration data was preserved. The expanded 30-library fixture is confined to the local preview launcher and is not included in the release. GitHub Actions gates publication on Docker startup and HTTP/SMTP validation.
 
-# Validation — Gatearr 0.3.3 — 22 October 2026
+# Validation — Portello 0.3.3 — 22 October 2026
 
 - **260 automated tests passed** locally on Python 3.12, with one existing Starlette/httpx deprecation warning.
 - Regression checks cover typed Emby/Jellyfin policy controls, stale-write rejection, read-only refresh, group ownership and permission tabs, Seerr flags/quotas, the block email studio, branding uploads and browser titles, and public media URL migration 0019.
@@ -94,7 +94,7 @@
 - Docker validation and AMD64/ARM64 container publication are gated by GitHub Actions. No local Docker engine is available.
 - Translation structure and placeholders are tested; full native linguistic review of all supported languages is not claimed.
 
-# Validation — Gatearr 0.3.1 — 21 October 2026
+# Validation — Portello 0.3.1 — 21 October 2026
 
 - **198 automated tests passed** for the full application suite, with one existing Starlette/httpx deprecation warning.
 - Automated regressions cover explicit application selection/order across multiple full-width rows, absence of injected account/tool cards, administrator and member tool grants, safe row validation, and preservation of existing administrator grants during migration 0016.
@@ -105,7 +105,7 @@
 - Full isolated HTTP/SMTP smoke passed against running Uvicorn and simulated Emby/Seerr services, including setup, cloning, library/group permissions, visual previews/publication and account recovery.
 - Docker startup, health and HTTP/SMTP smoke are gated by GitHub Actions before multi-platform publication. No local Docker engine is available.
 
-# Validation — Gatearr 0.3.0 — 20 October 2026
+# Validation — Portello 0.3.0 — 20 October 2026
 
 - **189 automated tests passed** locally on Python 3.12; one existing Starlette/httpx deprecation warning remains.
 - All 21 bundled catalogs (English plus twenty additional languages) cover the same 1,162 source entries. Automated checks verify nonempty values, no unresolved translation tokens and matching placeholder counts, including default email templates.
@@ -116,14 +116,14 @@
 - No local Docker engine or user's live native service was used. GitHub Actions gates release on the full tests, actual Docker build/startup/health and HTTP/SMTP smoke, then publishes AMD64 and ARM64 images.
 - Translation packs are initial machine translations with automated structural validation and editable overrides. Professional linguistic review of every string is not claimed. Uploaded assets and custom icon choices are preserved; third-party logo source URLs and checksums are recorded locally.
 
-# Validation — Gatearr 0.2.3 — 20 October 2026
+# Validation — Portello 0.2.3 — 20 October 2026
 
 - **170 automated tests passed** locally with Python 3.12; one existing Starlette/httpx deprecation warning remains.
 - Regression coverage verifies that outgoing Accept-Encoding is replaced, not duplicated, and responses preserve Content-Encoding with original streamed bytes. Real Brotli/Zstandard HTML fixtures work without optional HTTPX decoders; gzip, deflate, stacked and unknown encodings cover HTML, JavaScript and binary images.
 - Existing proxy authorization, origin, redirect, credential stripping, revocation and WebSocket tests remain in the full suite. GitHub Actions gates release on the full tests and Docker startup/HTTP/SMTP smoke.
 - No local Docker engine or user's native Radarr instance was used; the local upstream responses are simulated.
 
-# Validation — Gatearr 0.2.2 — 19 October 2026
+# Validation — Portello 0.2.2 — 19 October 2026
 
 - **152 automated tests passed** locally with Python 3.12; one existing Starlette/httpx deprecation warning remains.
 - Full HTTP/SMTP smoke passed with the isolated simulators: setup, import/cloning, library access, account mail/recovery, nested How to, portal publication, image upload, Seerr and group policy readback.
@@ -131,15 +131,15 @@
 - Tool regressions cover private root/prefixed URLs, partial disabled optional services, explicit API-key and URL Base errors, form preservation without secret disclosure, automatic configured-tool access for admins and unchanged member grants, including custom layouts without service blocks.
 - Browser checks verified icon search/selection/save and the clearer navigation/control layout. GitHub Actions gates the Docker startup/health/smoke and AMD64/ARM64 release. No local Docker engine or real native tool instance was used; validate native URL Base/authentication on your server.
 
-# Validation — Gatearr 0.2.1 — 19 October 2026
+# Validation — Portello 0.2.1 — 19 October 2026
 
 - **145 automated tests passed** locally with Python 3.12; one existing Starlette/httpx deprecation warning remains.
 - New regressions verify dark-only defaults and old preset normalization, active Services/How to navigation, hidden single-language controls, footer column visibility and preservation, sanitized inline PNG/SVG upload, readable user-name audit history and secret redaction.
-- Path-based tool tests cover the Gatearr wrapper, prefixed HTML/assets, absolute and relative redirects, credential stripping, live-session revocation, origin checks and WebSockets. Native tools must be configured with the documented URL Base. They share the portal origin; this is explicitly documented and limited to trusted applications.
+- Path-based tool tests cover the Portello wrapper, prefixed HTML/assets, absolute and relative redirects, credential stripping, live-session revocation, origin checks and WebSockets. Native tools must be configured with the documented URL Base. They share the portal origin; this is explicitly documented and limited to trusted applications.
 - Full isolated HTTP/SMTP smoke and browser checks cover the updated flow. Docker build/startup/health/smoke and AMD64/ARM64 publication are gated by GitHub Actions; the local workspace has no Docker engine.
 - Actual native Emby/Jellyfin/Seerr/Radarr/Sonarr/Bazarr deployments and the user's proxy were not used in these checks. Validate native URL Base and proxy-authentication settings on the test server before production rollout.
 
-# Validation — Gatearr 0.2.0 — 19 October 2026
+# Validation — Portello 0.2.0 — 19 October 2026
 
 - **140 automated tests passed** with Python 3.12. One existing Starlette/httpx test-client deprecation warning remains.
 - An isolated full HTTP/SMTP smoke passed: setup, import, cloning, library assignment, account verification/recovery, password changes, translation, menus/How to, footer, Seerr synchronization and group policy readback.
@@ -172,7 +172,7 @@ The following records describe older versions, including integrations retired in
 - Setup requires an explicit server API key, rejects invalid connection proof and uses a browser-bound, expiring capability for the first-admin selection. No installation token or media API environment fallback exists. Concurrent/repeated first-admin claims, wrong identity/password, expired capability, disabled accounts and last-admin removal are covered.
 - Separate administration sections, prominent back links, completed-wizard hiding/redirect, draft/published button-hover colors, language consistency, all-string translation page, configured-service-only user indicators and cached/sanitized authenticated connection health are covered.
 - Emby library regression: virtual-folder GUIDs deliberately differ from numeric item IDs. Permission writes use the GUIDs, clear obsolete exclusions, preserve unrelated restrictions and verify readback. Jellyfin has its own contract tests.
-- Seerr language changes preserve unrelated settings, queue through the existing synchronization worker and are verified after writing. The same user preference selects Gatearr email language.
+- Seerr language changes preserve unrelated settings, queue through the existing synchronization worker and are verified after writing. The same user preference selects Portello email language.
 - Existing authentication, CSRF/origin validation, rate limits, session rotation/revocation, reset expiry/replay/concurrency, encrypted SMTP queue, email verification, HTML sanitization, PNG validation, user cloning, nested journeys, portal publication and synchronization regressions pass.
 - Full HTTP/SMTP smoke on an isolated new database: setup without token/environment API key, user import, native cloning, one-library assignment, home preferences, English block builder, nested device journeys, PNG icons, verified email, subscriptions, password change/reset, replay rejection and email propagation to both service simulators passed.
 - Primary local demo upgraded to `0010`; existing media accounts/configuration retained. Browser inspection confirmed English-only initial language selection, separate dashboard sections, visible back buttons, green connection indicators with check details, the hover color field and 761 translatable interface/content/email entries on one page for this demo's content. A separate fresh instance showed the six-step breadcrumb and explicit API-key input without a setup token.
@@ -183,7 +183,7 @@ The following records describe older versions, including integrations retired in
 
 The [Emby virtual-folder contract](https://betadev.emby.media/reference/RestAPI/LibraryStructureService/getLibraryVirtualfoldersQuery.html) exposes both navigation IDs and `Guid`; Emby's permission model uses folder GUIDs. The [Seerr settings route](https://github.com/seerr-team/seerr/blob/develop/server/routes/user/usersettings.ts) supports writing and reading account `locale` while preserving unrelated fields.
 
-Tracearr's current [identity schema](https://github.com/connorgallopo/Tracearr/blob/main/packages/shared/src/schemas.ts) has no writable locale. Its [language implementation](https://github.com/connorgallopo/Tracearr/blob/main/packages/translations/src/language.ts) reads client storage and browser/device settings. **Gatearr cannot synchronize Tracearr interface language through this API.** Contact email/newsletter synchronization remains supported and is verified separately. No success state is fabricated for language synchronization. Tracearr's internal write API can change between versions.
+Tracearr's current [identity schema](https://github.com/connorgallopo/Tracearr/blob/main/packages/shared/src/schemas.ts) has no writable locale. Its [language implementation](https://github.com/connorgallopo/Tracearr/blob/main/packages/translations/src/language.ts) reads client storage and browser/device settings. **Portello cannot synchronize Tracearr interface language through this API.** Contact email/newsletter synchronization remains supported and is verified separately. No success state is fabricated for language synchronization. Tracearr's internal write API can change between versions.
 
 The release has not been built/run locally inside Docker because no Docker engine is available in this workspace. The repository contains CI Docker build/smoke steps; a successful build of the earlier release was supplied by the user from Windows. The executed integration tests use the included simulators and HTTP mock transports, not the user's Windows Emby, Seerr or Tracearr instances. The corrected GUID mapping still needs a live single-library check on that Emby server.
 

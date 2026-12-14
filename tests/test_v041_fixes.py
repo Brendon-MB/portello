@@ -80,7 +80,7 @@ def test_unconfigured_tool_grant_rejected_and_existing_grant_retained(client):
     with SessionLocal() as db:assert json.loads(db.get(User,uid).tool_access)==['radarr']
 
 
-def test_tdarr_proxy_maps_assets_and_never_forwards_gatearr_cookies(client,monkeypatch):
+def test_tdarr_proxy_maps_assets_and_never_forwards_portello_cookies(client,monkeypatch):
     setup(client)
     with SessionLocal() as db:
         for key,value in {'tdarr_enabled':'true','tdarr_url':'http://tdarr.private:8265'}.items():main.set_config(db,key,value)
@@ -91,7 +91,7 @@ def test_tdarr_proxy_maps_assets_and_never_forwards_gatearr_cookies(client,monke
     async def upstream(request):
         assert request.url.host=='tdarr.private' and request.url.path=='/'
         observed_cookies.append(request.headers.get('cookie',''))
-        assert 'gatearr_' not in request.headers.get('cookie','') and 'must-not-leak' not in request.headers.get('cookie','') and 'x-api-key' not in request.headers
+        assert 'portello_' not in request.headers.get('cookie','') and 'must-not-leak' not in request.headers.get('cookie','') and 'x-api-key' not in request.headers
         return httpx.Response(200,content=b'<html><head></head><body><script src="/assets/app.js"></script></body></html>',headers={'content-type':'text/html','set-cookie':'native=abc; Path=/'})
     monkeypatch.setattr(tools_proxy.httpx,'AsyncClient',lambda **kw:original(transport=httpx.MockTransport(upstream),**kw))
     response=client.get('/tools/tdarr/app/tdarr/')
@@ -100,7 +100,7 @@ def test_tdarr_proxy_maps_assets_and_never_forwards_gatearr_cookies(client,monke
     assert 'src="/tools/tdarr/app/tdarr/assets/app.js"' in response.text
     assert '/app/tools/tdarr' not in response.text
     assert 'Path=/tools/tdarr/app/tdarr/' in response.headers['set-cookie']
-    assert response.cookies.get('gatearr_tdarr_native_native')=='abc'
+    assert response.cookies.get('portello_tdarr_native_native')=='abc'
     assert client.get('/tools/tdarr/app/tdarr/').status_code==200
     assert observed_cookies[-1]=='native=abc'
     logout(client);login_user(client)
@@ -130,7 +130,7 @@ def test_identity_saves_without_legacy_login_field_and_keeps_login_content(clien
 
 
 def test_tdarr_native_credentials_are_scoped_for_both_http_and_websockets():
-    values=tools_proxy.tdarr_headers({'cookie':'gatearr_session=PRIVATE; reverse_proxy_session=PRIVATE; gatearr_tdarr_native_token=native-token','authorization':'Bearer native-auth'})
+    values=tools_proxy.tdarr_headers({'cookie':'portello_session=PRIVATE; reverse_proxy_session=PRIVATE; portello_tdarr_native_token=native-token','authorization':'Bearer native-auth'})
     assert values=={'cookie':'token=native-token','authorization':'Bearer native-auth'}
 
 

@@ -49,7 +49,7 @@ def test_audit_names_change_details_and_secret_redaction(client):
     setup(client)
     assert post(client,'/admin/settings',{'app_name':'My Gate','public_url':'http://testserver','login_text':'Welcome','logo_url':'','emby_link':'https://media.test'},'/admin/branding').status_code==303
     page=client.get('/admin/activity').text
-    assert 'Owner' in page and 'Portal identity updated' in page and 'Gatearr → My Gate' in page
+    assert 'Owner' in page and 'Portal identity updated' in page and 'Portello → My Gate' in page
     assert 'api key: [hidden]' in page and 'demo-key' not in page
     assert 'GET /admin/branding' not in page
     assert 'Viewed a page' in client.get('/admin/activity?all=1').text

@@ -61,7 +61,7 @@ def connect(request,data):
     db.commit()
     response=redirect('/setup/admin')
     cookie(response,raw,settings.secure_cookie or parsed.scheme=='https')
-    if 'default_locale' in data:response.set_cookie('gatearr_language',locale,max_age=31536000,samesite='lax',secure=settings.secure_cookie,httponly=True)
+    if 'default_locale' in data:response.set_cookie('portello_language',locale,max_age=31536000,samesite='lax',secure=settings.secure_cookie,httponly=True)
     request.state.rotated=True
     return response
 

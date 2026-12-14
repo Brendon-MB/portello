@@ -32,7 +32,7 @@ def translate(message,locale=BASE_LANGUAGE,*,overrides=None,base_overrides=None,
 def resolve(request,user=None):
     available=languages(request.state.db)
     if user:return user_language(request.state.db,user)
-    selected=request.cookies.get('gatearr_language')
+    selected=request.cookies.get('portello_language')
     if selected in available:return selected
     candidates=[]
     for part in request.headers.get('accept-language','').split(','):

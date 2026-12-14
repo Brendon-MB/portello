@@ -18,7 +18,7 @@ def call(action,scope,body=None):
     with _lock:
         try:
             if _process is None or _process.poll() is not None:
-                env={**os.environ,'GATEARR_CAP_SECRET':digest('gatearr-cap:'+settings.secret_key)}
+                env={**os.environ,'PORTELLO_CAP_SECRET':digest('portello-cap:'+settings.secret_key)}
                 _process=subprocess.Popen([os.getenv('CAP_NODE','node'),str(Path(__file__).with_name('cap')/'worker.mjs')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,bufsize=1,env=env)
             _process.stdin.write(json.dumps({'action':action,'scope':scope,'body':body})+'\n');_process.stdin.flush()
             if not io_select.select([_process.stdout],[],[],10)[0]:raise TimeoutError()

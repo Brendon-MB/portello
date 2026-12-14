@@ -2,8 +2,8 @@ FROM node:24.22.1-bookworm-slim AS cap-runtime
 FROM python:3.12-slim-bookworm
 COPY --from=cap-runtime /usr/local/bin/node /usr/local/bin/node
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
-ARG GATEARR_BUILD_REVISION=
-ENV GATEARR_BUILD_REVISION=${GATEARR_BUILD_REVISION}
+ARG PORTELLO_BUILD_REVISION=
+ENV PORTELLO_BUILD_REVISION=${PORTELLO_BUILD_REVISION}
 WORKDIR /app
 COPY requirements.txt .
 RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 libatomic1 && rm -rf /var/lib/apt/lists/*

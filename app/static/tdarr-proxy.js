@@ -33,7 +33,7 @@
   if((name.toLowerCase()==='src'&&this.matches('script,img,source'))||(name.toLowerCase()==='href'&&this.matches('link')))value=absolute(value);
   return setAttribute.call(this,name,value);
  };
- const notice=()=>parent.postMessage({type:'gatearr:tdarr-failure'},location.origin);
+ const notice=()=>parent.postMessage({type:'portello:tdarr-failure'},location.origin);
  window.addEventListener('error',event=>{
   if(String(event.message||'').startsWith('ResizeObserver loop'))return;
   if(event.target===window||event.target instanceof HTMLScriptElement||event.target instanceof HTMLLinkElement)notice();

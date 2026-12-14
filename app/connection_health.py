@@ -29,7 +29,7 @@ def probe(service,values):
     import ipaddress
     diagnostics['ip_types']={ip:('Private network' if ipaddress.ip_address(ip).is_private else 'Public network') for ip in diagnostics['resolved_ips']}
     headers={'X-Emby-Token':key} if service=='emby' else {'X-Api-Key':key}
-    if service=='emby' and values['kind']=='jellyfin':headers={'Authorization':'MediaBrowser Client="Gatearr", Device="Portal", DeviceId="gatearr-portal", Version="1.0", Token="'+key+'"'}
+    if service=='emby' and values['kind']=='jellyfin':headers={'Authorization':'MediaBrowser Client="Portello", Device="Portal", DeviceId="portello-portal", Version="1.0", Token="'+key+'"'}
     if service=='tracearr':headers={'Authorization':'Bearer '+key}
     path='/System/Info' if service=='emby' else '/api/v1/user?take=1&skip=0' if service=='seerr' else '/tools/'+service+'/app'+('/api/system/status' if service=='bazarr' else '/api/v3/system/status')
     if service=='tracearr':path='/api/v2/public/servers'

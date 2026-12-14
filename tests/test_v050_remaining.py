@@ -18,7 +18,7 @@ def test_multiline_mail_alignment_survives_sanitization():
     assert clean(result)==result
 
 
-@pytest.mark.parametrize('src',['/static/gatearr-logo.png','http://testserver/static/gatearr-logo.png','/media/icons/'+('a'*64)+'.png'])
+@pytest.mark.parametrize('src',['/static/portello-logo.png','http://testserver/static/portello-logo.png','/media/icons/'+('a'*64)+'.png'])
 def test_logo_template_real_send_path_with_smtp_capture(client,monkeypatch,src):
     setup(client);captured=[]
     class SMTP:
@@ -29,9 +29,9 @@ def test_logo_template_real_send_path_with_smtp_capture(client,monkeypatch,src):
         def send_message(self,message):captured.append(message);return {}
     monkeypatch.setattr(mailer.smtplib,'SMTP',SMTP)
     with SessionLocal() as db:
-        for k,v in {'smtp_host':'capture','smtp_mode':'plain','smtp_from':'gatearr@example.test'}.items():main.set_config(db,k,v)
+        for k,v in {'smtp_host':'capture','smtp_mode':'plain','smtp_from':'portello@example.test'}.items():main.set_config(db,k,v)
         db.commit()
-    payload={'purpose':'invite','mail_locale':'en','subject':'Welcome','html':'<img src="'+src+'" width="200" alt="Gatearr"><p>Edited text</p><a href="${link}">Open</a>','action':'test'}
+    payload={'purpose':'invite','mail_locale':'en','subject':'Welcome','html':'<img src="'+src+'" width="200" alt="Portello"><p>Edited text</p><a href="${link}">Open</a>','action':'test'}
     response=post(client,'/admin/mail-editor',payload,'/admin/mail-editor')
     assert response.status_code==200
     assert len(captured)==1

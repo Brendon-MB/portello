@@ -31,10 +31,10 @@ def test_setup_requires_explicit_api_key_and_has_breadcrumbs(client,monkeypatch)
     assert 'name="setup_token"' not in page and 'wizard-steps' in page and 'aria-current="step"' in page
     assert 'name="api_key" required' in page
     assert not hasattr(main.settings,'emby_api_key') and not hasattr(main.settings,'setup_token')
-    assert post(client,'/setup',{'app_name':'Gatearr','public_url':'http://testserver','media_server':'emby','url':'http://media.test'},'/setup').status_code==400
+    assert post(client,'/setup',{'app_name':'Portello','public_url':'http://testserver','media_server':'emby','url':'http://media.test'},'/setup').status_code==400
     def rejected(*args):raise EmbyError('denied')
     monkeypatch.setattr('app.onboarding.probe_media',rejected)
-    assert post(client,'/setup',{'app_name':'Gatearr','public_url':'http://testserver','media_server':'emby','url':'http://media.test','api_key':'bad-key'},'/setup').status_code==502
+    assert post(client,'/setup',{'app_name':'Portello','public_url':'http://testserver','media_server':'emby','url':'http://media.test','api_key':'bad-key'},'/setup').status_code==502
     with SessionLocal() as db:assert db.get(Config,'setup_complete') is None
 
 
@@ -166,7 +166,7 @@ def test_upgrade_retains_accounts_connections_and_user_languages_except_removed_
 
 def test_upgrade_bootstrap_finds_existing_database_and_keeps_original_secret(tmp_path):
     from app.bootstrap import prepare
-    old=tmp_path/'previous.db';target=tmp_path/'gatearr.db';secretfile=tmp_path/'bootstrap.json'
+    old=tmp_path/'previous.db';target=tmp_path/'portello.db';secretfile=tmp_path/'bootstrap.json'
     with sqlite3.connect(old) as db:
         db.execute('CREATE TABLE users (id INTEGER PRIMARY KEY,name TEXT)')
         db.execute("INSERT INTO users VALUES (1,'Keep me')")
@@ -176,7 +176,7 @@ def test_upgrade_bootstrap_finds_existing_database_and_keeps_original_secret(tmp
         db.execute("INSERT INTO alembic_version VALUES ('0009')")
     secret='original-encryption-key-'+'x'*40
     secretfile.write_text(json.dumps({'SECRET_KEY':secret,'obsolete_setting':'removed'}))
-    env={'DATABASE_URL':'sqlite:///'+str(target),'GATEARR_SECRETS_FILE':str(secretfile)}
+    env={'DATABASE_URL':'sqlite:///'+str(target),'PORTELLO_SECRETS_FILE':str(secretfile)}
     prepare(env)
     assert env['SECRET_KEY']==secret
     assert json.loads(secretfile.read_text())=={'SECRET_KEY':secret}
@@ -192,5 +192,5 @@ def test_upgrade_bootstrap_refuses_to_guess_between_multiple_databases(tmp_path)
         with sqlite3.connect(tmp_path/name) as db:
             for table in ('users','config','alembic_version'):db.execute('CREATE TABLE '+table+' (id TEXT)')
     with pytest.raises(RuntimeError,match='Multiple portal databases'):
-        prepare({'DATABASE_URL':'sqlite:///'+str(tmp_path/'gatearr.db'),'GATEARR_SECRETS_FILE':str(tmp_path/'bootstrap.json')})
-    assert not (tmp_path/'gatearr.db').exists()
+        prepare({'DATABASE_URL':'sqlite:///'+str(tmp_path/'portello.db'),'PORTELLO_SECRETS_FILE':str(tmp_path/'bootstrap.json')})
+    assert not (tmp_path/'portello.db').exists()

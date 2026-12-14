@@ -10,7 +10,7 @@ from app.security import decrypt, digest
 from app.connections import emby_connection
 from app.emby import EmbyClient
 from test_portal import setup,post,logout,login_user,prepare_user
-from test_gatearr import configured
+from test_portello import configured
 from test_guides_sync import create,edit,guide_data
 
 

@@ -56,7 +56,7 @@ def clean(raw):
 def native(db,user,method,content=None,mime=None):
     base=config(db,'emby_url');key=decrypt(config(db,'emby_api_key'))
     headers={'X-Emby-Token':key};kind=config(db,'media_server','emby')
-    if kind=='jellyfin':headers={'Authorization':'MediaBrowser Client="Gatearr", Device="Portal", DeviceId="gatearr-portal", Version="1.0", Token="'+key+'"'}
+    if kind=='jellyfin':headers={'Authorization':'MediaBrowser Client="Portello", Device="Portal", DeviceId="portello-portal", Version="1.0", Token="'+key+'"'}
     path='/Users/'+quote(user.emby_id,safe='')+'/Images/Primary'
     params={'maxWidth':256,'maxHeight':256,'format':'png'} if method=='GET' else {}
     if kind=='jellyfin' and method=='POST':path='/UserImage';params={'userId':user.emby_id}

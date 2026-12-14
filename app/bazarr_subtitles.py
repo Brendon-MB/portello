@@ -1,7 +1,7 @@
 """Narrow, opt-in additive access to one administrator-selected Bazarr profile.
 
 Bazarr writes all profiles through its settings endpoint. Preserve the complete
-snapshot, serialize Gatearr writes, check for intervening edits and read back.
+snapshot, serialize Portello writes, check for intervening edits and read back.
 The native API has no conditional-write token; a simultaneous native edit in
 its final read/write window cannot be made atomic by this client.
 """

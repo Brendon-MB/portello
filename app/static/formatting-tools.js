@@ -1,6 +1,6 @@
 'use strict';
 // Shared toolbar. Keep the selection while operating its controls.
-window.GatearrFormatting={mount(box,tools,t,onchange,{basic=false}={}){
+window.PortelloFormatting={mount(box,tools,t,onchange,{basic=false}={}){
  let range;
  const remember=()=>{const s=getSelection();if(s.rangeCount&&box.contains(s.anchorNode)&&box.contains(s.focusNode))range=s.getRangeAt(0).cloneRange();};
  function restore(){if(!range||!box.contains(range.commonAncestorContainer))return false;box.focus();const s=getSelection();s.removeAllRanges();s.addRange(range);return true;}

@@ -1,16 +1,16 @@
-name: gatearr-demo
+name: portello-demo
 # Standalone isolated demo. No .env needed. Never expose it to the Internet.
 services:
-  gatearr:
+  portello:
     build: .
     ports: ["127.0.0.1:8000:8000"]
     environment:
-      APP_NAME: Gatearr
+      APP_NAME: Portello
       SECRET_KEY: demo-only-secret-change-before-production-123456789
       PUBLIC_URL: http://localhost:8000
       COOKIE_SECURE: "false"
       SYNC_INTERVAL_MINUTES: "1"
-      DATABASE_URL: sqlite:////data/gatearr.db
+      DATABASE_URL: sqlite:////data/portello.db
       TRUSTED_PROXY_IPS: "127.0.0.1"
     volumes: ["demo_portal:/data"]
     depends_on:

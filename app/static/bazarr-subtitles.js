@@ -2,9 +2,9 @@
 (()=>{
  function policy(root){const select=root.querySelector('[data-subtitle-policy]'),days=root.querySelector('[data-subtitle-lock-days]');if(select&&days){days.hidden=select.value!=='days';days.querySelector('input').disabled=days.hidden;}}
  document.querySelectorAll('[data-bazarr-settings]').forEach(policy);
- window.GatearrPage.listen(document,'change',event=>{if(event.target.matches('[data-subtitle-policy]'))policy(event.target.closest('[data-bazarr-settings]'));});
- window.GatearrPage.listen(document,'gatearr:saved',()=>document.querySelectorAll('[data-bazarr-settings]').forEach(policy));
- window.GatearrPage.listen(document,'click',async event=>{
+ window.PortelloPage.listen(document,'change',event=>{if(event.target.matches('[data-subtitle-policy]'))policy(event.target.closest('[data-bazarr-settings]'));});
+ window.PortelloPage.listen(document,'portello:saved',()=>document.querySelectorAll('[data-bazarr-settings]').forEach(policy));
+ window.PortelloPage.listen(document,'click',async event=>{
  const button=event.target.closest('[data-bazarr-load]');if(!button)return;
  const root=button.closest('[data-bazarr-settings]');
  const select=root.querySelector('[data-bazarr-profile]'),status=root.querySelector('[data-bazarr-status]');

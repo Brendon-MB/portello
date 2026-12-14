@@ -16,6 +16,6 @@
  function refresh() {
   document.querySelectorAll('[data-widget-cover]').forEach(update);
  }
- document.addEventListener('gatearr:navigated', refresh);
+ document.addEventListener('portello:navigated', refresh);
  refresh();
 })();

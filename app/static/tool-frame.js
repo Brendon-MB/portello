@@ -3,8 +3,8 @@
  const frame=document.querySelector('.tool-frame');const notice=document.querySelector('[data-tool-failure]');
  if(!frame||!notice)return;
  const report=()=>{notice.hidden=false;};
- const signal=window.GatearrPage?.signal;
- window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='gatearr:tdarr-failure')report();},{signal});
+ const signal=window.PortelloPage?.signal;
+ window.addEventListener('message',event=>{if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='portello:tdarr-failure')report();},{signal});
  frame.addEventListener('error',report,{signal});
  frame.addEventListener('load',()=>{
   setTimeout(()=>{

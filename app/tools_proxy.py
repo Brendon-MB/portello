@@ -23,7 +23,7 @@ def tdarr_headers(incoming):
     result={}
     if incoming.get('authorization'):result['authorization']=incoming['authorization']
     cookies=SimpleCookie();cookies.load(incoming.get('cookie',''))
-    namespace='gatearr_tdarr_native_'
+    namespace='portello_tdarr_native_'
     native='; '.join(name[len(namespace):]+'='+m.coded_value for name,m in cookies.items() if name.startswith(namespace) and len(name)>len(namespace))
     if native:result['cookie']=native
     return result
@@ -64,7 +64,7 @@ def configure_tools(request,data):
                 if response.status_code>=400:raise ValueError()
                 result=response.json()
                 if not isinstance(result,dict) or not result:raise ValueError()
-        except httpx.RequestError:raise HTTPException(400,title+': server unreachable from Gatearr. Check its private address, port and firewall.')
+        except httpx.RequestError:raise HTTPException(400,title+': server unreachable from Portello. Check its private address, port and firewall.')
         except ValueError:
             # Distinguish a working root API from a missing native URL Base.
             try:
@@ -112,9 +112,9 @@ def effective(db,session):
     return user
 
 def authorize(db,request,tool):
-    raw=request.cookies.get('gatearr_session','')
+    raw=request.cookies.get('portello_session','')
     session=db.get(Session,digest(raw)) if raw else None
-    # A native admin UI cannot be made read-only by Gatearr's assistance mode.
+    # A native admin UI cannot be made read-only by Portello's assistance mode.
     if session and db.get(SupportSession,session.digest):return None
     user=effective(db,session)
     if not user or tool not in allowed_tools(db,user):return None
@@ -155,7 +155,7 @@ async def handle(request,tool):
     with SessionLocal() as db:
         portal=config(db,'public_url');public=portal.rstrip('/')+prefix(tool)
         grant=authorize(db,request,tool)
-        if not grant:return Response('Open this tool from Gatearr to sign in.',status_code=401,headers={'Cache-Control':'no-store'})
+        if not grant:return Response('Open this tool from Portello to sign in.',status_code=401,headers={'Cache-Control':'no-store'})
         if request.method not in ('GET','HEAD','OPTIONS') and origin(request.headers.get('origin',''))!=origin(portal):return Response('Origin rejected',status_code=403)
         base=config(db,tool+'_url');key=decrypt(config(db,tool+'_api_key'));actor=db.get(Session,grant.session_digest).user_id;subject=grant.user_id
         if tool=='tdarr':base=tdarr_upstream_url(base)
@@ -184,9 +184,9 @@ async def handle(request,tool):
         for raw in upstream.headers.get_list('set-cookie'):
             cookies=SimpleCookie();cookies.load(raw)
             for name,morsel in cookies.items():
-                if name.startswith('gatearr_'):continue
-                scoped=SimpleCookie();scoped['gatearr_tdarr_native_'+name]=morsel.value
-                local=scoped['gatearr_tdarr_native_'+name]
+                if name.startswith('portello_'):continue
+                scoped=SimpleCookie();scoped['portello_tdarr_native_'+name]=morsel.value
+                local=scoped['portello_tdarr_native_'+name]
                 for attr in ('expires','max-age','secure','httponly','samesite'):
                     if morsel[attr]:local[attr]=morsel[attr]
                 local['path']=prefix(tool)+'/'

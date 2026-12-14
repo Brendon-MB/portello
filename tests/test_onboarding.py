@@ -70,17 +70,17 @@ def test_optional_connection_is_validated_before_saving(client,monkeypatch):
 
 def test_bootstrap_generates_independent_persistent_owner_only_secrets(tmp_path):
     path=tmp_path/'bootstrap.json'
-    env={'GATEARR_SECRETS_FILE':str(path),'DATABASE_URL':'sqlite:///'+str(tmp_path/'fresh.db')}
+    env={'PORTELLO_SECRETS_FILE':str(path),'DATABASE_URL':'sqlite:///'+str(tmp_path/'fresh.db')}
     prepare(env)
     values=json.loads(path.read_text())
     assert len(values['SECRET_KEY'])>=32
     assert set(values)=={'SECRET_KEY'}
     assert stat.S_IMODE(path.stat().st_mode)==0o600
-    other={'GATEARR_SECRETS_FILE':str(path),'DATABASE_URL':env['DATABASE_URL']}
+    other={'PORTELLO_SECRETS_FILE':str(path),'DATABASE_URL':env['DATABASE_URL']}
     prepare(other)
     assert other['SECRET_KEY']==env['SECRET_KEY']
     # CLI processes also find the persisted key even when Docker exec does not inherit PID 1's environment.
-    child={**os.environ,'GATEARR_SECRETS_FILE':str(path)}
+    child={**os.environ,'PORTELLO_SECRETS_FILE':str(path)}
     child.pop('SECRET_KEY',None)
     result=subprocess.run([sys.executable,'-c','from app.settings import settings; assert len(settings.secret_key)>=32; print("ok")'],env=child,capture_output=True,text=True,check=True)
     assert result.stdout.strip()=='ok'
@@ -91,7 +91,7 @@ def test_bootstrap_never_replaces_an_existing_installations_encryption_key(tmp_p
     with sqlite3.connect(database) as db:
         db.execute('CREATE TABLE config (key TEXT PRIMARY KEY,value TEXT)')
         db.execute("INSERT INTO config VALUES ('setup_complete','true')")
-    env={'GATEARR_SECRETS_FILE':str(tmp_path/'bootstrap.json'),'DATABASE_URL':'sqlite:///'+str(database)}
+    env={'PORTELLO_SECRETS_FILE':str(tmp_path/'bootstrap.json'),'DATABASE_URL':'sqlite:///'+str(database)}
     with pytest.raises(RuntimeError,match='SECRET_KEY existante'):prepare(env)
     assert not (tmp_path/'bootstrap.json').exists()
     provided={**env,'SECRET_KEY':'explicit-secret-'+'x'*40}

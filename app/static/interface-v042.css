@@ -39,26 +39,26 @@ body :is(.permission-fold.card,.integration-detail)[open]>summary{border-end-sta
 .capsule-page-heading:focus{outline:none}
 .capsule-page-heading.keyboard-page-focus:focus-visible{outline:2px solid var(--accent-label);outline-offset:6px;border-radius:5px}
 /* A native checkbox remains the single focusable/form-associated element. */
-body .gatearr-switch{display:inline-grid;position:relative;vertical-align:middle;width:68px;height:30px;min-width:68px;flex:0 0 68px;isolation:isolate;margin:0}
-body .gatearr-switch>input[type=checkbox]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;opacity:0!important;z-index:2;cursor:pointer}
-.gatearr-switch-track{position:absolute;inset:0;border:1px solid var(--switch-edge);border-radius:999px;background:var(--switch-off);pointer-events:none;transition:background .2s,border-color .2s}
-.gatearr-switch-track:before{content:'';position:absolute;inset-inline-start:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--switch-off-ink);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
-.gatearr-switch-track:after{content:'OFF';position:absolute;inset-inline-end:7px;top:5px;color:var(--switch-off-ink);font-size:11px;line-height:18px;font-weight:700;letter-spacing:.02em}
-input:checked+.gatearr-switch-track{background:var(--accent);border-color:var(--accent-label)}
-input:checked+.gatearr-switch-track:before{transform:translateX(38px);background:var(--ink)}
-input:checked+.gatearr-switch-track:after{content:'ON';inset-inline-start:9px;inset-inline-end:auto;color:var(--ink)}
-html[dir=rtl] input:checked+.gatearr-switch-track:before{transform:translateX(-38px)}
-input:focus-visible+.gatearr-switch-track{outline:2px solid var(--accent-label);outline-offset:3px}
-input:disabled+.gatearr-switch-track{opacity:.55}body .gatearr-switch>input:disabled{cursor:not-allowed}
-input:indeterminate+.gatearr-switch-track:before{transform:translateX(19px)}
-html[dir=rtl] input:indeterminate+.gatearr-switch-track:before{transform:translateX(-19px)}
-input:indeterminate+.gatearr-switch-track:after{content:''}
-body .check:has(.gatearr-switch){gap:12px;align-items:center;min-height:34px}
+body .portello-switch{display:inline-grid;position:relative;vertical-align:middle;width:68px;height:30px;min-width:68px;flex:0 0 68px;isolation:isolate;margin:0}
+body .portello-switch>input[type=checkbox]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;opacity:0!important;z-index:2;cursor:pointer}
+.portello-switch-track{position:absolute;inset:0;border:1px solid var(--switch-edge);border-radius:999px;background:var(--switch-off);pointer-events:none;transition:background .2s,border-color .2s}
+.portello-switch-track:before{content:'';position:absolute;inset-inline-start:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--switch-off-ink);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+.portello-switch-track:after{content:'OFF';position:absolute;inset-inline-end:7px;top:5px;color:var(--switch-off-ink);font-size:11px;line-height:18px;font-weight:700;letter-spacing:.02em}
+input:checked+.portello-switch-track{background:var(--accent);border-color:var(--accent-label)}
+input:checked+.portello-switch-track:before{transform:translateX(38px);background:var(--ink)}
+input:checked+.portello-switch-track:after{content:'ON';inset-inline-start:9px;inset-inline-end:auto;color:var(--ink)}
+html[dir=rtl] input:checked+.portello-switch-track:before{transform:translateX(-38px)}
+input:focus-visible+.portello-switch-track{outline:2px solid var(--accent-label);outline-offset:3px}
+input:disabled+.portello-switch-track{opacity:.55}body .portello-switch>input:disabled{cursor:not-allowed}
+input:indeterminate+.portello-switch-track:before{transform:translateX(19px)}
+html[dir=rtl] input:indeterminate+.portello-switch-track:before{transform:translateX(-19px)}
+input:indeterminate+.portello-switch-track:after{content:''}
+body .check:has(.portello-switch){gap:12px;align-items:center;min-height:34px}
 body .application-choice-header{grid-template-columns:68px minmax(0,1fr) auto}
 body .studio-inspector .application-choice-header .check{width:68px;min-width:68px}
 body .application-choice-summary{margin-inline-start:80px}
-body .notification-choice:has(.gatearr-switch){gap:16px}
-body .policy-choices .check:has(.gatearr-switch){background:transparent;padding:8px 0;overflow-wrap:anywhere}
+body .notification-choice:has(.portello-switch){gap:16px}
+body .policy-choices .check:has(.portello-switch){background:transparent;padding:8px 0;overflow-wrap:anywhere}
 /* One glass surface: fine separators instead of nested opaque panels. */
 .account-menu-panel{padding:16px;gap:0}
 .account-menu-panel :is(.account-menu-appearance,form.account-menu-language,.managed-language){border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 0;background:transparent;margin:0}
@@ -90,7 +90,7 @@ body .account-menu-panel .account-signout:hover{color:var(--status-bad);backgrou
 .widget-quota-meter>i{display:block;height:100%;background:var(--accent-label);border-radius:inherit}
 .widget-quota-context{font-size:12px;color:var(--muted);margin:8px 0 0}
 .widget-heading{flex-wrap:wrap;gap:8px}.widget-heading .hint{font-size:11px}
-@media(max-width:600px){body :is(button,.button){white-space:normal;height:auto;min-height:40px}.account-menu-panel{max-width:calc(100vw - 32px)}.account-menu-appearance{flex-wrap:wrap}.account-menu-panel .theme-capsule{margin-inline-start:auto}.language-policy-panel .form-actions,.group-language-panel .form-actions{align-items:stretch}.language-policy-panel label,.group-language-panel label{flex-basis:100%}body .application-choice-header{grid-template-columns:68px minmax(0,1fr)}body .application-order{grid-column:2}.gatearr-switch{margin-block:3px}.group-policy-control .policy-choices{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body :is(button,.button){white-space:normal;height:auto;min-height:40px}.account-menu-panel{max-width:calc(100vw - 32px)}.account-menu-appearance{flex-wrap:wrap}.account-menu-panel .theme-capsule{margin-inline-start:auto}.language-policy-panel .form-actions,.group-language-panel .form-actions{align-items:stretch}.language-policy-panel label,.group-language-panel label{flex-basis:100%}body .application-choice-header{grid-template-columns:68px minmax(0,1fr)}body .application-order{grid-column:2}.portello-switch{margin-block:3px}.group-policy-control .policy-choices{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
  #users .table-scroll{overflow:visible}
  #users table,#users tbody,#users tr,#users td{display:block;width:100%;min-width:0}
@@ -106,8 +106,8 @@ body .account-menu-panel .account-signout:hover{color:var(--status-bad);backgrou
  #users .user-name-avatar{flex-wrap:wrap}
  #users .sync-tooltip{inset-inline-start:0;inset-inline-end:auto;max-width:min(280px,75vw)}
 }
-@media(pointer:coarse){body .gatearr-switch:before{content:'';position:absolute;inset:-7px 0}body .gatearr-switch>input[type=checkbox]{top:-7px!important;bottom:-7px!important;height:44px!important}}
-@media(prefers-reduced-motion:reduce){.gatearr-switch-track,.gatearr-switch-track:before,.language-choice-grid .menu-slide{transition:none!important}}
+@media(pointer:coarse){body .portello-switch:before{content:'';position:absolute;inset:-7px 0}body .portello-switch>input[type=checkbox]{top:-7px!important;bottom:-7px!important;height:44px!important}}
+@media(prefers-reduced-motion:reduce){.portello-switch-track,.portello-switch-track:before,.language-choice-grid .menu-slide{transition:none!important}}
 @media(prefers-reduced-transparency:reduce){body :is(.card,.structured-account,.admin-sidebar,.account-menu-panel,.portal-widget,.permission-fold.card,.primary-capsule,.local-capsule,.local-capsule.tabs,.theme-capsule){background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
 @supports not (backdrop-filter:blur(1px)){body :is(.card,.structured-account,.admin-sidebar,.account-menu-panel,.portal-widget,.permission-fold.card,.primary-capsule,.local-capsule,.local-capsule.tabs,.theme-capsule){background:var(--surface)}}
 
@@ -219,7 +219,7 @@ body .application-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260
    the inspector's field grid. Keep reorder controls beside the app title. */
 body .studio-inspector .application-choice-fields label.check{display:flex;align-items:center;gap:12px;min-height:34px;margin:0;width:100%}
 body .studio-inspector .application-choice-fields .check-label{flex:1;min-width:0;order:0;line-height:1.5}
-body .studio-inspector .application-choice-fields .gatearr-switch{order:1;margin:0}
+body .studio-inspector .application-choice-fields .portello-switch{order:1;margin:0}
 body .studio-inspector .application-information-settings{display:grid;gap:12px;min-width:0;padding-block:12px;border-block:1px solid var(--line)}
 body .studio-inspector .application-metrics-settings{display:grid;gap:8px;min-width:0;padding-top:12px;border-top:1px solid var(--line)}
 body .studio-inspector .application-choice-header{grid-template-columns:68px minmax(0,1fr) auto;gap:6px}
@@ -235,11 +235,11 @@ body .studio-inspector .application-choice-summary{margin-inline-start:0}
    another pill competing with the switch and grouped reorder arrows. */
 #page-studio .studio-inspector .application-choice-header{grid-template-columns:58px minmax(0,1fr) auto;gap:8px}
 #page-studio .application-choice-header .check{width:58px;min-width:58px}
-#page-studio .application-choice-header .gatearr-switch{width:58px;min-width:58px;height:26px;flex-basis:58px;margin:0}
-#page-studio .application-choice-header .gatearr-switch-track:before{width:18px;height:18px}
-#page-studio .application-choice-header .gatearr-switch-track:after{font-size:10px;line-height:16px;top:4px}
-#page-studio .application-choice-header input:checked+.gatearr-switch-track:before{transform:translateX(32px)}
-html[dir=rtl] #page-studio .application-choice-header input:checked+.gatearr-switch-track:before{transform:translateX(-32px)}
+#page-studio .application-choice-header .portello-switch{width:58px;min-width:58px;height:26px;flex-basis:58px;margin:0}
+#page-studio .application-choice-header .portello-switch-track:before{width:18px;height:18px}
+#page-studio .application-choice-header .portello-switch-track:after{font-size:10px;line-height:16px;top:4px}
+#page-studio .application-choice-header input:checked+.portello-switch-track:before{transform:translateX(32px)}
+html[dir=rtl] #page-studio .application-choice-header input:checked+.portello-switch-track:before{transform:translateX(-32px)}
 #page-studio .studio-inspector .application-choice-toggle{padding:0;min-height:32px;height:auto;border:0;border-radius:6px;background:transparent;box-shadow:none;font-size:13px;font-weight:600;gap:6px}
 #page-studio .studio-inspector .application-choice-toggle:hover{background:transparent;color:var(--accent-label)}
 #page-studio .studio-inspector .application-order{justify-self:end}
@@ -507,7 +507,7 @@ body .page-menu .service.portal-service{min-height:155px}body .page-menu.layout-
 .seerr-permission-choice .permission-name{min-width:0;line-height:1.5;overflow-wrap:anywhere}
 .seerr-categories .seerr-permission-choice>.sync-indicator{grid-column:auto;justify-self:end;margin:0;font-size:11px;white-space:nowrap}
 .seerr-categories .seerr-permission-choice>.check{display:flex;align-items:center;justify-content:flex-end;width:68px;min-width:68px;margin:0;gap:0}
-.seerr-permission-choice .gatearr-switch{flex:0 0 68px;width:68px;min-width:68px;max-width:68px;margin:0}
+.seerr-permission-choice .portello-switch{flex:0 0 68px;width:68px;min-width:68px;max-width:68px;margin:0}
 .seerr-categories .seerr-permission-choice:last-child{border-bottom:0}
 @media(max-width:1000px){
  .translation-search .columns{grid-template-columns:minmax(0,1fr)}
@@ -530,7 +530,7 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
 /* Keep each group choice and its indicator together, with denser wide-screen grids. */
 #group-editor .group-policy-control .policy-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}
 #group-editor .policy-choices label.check{display:flex;justify-content:flex-start;align-items:center;gap:10px;width:fit-content;max-width:100%;min-width:0;margin:0;padding:5px 0}
-#group-editor .policy-choices label.check>span:not(.gatearr-switch):not(.sync-indicator){flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+#group-editor .policy-choices label.check>span:not(.portello-switch):not(.sync-indicator){flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
 #group-editor .policy-choices .sync-indicator{flex:none;margin:0;padding:0;border:0}
 #group-editor .group-policy-setting select[data-group-mode]{max-width:460px}
 #group-editor .group-member-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 20px}
@@ -557,7 +557,7 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
 .permissions-workspace .policy-bool{max-width:600px}
 .permissions-workspace .policy-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}
 .permissions-workspace .policy-choices label.check{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:fit-content;max-width:100%;min-width:0;margin:0;padding:5px 0}
-.permissions-workspace .policy-choices label.check>span:not(.gatearr-switch):not(.sync-indicator){flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.permissions-workspace .policy-choices label.check>span:not(.portello-switch):not(.sync-indicator){flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
 .permissions-workspace .policy-choices .sync-indicator{flex:none;margin:0;padding:0;border:0}
 @media(min-width:1400px){.seerr-categories .permission-grid,.permissions-workspace .policy-choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:1000px){.seerr-categories .permission-grid{grid-template-columns:minmax(0,1fr)}}

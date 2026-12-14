@@ -137,7 +137,7 @@ def test_notifications_depend_on_email_services_and_never_control_widget_visibil
 def test_wizard_language_preview_translates_without_sign_in_or_admin_navigation(client):
     page=client.get('/setup?locale=fr').text
     assert '<html lang="fr"' in page and 'Langue par défaut' in page
-    assert 'src="/static/gatearr-logo.png"' in page and 'Blue Boréal' in page
+    assert 'src="/static/portello-logo.png"' in page and 'Blue Boréal' in page
     assert 'class="admin-navigation"' not in page and 'href="/login"' not in page
     assert '/static/setup-wizard.js' in page
     assert page.index('name="app_name"')<page.index('name="icon_file"')

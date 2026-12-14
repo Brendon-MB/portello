@@ -31,7 +31,7 @@ def save(request:Request,service:str,data=Depends(form)):
         if base and (urlsplit(base).query or urlsplit(base).fragment):raise ValueError('Invalid URL')
         if service in ('radarr','sonarr','bazarr') and base:
             parsed=urlsplit(base)
-            if parsed.path.rstrip('/') not in ('','/tools/'+service+'/app'):raise ValueError('Use the private server root URL or its Gatearr URL Base')
+            if parsed.path.rstrip('/') not in ('','/tools/'+service+'/app'):raise ValueError('Use the private server root URL or its Portello URL Base')
             base=parsed.scheme+'://'+parsed.netloc
         if service in ('radarr','sonarr','bazarr') and active and data.get('proxy_acknowledge')!='on':raise ValueError('Confirm the private upstream and proxy authentication setup')
         set_config(db,service+'_url',base)

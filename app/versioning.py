@@ -7,9 +7,9 @@ from .mailer import config
 from .release import VERSION, BUILD_REVISION, CHANGELOG
 from .main import form, require_admin, render, redirect, limit, set_config
 router = APIRouter()
-log = logging.getLogger('gatearr.updates')
-API = 'https://api.github.com/repos/HeklaLab/gatearr'
-RELEASES = 'https://github.com/HeklaLab/gatearr/releases'
+log = logging.getLogger('portello.updates')
+API = 'https://api.github.com/repos/BRENDON-MB/portello'
+RELEASES = 'https://github.com/BRENDON-MB/portello/releases'
 INTERVAL = 6 * 3600
 
 def number(value):
@@ -45,7 +45,7 @@ def check(db, force=False):
     delay = 3600 if previous['state'] == 'error' else INTERVAL
     if not force and (not previous['enabled'] or (previous.get('checked_version')==VERSION and now - previous.get('checked_at', 0) < delay)): return previous
     try:
-        with httpx.Client(timeout=5, trust_env=False, follow_redirects=False, headers={'Accept':'application/vnd.github+json', 'User-Agent':'Gatearr/'+VERSION}) as client:
+        with httpx.Client(timeout=5, trust_env=False, follow_redirects=False, headers={'Accept':'application/vnd.github+json', 'User-Agent':'Portello/'+VERSION}) as client:
             release = read_json(client, '/releases/latest'); tag = release['tag_name']; remote = number(tag)
             if release.get('draft') or release.get('prerelease'): raise ValueError('Not a stable release')
             available = remote > number(VERSION)

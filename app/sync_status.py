@@ -56,7 +56,7 @@ def user_statuses(db, locale):
                     reason = tr('Synchronization pending')
             color = 'green' if current else ('orange' if success is not None else 'red')
             state = tr({'green':'success','orange':'Out of date','red':'Never synchronized'}[color])
-            detail = '\n'.join((label+' · '+state,reason,tr('Last success:')+' '+stamp(success),tr('Last attempt:')+' '+attempt,tr('Status reflects the latest Gatearr synchronization.')))
+            detail = '\n'.join((label+' · '+state,reason,tr('Last success:')+' '+stamp(success),tr('Last attempt:')+' '+attempt,tr('Status reflects the latest Portello synchronization.')))
             statuses.append({'service':label,'color':color,'label':state,'detail':detail})
         result[user.id] = statuses
     return result

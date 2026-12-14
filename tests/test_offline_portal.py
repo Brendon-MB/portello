@@ -70,7 +70,7 @@ def test_admin_session_keeps_portal_settings_available(client, fake, monkeypatch
     setup(client)
     monkeypatch.setattr(fake, "user", unavailable)
     assert client.get("/admin").status_code == 200
-    assert post(client, "/admin/settings", {"app_name": "Gatearr", "public_url": "http://testserver"}, "/admin").status_code == 303
+    assert post(client, "/admin/settings", {"app_name": "Portello", "public_url": "http://testserver"}, "/admin").status_code == 303
     monkeypatch.setattr(fake, "users", unavailable)
     assert post(client, "/admin/sync", {}, "/admin").status_code == 502
 
@@ -102,7 +102,7 @@ def test_other_service_proxy_keeps_local_grants_during_outage(client, fake, monk
         user.tool_access = json.dumps(["radarr"])
         main.set_config(db, "radarr_enabled", "true")
         db.commit()
-        request = SimpleNamespace(cookies={"gatearr_session": client.cookies.get("gatearr_session")})
+        request = SimpleNamespace(cookies={"portello_session": client.cookies.get("portello_session")})
         assert authorize(db, request, "radarr").user_id == user.id
         assert authorize(db, request, "sonarr") is None
 

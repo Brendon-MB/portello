@@ -20,8 +20,8 @@ def post(client, path, data, page='/login'):
     return client.post(path, data={'csrf': csrf(client, page), **data}, follow_redirects=False)
 
 def setup(client,empty_journeys=False,locale="en",fresh_layout=False):
-    client.cookies.set("gatearr_language",locale)
-    response=post(client, '/setup', {'app_name':'Gatearr','public_url':'http://testserver','media_server':'emby','url':'http://emby.test/emby','api_key':'test-api-key'}, '/setup')
+    client.cookies.set("portello_language",locale)
+    response=post(client, '/setup', {'app_name':'Portello','public_url':'http://testserver','media_server':'emby','url':'http://emby.test/emby','api_key':'test-api-key'}, '/setup')
     if response.status_code==303:
         result=post(client,'/setup/admin',{'user_id':'admin-1','password':PASSWORD},'/setup/admin')
         assert result.status_code==303,result.text
@@ -86,9 +86,9 @@ def test_setup_once_and_admin_login(client):
 def test_csrf_rotation_origin_and_security_headers(client):
     old_csrf = csrf(client, '/setup')
     assert client.post('/setup', data={'csrf': 'wrong'}).status_code == 403
-    old_cookie = client.cookies.get('gatearr_session')
+    old_cookie = client.cookies.get('portello_session')
     assert setup(client).status_code == 303
-    assert client.cookies.get('gatearr_session') != old_cookie
+    assert client.cookies.get('portello_session') != old_cookie
     assert client.post('/logout', data={'csrf': old_csrf}).status_code == 403
     assert client.post('/logout', data={'csrf': csrf(client, '/admin')}, headers={'origin': 'https://evil.example'}).status_code == 403
     response = client.get('/admin')
@@ -254,7 +254,7 @@ def test_linked_admin_uses_normal_email_recovery(client):
 def test_health_and_migration_schema(client):
     assert client.get('/healthz').json() == {'status': 'ok'}
     with SessionLocal() as db:
-        assert db.execute(main.text('SELECT version_num FROM alembic_version')).scalar() == '0035'
+        assert db.execute(main.text('SELECT version_num FROM alembic_version')).scalar() == '0036'
 
 
 def test_form_limits_and_null_origin(client):

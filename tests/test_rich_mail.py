@@ -8,7 +8,7 @@ from app.rich_mail import clean,interpolate,validate
 from app.security import decrypt
 from test_portal import setup,post,prepare_user,logout,smtp
 
-HTML='<h2>Welcome ${username}</h2><p><strong>Enjoy ${app_name}</strong></p><p><a href="${link}">Join us</a></p><img src="http://testserver/static/gatearr-logo.png" alt="Banner">'
+HTML='<h2>Welcome ${username}</h2><p><strong>Enjoy ${app_name}</strong></p><p><a href="${link}">Join us</a></p><img src="http://testserver/static/portello-logo.png" alt="Banner">'
 
 def edit(client,**overrides):
     return post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':'en','subject':'Welcome ${username}','html':HTML,**overrides},'/admin/mail-editor')
@@ -36,12 +36,12 @@ def test_editor_saves_bilingual_templates_and_multipart_with_escaped_values(clie
     assert edit(client).status_code==303
     assert edit(client,mail_locale='fr',subject='Bonjour ${username}',html='<p>Bonjour ${username}</p><a href="${link}">Confirmer</a>').status_code==303
     with SessionLocal() as db:
-        en=compose(db,'member@example.com','invite',{'app_name':'Gatearr','username':'<img src=x onerror=bad>','link':'https://portal.test/verify-email?token=a&next=b','minutes':'30','_locale':'en'})
-        fr=compose(db,'member@example.com','invite',{'app_name':'Gatearr','username':'Alex','link':'https://portal.test/verify-email?token=a','minutes':'30','_locale':'fr'})
+        en=compose(db,'member@example.com','invite',{'app_name':'Portello','username':'<img src=x onerror=bad>','link':'https://portal.test/verify-email?token=a&next=b','minutes':'30','_locale':'en'})
+        fr=compose(db,'member@example.com','invite',{'app_name':'Portello','username':'Alex','link':'https://portal.test/verify-email?token=a','minutes':'30','_locale':'fr'})
     assert en.get_content_type()=='multipart/alternative'
     html=en.get_body(preferencelist=('html',)).get_content()
     text=en.get_body(preferencelist=('plain',)).get_content()
-    assert '&lt;img src=x onerror=bad&gt;' in html and '<strong>' in html and 'gatearr-logo.png' in html
+    assert '&lt;img src=x onerror=bad&gt;' in html and '<strong>' in html and 'portello-logo.png' in html
     assert 'href="https://portal.test/verify-email?token=a&amp;next=b"' in html
     assert 'https://portal.test/verify-email?token=a&next=b' in text
     assert fr['Subject']=='Bonjour Alex' and 'Welcome' not in fr.get_body(preferencelist=('html',)).get_content()

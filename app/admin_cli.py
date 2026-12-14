@@ -7,7 +7,7 @@ from .main import sync_users,invalidate
 
 
 def main():
-    parser=argparse.ArgumentParser(description='Manage Gatearr media-account administration')
+    parser=argparse.ArgumentParser(description='Manage Portello media-account administration')
     parser.add_argument('action',choices=['list-users','grant-admin'])
     parser.add_argument('media_id',nargs='?')
     args=parser.parse_args()
@@ -22,6 +22,6 @@ def main():
         if not user:raise SystemExit('Active media account not found')
         user.admin=True
         invalidate(db,user)
-        print('Gatearr administrator granted. Sign in with the usual media-server credentials.')
+        print('Portello administrator granted. Sign in with the usual media-server credentials.')
 
 if __name__=='__main__':main()

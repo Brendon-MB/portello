@@ -70,4 +70,4 @@ def test_footer_fully_customizable_and_recovery_hint_removed(client):
     assert 'Sans adresse vérifiée' not in page
     assert 'La récupération du compte administrateur local' not in page
     assert change(client,key,action='reset').status_code==303
-    assert i18n.translate('{app_name} · Your services, one place.','fr',app_name='Gatearr')+'</span>' in client.get('/forgot').text
+    assert i18n.translate('{app_name} · Your services, one place.','fr',app_name='Portello')+'</span>' in client.get('/forgot').text

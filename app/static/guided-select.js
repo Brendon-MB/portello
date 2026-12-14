@@ -139,8 +139,8 @@
  document.addEventListener('pointerdown',e=>{if(opened&&!opened.menu.contains(e.target)&&!opened.button.contains(e.target))close()});
  document.addEventListener('reset',()=>setTimeout(scan,0));
  document.addEventListener('close',e=>{if(opened&&e.target.contains(opened.menu))close()},true);
- document.addEventListener('gatearr:navigated',()=>{close();scan()});
- document.addEventListener('gatearr:headerupdated',()=>{close();scan()});
+ document.addEventListener('portello:navigated',()=>{close();scan()});
+ document.addEventListener('portello:headerupdated',()=>{close();scan()});
  document.addEventListener('submit',()=>close(),true);
  document.addEventListener('scroll',e=>{if(opened&&!opened.menu.contains(e.target))close()},true);
  window.addEventListener('resize',()=>close());

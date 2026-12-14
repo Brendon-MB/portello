@@ -1,4 +1,4 @@
-# Page builder — Gatearr 0.5.0
+# Page builder — Portello 0.5.0
 
 Open **Appearance → Page builder** to edit Pages, System pages, Header or Footer. Changes are saved as drafts. **Publish** in an editor replaces its public snapshot; it does not publish a different page or a referenced guide automatically.
 

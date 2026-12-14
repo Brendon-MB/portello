@@ -29,7 +29,7 @@ def transport(monkeypatch):
     return state
 
 
-def values(**extra):return dict(app_name='Gatearr',username='Alex',link='https://example.com/reset?token=private-recovery-token',minutes='30',title='Series',season='2',**extra)
+def values(**extra):return dict(app_name='Portello',username='Alex',link='https://example.com/reset?token=private-recovery-token',minutes='30',title='Series',season='2',**extra)
 
 
 def records():

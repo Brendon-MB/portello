@@ -13,7 +13,7 @@ from .connections import media_kind
 from .mailer import config
 from .security import decrypt, digest
 
-log = logging.getLogger("gatearr.integrations")
+log = logging.getLogger("portello.integrations")
 SERVICES = ("seerr",)
 SECRET_CONFIG = {"smtp_password", "seerr_api_key", "emby_api_key", "emby_url"}
 

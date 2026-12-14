@@ -151,7 +151,7 @@ def test_applications_are_consolidated_and_theme_preview_is_local(client):
 def test_french_setup_is_default_reference_and_english_can_be_disabled(client):
     from app import i18n
     from app.models import Language
-    response=post(client,'/setup',{'app_name':'Gatearr','public_url':'http://testserver','media_server':'emby','url':'http://emby.test/emby','api_key':'test-api-key','default_locale':'fr'},'/setup')
+    response=post(client,'/setup',{'app_name':'Portello','public_url':'http://testserver','media_server':'emby','url':'http://emby.test/emby','api_key':'test-api-key','default_locale':'fr'},'/setup')
     assert response.status_code==303
     assert '<html lang="fr"' in client.get('/setup/admin').text
     assert post(client,'/setup/admin',{'user_id':'admin-1','password':'AdminPassword123!'},'/setup/admin').status_code==303

@@ -48,7 +48,7 @@ def run(base='http://localhost:8000', mailpit='http://localhost:8025', smtp_host
             time.sleep(1)
         assert client.get('/setup').status_code == 200, 'Smoke requires fresh demo volumes'
         assert '<html lang="en">' in client.get('/setup').text
-        submit(client, '/setup', {'app_name':'Gatearr','public_url':base,'media_server':'emby','url':media_base,'api_key':'demo-emby-key','browser_url':'https://emby.example.com'}, '/setup')
+        submit(client, '/setup', {'app_name':'Portello','public_url':base,'media_server':'emby','url':media_base,'api_key':'demo-emby-key','browser_url':'https://emby.example.com'}, '/setup')
         submit(client,'/setup/admin',{'user_id':'demo-admin-1','password':'AdminPassword123!'},'/setup/admin')
         for step in ('applications','smtp'):
             submit(client,'/admin/setup/'+step,{'action':'skip'},'/admin/setup/'+step)
@@ -73,7 +73,7 @@ def run(base='http://localhost:8000', mailpit='http://localhost:8025', smtp_host
         assert native_write.status_code==204
         submit(client,'/admin/sync',{},'/admin')
         assert photo_url()!=previous_photo and client.get(photo_url()).content==updated_photo
-        submit(client, '/admin/settings', {'app_name': 'Gatearr', 'login_text': 'Your media world, all in one place.', 'logo_url': '', 'public_url': base}, '/admin')
+        submit(client, '/admin/settings', {'app_name': 'Portello', 'login_text': 'Your media world, all in one place.', 'logo_url': '', 'public_url': base}, '/admin')
         submit(client, '/admin/menu', {'label': 'Seerr', 'url': 'https://requests.example.com', 'icon': 'link', 'position': '10', 'new_tab': 'on'}, '/admin')
         submit(client, '/admin/sync', {}, '/admin')
         assert 'disabled' in client.get('/admin/users').text
@@ -86,16 +86,16 @@ def run(base='http://localhost:8000', mailpit='http://localhost:8025', smtp_host
         submit(client, '/admin/connections/seerr/save', {'enabled':'on','url':services_base+'/seerr','public_url':'https://requests.example.com','api_key':'demo-seerr-key','notification_mode':'optional'}, '/admin/integrations')
         def layout_version():
             return re.search(r'name="version" value="(\d+)"',client.get('/admin/portal').text)[1]
-        submit(client, '/admin/portal/block', {'version':layout_version(),'kind':'text','region':'main','order':'11','span':'12','title':'Welcome to Gatearr','body':'Your movie night starts here. Find your films, shows and requests in one place.'}, '/admin/portal')
+        submit(client, '/admin/portal/block', {'version':layout_version(),'kind':'text','region':'main','order':'11','span':'12','title':'Welcome to Portello','body':'Your movie night starts here. Find your films, shows and requests in one place.'}, '/admin/portal')
         submit(client, '/admin/portal/theme', {'version':layout_version(),'nav_position':'left','accent':'#159eff','bg':'#05070d','surface':'#0b101b','text':'#e7f2ff','muted':'#a7bbd9'}, '/admin/portal')
-        assert 'Welcome to Gatearr' not in client.get('/home').text
-        assert 'Welcome to Gatearr' in client.get('/admin/portal/preview').text
+        assert 'Welcome to Portello' not in client.get('/home').text
+        assert 'Welcome to Portello' in client.get('/admin/portal/preview').text
         submit(client, '/admin/portal/publish', {'version':layout_version()}, '/admin/portal')
-        assert 'Welcome to Gatearr' in client.get('/home').text
+        assert 'Welcome to Portello' in client.get('/home').text
         submit(client, '/admin/guides/service', {'key':'emby','name':'Emby','browser_url':'https://emby.example.com','server_url':'https://media.example.com:8920'}, '/admin/guides')
         assert 'Emby on Windows' in client.get('/admin/design/home/howto/emby').text
         assert 'Emby on Android' in client.get('/admin/design/home/howto/emby').text
-        assert 'Gatearr '+json.loads((Path(__file__).resolve().parents[1]/'app/releases.json').read_text())[0]['version'] in client.get('/admin/updates').text
+        assert 'Portello '+json.loads((Path(__file__).resolve().parents[1]/'app/releases.json').read_text())[0]['version'] in client.get('/admin/updates').text
         submit(client,'/admin/footer',{'version':0,'kind':'link','text':'Community','url':'https://community.example.com','position':20},'/admin/footer')
         assert 'community.example.com' not in client.get('/forgot').text
         assert 'community.example.com' in client.get('/admin/footer/preview').text
@@ -154,7 +154,7 @@ def run(base='http://localhost:8000', mailpit='http://localhost:8025', smtp_host
         assert 'href="/access/emby"' in client.get('/home').text
         assert 'Browser' in client.get('/access/emby').text
         submit(client, '/language', {'locale':'en','next':'/home'}, '/home')
-        assert 'Welcome to Gatearr' in client.get('/home').text
+        assert 'Welcome to Portello' in client.get('/home').text
         # Exercise the new visual endpoints against the actual running container.
         def design_state(page):
             html=client.get('/admin/design/'+page).text

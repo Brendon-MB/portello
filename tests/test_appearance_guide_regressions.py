@@ -19,7 +19,7 @@ def test_guest_remembers_last_appearance_without_overriding_account_or_policy(cl
         owner=db.scalar(select(User).where(User.admin.is_(True)))
         owner.theme_preference='dark';db.commit()
     assert '@media' not in client.get('/theme.css').text
-    assert client.cookies.get('gatearr_appearance')=='dark'
+    assert client.cookies.get('portello_appearance')=='dark'
     logout(client)
     assert 'color-scheme:dark' in client.get('/theme.css').text
     assert '@media' not in client.get('/theme.css').text
@@ -32,14 +32,14 @@ def test_guest_remembers_last_appearance_without_overriding_account_or_policy(cl
         member.theme_preference='light';db.commit()
     assert login_user(client).status_code==303
     assert 'color-scheme:light' in client.get('/theme.css').text
-    assert client.cookies.get('gatearr_appearance')=='light'
+    assert client.cookies.get('portello_appearance')=='light'
 
 
 def test_guest_without_remembered_choice_uses_system_and_invalid_cookie_is_ignored(client):
     setup(client);policy('user');logout(client)
     client.cookies.clear()
     assert '@media(prefers-color-scheme:dark)' in client.get('/theme.css').text
-    client.cookies.set('gatearr_appearance','bogus')
+    client.cookies.set('portello_appearance','bogus')
     assert '@media(prefers-color-scheme:dark)' in client.get('/theme.css').text
 
 
@@ -68,7 +68,7 @@ def test_guest_can_change_appearance_only_when_users_choose(client):
     for choice in ('dark','light','auto'):
         response=post(client,'/account/theme',{'theme':choice,'next':'/login'},'/login')
         assert response.status_code==303
-        assert client.cookies.get('gatearr_appearance')==choice
+        assert client.cookies.get('portello_appearance')==choice
         css=client.get('/theme.css').text
         assert ('@media(prefers-color-scheme:dark)' in css) == (choice=='auto')
         if choice!='auto':assert 'color-scheme:'+choice in css

@@ -27,7 +27,7 @@ from .integrations import SECRET_CONFIG, queue_user, queue_all, run_jobs
 from . import portal, i18n
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-log = logging.getLogger("gatearr")
+log = logging.getLogger("portello")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 templates = Jinja2Templates(directory="app/templates")
 templates.env.filters["fromjson"] = json.loads
@@ -194,7 +194,7 @@ async def lifespan(app):
 
 from .release import VERSION, BUILD_REVISION
 
-app = FastAPI(title="Gatearr", version=VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Portello", version=VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.state.public_url = settings.public_url
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
@@ -203,7 +203,7 @@ REMEMBERED_SESSION_TTL = 30 * 24 * 60 * 60
 
 
 def cookie(response, value, secure=None, *, max_age=SESSION_TTL):
-    response.set_cookie("gatearr_session", value, max_age=max_age, httponly=True, secure=settings.secure_cookie if secure is None else secure, samesite="lax", path="/")
+    response.set_cookie("portello_session", value, max_age=max_age, httponly=True, secure=settings.secure_cookie if secure is None else secure, samesite="lax", path="/")
 
 @app.middleware("http")
 async def context(request: Request, call_next):
@@ -213,12 +213,12 @@ async def context(request: Request, call_next):
         try:return await handle(request,proxy_target)
         except HTTPException as exc:return Response(str(exc.detail),status_code=exc.status_code)
     # Ignore arbitrary Host / forwarded headers for links: the configured public URL is authoritative.
-    if request.url.path == "/gatearr-login":
+    if request.url.path == "/portello-login":
         return await call_next(request)
     if request.url.path == "/healthz" or (request.url.path.startswith("/static/") or re.fullmatch(r"/media/icons/[a-f0-9]{64}\.(?:png|svg)",request.url.path)):
         return await call_next(request)
     with SessionLocal() as db:
-        raw = request.cookies.get("gatearr_session", "")
+        raw = request.cookies.get("portello_session", "")
         session = db.get(Session, digest(raw)) if raw else None
         if session and session.expires <= now():
             db.delete(session)
@@ -243,9 +243,9 @@ async def context(request: Request, call_next):
         if target:
             request.state.user=target
             if request.url.path.startswith('/admin') or (request.method not in ('GET','HEAD','OPTIONS') and request.url.path not in ('/support/stop','/logout','/language')):
-                return Response('Assistance mode: return to your account before changing Gatearr settings.',status_code=403)
+                return Response('Assistance mode: return to your account before changing Portello settings.',status_code=403)
         request.state.locale = i18n.resolve(request, request.state.user)
-        if support and i18n.language_policy(db)=='user' and request.cookies.get('gatearr_support_language') in i18n.languages(db):request.state.locale=request.cookies['gatearr_support_language']
+        if support and i18n.language_policy(db)=='user' and request.cookies.get('portello_support_language') in i18n.languages(db):request.state.locale=request.cookies['portello_support_language']
         request.state.csp_nonce=secrets.token_urlsafe(24)
         request.state.rotated = False
         request.state.cookie_secure = settings.secure_cookie or urlsplit(config(db,"public_url",settings.public_url)).scheme=="https"
@@ -504,7 +504,7 @@ def render(request, template, **kwargs):
     default_brand_logo_url=theme_logo_url(setup_values.get('preset',selected_theme['preset']))
     custom_dark=values.get('logo_url') or values.get('logo_url_light') or ''
     custom_light=values.get('logo_url_light') or values.get('logo_url') or ''
-    logo_url=custom_dark or (default_brand_logo_url if values.get('app_name',settings.app_name)=='Gatearr' else '')
+    logo_url=custom_dark or (default_brand_logo_url if values.get('app_name',settings.app_name)=='Portello' else '')
     brand_display=values.get('brand_display','auto')
     from .widgets import preference as library_preference
     from .tracearr import configured as tracearr_configured
@@ -518,7 +518,7 @@ def render(request, template, **kwargs):
                             "state": public_status(db, "emby")}]
     return templates.TemplateResponse(request=request, name=template, context={
         "service_notices": service_notices,
-        "captcha_assets":template in ("login.html","forgot.html","system_page.html") and __import__("app.captcha",fromlist=["enabled"]).enabled(db,"forgot" if layout.get("page")=="forgot" else "login"),"tracearr_available":tracearr_configured(db),"library_preference":lambda target:library_preference(db,target),"csp_nonce":getattr(request.state,"csp_nonce",""),"captcha_enabled":lambda purpose:__import__("app.captcha",fromlist=["enabled"]).enabled(db,purpose),"default_language":source_locale,"setup_languages":{code:name for code,name in i18n.languages(db,all=True).items() if code in i18n.CATALOGS},"password_policy":password_policy(db),"clean_accordion_answer":__import__("app.accordion",fromlist=["clean_answer"]).clean_answer,"clean_content_html":footer.clean_html,"is_page_view":template in ("home.html","login.html","footer_preview.html","system_page.html","account.html"),"style_css":__import__("app.page_design",fromlist=["style_css"]).style_css,"mail_purposes":__import__("app.email_editor",fromlist=["purposes"]).purposes(db),"theme_policy":load_themes(db)['mode'],"guest_appearance":request.cookies.get("gatearr_appearance") if request.cookies.get("gatearr_appearance") in ("light","dark","auto") else "auto","allowed_tools":allowed_tools(db,request.state.user),"support_active":bool(getattr(request.state,'support',None)),
+        "captcha_assets":template in ("login.html","forgot.html","system_page.html") and __import__("app.captcha",fromlist=["enabled"]).enabled(db,"forgot" if layout.get("page")=="forgot" else "login"),"tracearr_available":tracearr_configured(db),"library_preference":lambda target:library_preference(db,target),"csp_nonce":getattr(request.state,"csp_nonce",""),"captcha_enabled":lambda purpose:__import__("app.captcha",fromlist=["enabled"]).enabled(db,purpose),"default_language":source_locale,"setup_languages":{code:name for code,name in i18n.languages(db,all=True).items() if code in i18n.CATALOGS},"password_policy":password_policy(db),"clean_accordion_answer":__import__("app.accordion",fromlist=["clean_answer"]).clean_answer,"clean_content_html":footer.clean_html,"is_page_view":template in ("home.html","login.html","footer_preview.html","system_page.html","account.html"),"style_css":__import__("app.page_design",fromlist=["style_css"]).style_css,"mail_purposes":__import__("app.email_editor",fromlist=["purposes"]).purposes(db),"theme_policy":load_themes(db)['mode'],"guest_appearance":request.cookies.get("portello_appearance") if request.cookies.get("portello_appearance") in ("light","dark","auto") else "auto","allowed_tools":allowed_tools(db,request.state.user),"support_active":bool(getattr(request.state,'support',None)),
         "setup_error":kwargs.pop("setup_error",getattr(request.state,"setup_error","")),"setup_values":setup_values,"subtitle_admin_locks":lambda target:__import__("app.bazarr_subtitles",fromlist=["admin_lock_context"]).admin_lock_context(db,target),"editable_tools":__import__("app.tools_proxy",fromlist=["editable_tools"]).editable_tools(db),"tool_names":("radarr","sonarr","bazarr","tracearr","tdarr"),"app_version":VERSION,"build_revision":BUILD_REVISION,"update_status":release_status,
         "release_checked_at":datetime.fromtimestamp(release_status.get("checked_at",0),timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "language_flag":i18n.language_flag,"language_policy":i18n.language_policy(db),"effective_language":lambda target:i18n.user_language(db,target),"default_brand_logo_url":default_brand_logo_url,"theme_logo_url":theme_logo_url,"custom_logo_dark":custom_dark,"custom_logo_light":custom_light,"browser_title":browser_title,"favicon_url":custom_dark or default_brand_logo_url,"brand_logo_url":logo_url,"brand_show_logo":bool(logo_url) and brand_display!='name',"brand_show_name":(brand_display!='logo' or not logo_url) and (brand_display in ('name','both') or bool(custom_dark) or not logo_url),
@@ -715,8 +715,8 @@ def login(request: Request, data=Depends(form)):
         user.name, user.active, user.emby_missing = remote["Name"], True, False
         user.password_hash = hasher.hash(password)
         db.commit()
-    if i18n.language_policy(db)=="user" and request.cookies.get("gatearr_language") in i18n.languages(db):
-        user.locale = request.cookies["gatearr_language"]
+    if i18n.language_policy(db)=="user" and request.cookies.get("portello_language") in i18n.languages(db):
+        user.locale = request.cookies["portello_language"]
         db.commit()
     request.state.audit_actor=user
     request.state.audit_subject=user.id
@@ -739,7 +739,7 @@ def logout(request: Request, data=Depends(form)):
     request.state.db.delete(request.state.session)
     request.state.db.commit()
     response = redirect("/login")
-    response.delete_cookie("gatearr_session", path="/")
+    response.delete_cookie("portello_session", path="/")
     from .themes import remember_appearance
     remember_appearance(request,response,request.state.user)
     request.state.rotated = True
@@ -971,7 +971,7 @@ def admin_smtp(request: Request, data=Depends(form)):
 @app.post("/admin/mail-templates")
 def mail_templates(request: Request, data=Depends(form)):
     require_admin(request)
-    values = {"app_name": "Gatearr", "username": 'User', "link": "https://example.com/reset", "minutes": "30", "title":"Series", "season":"5"}
+    values = {"app_name": "Portello", "username": 'User', "link": "https://example.com/reset", "minutes": "30", "title":"Series", "season":"5"}
     mail_locale = data.get("mail_locale", request.state.locale)
     if mail_locale not in i18n.languages(request.state.db):
         raise ValueError('Invalid language')
@@ -1111,7 +1111,7 @@ def change_language(request: Request, data=Depends(form)):
     if parsed.scheme or parsed.netloc or not target.startswith("/") or target.startswith("//") or "\\" in target or any(c in target for c in "\r\n"):
         target = "/"
     response = redirect(target)
-    response.set_cookie("gatearr_support_language" if getattr(request.state,"support",None) else "gatearr_language", language, max_age=31536000, secure=request.state.cookie_secure, samesite="lax", httponly=True)
+    response.set_cookie("portello_support_language" if getattr(request.state,"support",None) else "portello_language", language, max_age=31536000, secure=request.state.cookie_secure, samesite="lax", httponly=True)
     return response
 
 from .admin_features import router as features_router

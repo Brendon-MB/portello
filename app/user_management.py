@@ -12,7 +12,7 @@ router=APIRouter()
 def notification(db,user,recipient,purpose):
     if not recipient:return
     if not config(db,'smtp_host'):raise ValueError('Configure SMTP before changing account credentials')
-    values={'app_name':config(db,'app_name','Gatearr'),'username':user.name,'link':config(db,'public_url'),'minutes':'30','_locale':__import__('app.i18n',fromlist=['user_language']).user_language(db,user)}
+    values={'app_name':config(db,'app_name','Portello'),'username':user.name,'link':config(db,'public_url'),'minutes':'30','_locale':__import__('app.i18n',fromlist=['user_language']).user_language(db,user)}
     db.add(MailJob(payload=encrypt(json.dumps({'notification':True,'purpose':purpose,'recipient':recipient,'values':values})),attempts=0,next_attempt=int(time.time()),expires=int(time.time())+86400))
 
 @router.post('/admin/users/{uid}/account')
@@ -77,7 +77,7 @@ def activation(request:Request,uid:int,data=Depends(form)):
     limit(request,'account-activation',str(uid),maximum=10)
     request.state.audit_subject=uid
     if data.get('action')=='enable':
-        if not user.portal_disabled:raise HTTPException(409,'The account is not disabled in Gatearr')
+        if not user.portal_disabled:raise HTTPException(409,'The account is not disabled in Portello')
         if set(json.loads(user.disable_status))!={'emby','seerr'} or any(value not in ('changed','not configured','not imported') for value in json.loads(user.disable_status).values()):
             raise HTTPException(409,'Finish the password rotation before reactivating this account')
         remote=emby.user(user.emby_id)
@@ -114,5 +114,5 @@ def activation(request:Request,uid:int,data=Depends(form)):
             random_password=None
             user.disable_status=json.dumps(status);db.commit()
     request.state.audit_action='account.deactivate'
-    request.state.audit_detail='Account disabled; Gatearr recovery blocked; password rotation: '+json.dumps(status)
+    request.state.audit_detail='Account disabled; Portello recovery blocked; password rotation: '+json.dumps(status)
     return redirect('/admin/users/'+str(uid)+'?saved=deactivated')

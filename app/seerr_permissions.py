@@ -169,7 +169,7 @@ def retry(request:Request,uid:int,data=Depends(form)):
     require_admin(request);db=request.state.db;user=db.get(User,uid)
     if not user:raise HTTPException(404,'User not found')
     row=db.get(SeerrPolicyState,uid)
-    if not row or row.desired is None:raise HTTPException(409,'Permissions are read from Seerr until explicitly managed in Gatearr. Seerr owner permissions cannot be edited.')
+    if not row or row.desired is None:raise HTTPException(409,'Permissions are read from Seerr until explicitly managed in Portello. Seerr owner permissions cannot be edited.')
     row.pending=True;row.checked_at=None;db.commit();apply(db,user)
     request.state.audit_subject=uid;request.state.audit_action='permissions.seerr'
     return redirect('/admin/users/'+str(uid)+'?tab=seerr')

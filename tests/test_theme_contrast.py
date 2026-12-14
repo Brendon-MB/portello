@@ -50,15 +50,15 @@ def test_shipped_theme_foregrounds_are_readable(preset,mode):
         assert contrast(colors['ink'],colors[fill])>=4.5
 
 
-@pytest.mark.skipif(not os.getenv('GATEARR_THEME_REVIEW'),reason='Browser review export only')
+@pytest.mark.skipif(not os.getenv('PORTELLO_THEME_REVIEW'),reason='Browser review export only')
 def test_export_real_pages_for_browser_review(client,policy_api,monkeypatch):
-    target=Path(os.environ['GATEARR_THEME_REVIEW']);target.mkdir(parents=True,exist_ok=True)
+    target=Path(os.environ['PORTELLO_THEME_REVIEW']);target.mkdir(parents=True,exist_ok=True)
     group=post(client,'/admin/groups',{'name':'Famille'},'/admin/groups').headers['location']
     from app.models import MailDelivery,MenuItem
     with SessionLocal() as db:
         db.add(MenuItem(label='Sonarr',url='https://sonarr.example.test',position=100,menu_key='main',new_tab=True))
         db.add(MenuItem(label='Additional media tools',url='https://media.example.test/applications',position=110,menu_key='main',new_tab=True))
-        db.add_all([MailDelivery(at=1792960000,recipient='alex@example.com',subject='Gatearr — Verify your email',purpose='verify',context='transactional',state='accepted',error=''),MailDelivery(at=1792960001,recipient='emma@example.com',subject='Gatearr — SMTP test',purpose='verify',context='smtp_test',state='failed',error='connection')]);db.commit()
+        db.add_all([MailDelivery(at=1792960000,recipient='alex@example.com',subject='Portello — Verify your email',purpose='verify',context='transactional',state='accepted',error=''),MailDelivery(at=1792960001,recipient='emma@example.com',subject='Portello — SMTP test',purpose='verify',context='smtp_test',state='failed',error='connection')]);db.commit()
     from contextlib import contextmanager
     from app import bazarr_subtitles as subtitles
     from app.security import encrypt

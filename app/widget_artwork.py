@@ -44,8 +44,8 @@ def series_cover(request: Request, title: str, item_id: str = ''):
             raise HTTPException(404, 'Series cover unavailable')
         headers = {'X-Emby-Token': key}
         if media_kind(request.state.db) == 'jellyfin':
-            headers = {'Authorization': 'MediaBrowser Client="Gatearr", Device="Portal", '
-                       'DeviceId="gatearr-portal", Version="1.0", Token="' + key + '"'}
+            headers = {'Authorization': 'MediaBrowser Client="Portello", Device="Portal", '
+                       'DeviceId="portello-portal", Version="1.0", Token="' + key + '"'}
         path = '/Items/' + quote(str(matches[0]['Id']), safe='') + '/Images/Primary'
         with httpx.Client(timeout=5, trust_env=False, follow_redirects=False) as client:
             with client.stream('GET', base.rstrip('/') + path, headers=headers,

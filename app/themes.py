@@ -28,15 +28,15 @@ for _key in ('pumpkin-glow','mocha-latte','electric-terminal','graphite-shades',
         _p=PRESETS[_key][_mode]
         _p.update(gradient=True, gradient_start=_p['bg'], gradient_end=_p['surface'])
 PRESETS['boreal']['dark'].update(gradient=True,gradient_start='#0a1222',gradient_end='#04060b')
-LOGOS={'boreal':'/static/gatearr-logo.png',
-       'electric-lime':'/static/branding-variants/gatearr-electric-lime.png',
-       'neon-rose':'/static/branding-variants/gatearr-neon-rose.png',
-       'pumpkin-glow':'/static/branding-variants/gatearr-pumpkin-glow.png',
-       'mocha-latte':'/static/branding-variants/gatearr-mocha-latte.png',
-       'electric-terminal':'/static/branding-variants/gatearr-electric-terminal.png',
-       'graphite-shades':'/static/branding-variants/gatearr-graphite-shades.png',
-       'purple-haze':'/static/branding-variants/gatearr-purple-haze.png',
-       'bloody-mary':'/static/branding-variants/gatearr-bloody-mary.png'}
+LOGOS={'boreal':'/static/portello-logo.png',
+       'electric-lime':'/static/branding-variants/portello-electric-lime.png',
+       'neon-rose':'/static/branding-variants/portello-neon-rose.png',
+       'pumpkin-glow':'/static/branding-variants/portello-pumpkin-glow.png',
+       'mocha-latte':'/static/branding-variants/portello-mocha-latte.png',
+       'electric-terminal':'/static/branding-variants/portello-electric-terminal.png',
+       'graphite-shades':'/static/branding-variants/portello-graphite-shades.png',
+       'purple-haze':'/static/branding-variants/portello-purple-haze.png',
+       'bloody-mary':'/static/branding-variants/portello-bloody-mary.png'}
 def logo_url(preset):
     return LOGOS.get(preset,LOGOS['boreal'])
 
@@ -77,7 +77,7 @@ def remember_appearance(request,response,user):
     if user and not getattr(request.state,'support',None) and load(request.state.db)['mode']=='user':
         choice=getattr(user,'theme_preference','auto') or 'auto'
         if choice in ('light','dark','auto'):
-            response.set_cookie('gatearr_appearance',choice,max_age=31536000,httponly=True,secure=request.state.cookie_secure,samesite='lax',path='/')
+            response.set_cookie('portello_appearance',choice,max_age=31536000,httponly=True,secure=request.state.cookie_secure,samesite='lax',path='/')
     return response
 
 def css(db,user=None,draft=False):
@@ -134,5 +134,5 @@ def preference(request:Request,data=Depends(__import__('app.main',fromlist=['for
     fallback='/account' if user else '/login'
     response=redirect(data.get('next',fallback) if str(data.get('next','')).startswith('/') and not str(data.get('next','')).startswith('//') else fallback)
     if user:return remember_appearance(request,response,user)
-    response.set_cookie('gatearr_appearance',data['theme'],max_age=31536000,httponly=True,secure=request.state.cookie_secure,samesite='lax',path='/')
+    response.set_cookie('portello_appearance',data['theme'],max_age=31536000,httponly=True,secure=request.state.cookie_secure,samesite='lax',path='/')
     return response

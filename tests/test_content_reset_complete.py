@@ -62,7 +62,7 @@ def test_content_reset_rebuilds_all_presets_and_preserves_accounts_permissions_c
         assert home==portal.load(db,True)
         page_menu=next(b for b in home['blocks'] if b['kind']=='page_menu')
         assert page_menu['page_ids']==['p-'+str(next(p.id for p in pages if p.system_key=='faq'))]
-        assert main.config(db,'app_name','Gatearr')=='Gatearr'
+        assert main.config(db,'app_name','Portello')=='Portello'
         for key in ('login','forgot','reset','account','header'):
             assert 'Old customization' not in json.dumps(visual_builder.load(db,key,True))
             assert visual_builder.load(db,key,True)==visual_builder.load(db,key)

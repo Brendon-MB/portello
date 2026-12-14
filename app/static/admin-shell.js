@@ -1,13 +1,13 @@
 'use strict';
 (()=>{
  let lifetime=new AbortController();
- window.GatearrPage={
+ window.PortelloPage={
   get signal(){return lifetime.signal;},
   listen(target,type,listener,options={}){target.addEventListener(type,listener,{...(typeof options==='boolean'?{capture:options}:options),signal:lifetime.signal});},
   reset(){lifetime.abort();lifetime=new AbortController();delete this.beforeLeave;}
  };
  function bind(){document.querySelectorAll('.user-tabs,.admin-tabs,.studio-pages').forEach(nav=>nav.classList.add('local-capsule'));}
- bind();document.addEventListener('gatearr:navigated',bind);
+ bind();document.addEventListener('portello:navigated',bind);
 })();
 
 // Presentation-only disclosure; existing photo endpoints and validation are retained.
@@ -110,5 +110,5 @@ document.addEventListener('invalid',event=>{
   if(freshChildren&&!keepChildren)flow(freshChildren,true);
   return old;
  }
- window.GatearrSidebar={select,sync};bind();document.fonts?.ready.then(bind);document.addEventListener('gatearr:navigated',bind);
+ window.PortelloSidebar={select,sync};bind();document.fonts?.ready.then(bind);document.addEventListener('portello:navigated',bind);
 })();

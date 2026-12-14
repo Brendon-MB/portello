@@ -27,7 +27,7 @@ def test_remote_images_are_rejected_or_removed_across_editors(client):
     assert 'example.com' not in clean('<img src="https://example.com/a.png"><a href="https://example.org">Link</a>')
     assert 'https://example.org' in clean('<a href="https://example.org">Link</a>')
     assert local_path('https://evil.example/media/icons/'+'a'*64+'.png') is None
-    assert local_path('http://testserver/static/gatearr-logo.png')=='/static/gatearr-logo.png'
+    assert local_path('http://testserver/static/portello-logo.png')=='/static/portello-logo.png'
     page=client.get('/admin/design/home').text
     boot=json.loads(re.search(r'<script[^>]*id="studio-data"[^>]*>(.*?)</script>',page,re.S)[1])
     layout=boot['layout'];layout['blocks']=[{'id':'image','kind':'image','region':'main','span':12,'order':10,'url':'https://example.com/image.png'}]
@@ -73,7 +73,7 @@ def test_preset_logos_follow_publication_and_keep_custom_uploads(client):
     css=client.get('/theme.css').text
     assert themes.LOGOS['electric-lime'] in css
     assert 'brightness(0) invert(1)' in css and 'prefers-color-scheme:dark' in css
-    upload=client.post('/admin/settings',data={'csrf':csrf(client,'/admin/branding'),'app_name':'Gatearr','login_text':'Welcome','public_url':'http://testserver'},files={'icon_file':('brand.png',png(),'image/png')},follow_redirects=False)
+    upload=client.post('/admin/settings',data={'csrf':csrf(client,'/admin/branding'),'app_name':'Portello','login_text':'Welcome','public_url':'http://testserver'},files={'icon_file':('brand.png',png(),'image/png')},follow_redirects=False)
     assert upload.status_code==303
     with SessionLocal() as db:custom=main.config(db,'logo_url')
     assert custom.startswith('/media/icons/')

@@ -56,7 +56,7 @@ def open_media(request:Request):
     from .application_behavior import media_browser_page
     def native_signin():
         if not base or getattr(request.state,'support',None):
-            return render(request,'message.html',message='Automatic login unavailable. This user must sign in to Gatearr again.')
+            return render(request,'message.html',message='Automatic login unavailable. This user must sign in to Portello again.')
         response=redirect(media_browser_page(base));response.headers['Referrer-Policy']='no-referrer';return response
     row=db.get(MediaSession,source_digest(request));session=db.get(Session,row.session_digest) if row else None
     if not row or row.user_id!=user.id or row.expires<=int(time.time()) or not session or session.version!=user.version or session.expires<=int(time.time()):

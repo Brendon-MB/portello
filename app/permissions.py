@@ -136,7 +136,7 @@ def fields(remote,row):
         managed=key in desired
         matches=managed and normalize(key,value)==normalize(key,desired[key])
         color='red' if row.error and managed else 'green' if matches and not row.pending else 'orange' if managed else 'neutral'
-        detail='Confirmed in media server' if color=='green' else 'Synchronization pending' if row.pending and managed else row.error if color=='red' else 'Different from saved permissions' if managed else 'Observed in media server; not managed by Gatearr'
+        detail='Confirmed in media server' if color=='green' else 'Synchronization pending' if row.pending and managed else row.error if color=='red' else 'Different from saved permissions' if managed else 'Observed in media server; not managed by Portello'
         kind='bool' if type(value) is bool else 'int' if type(value) is int else 'str' if isinstance(value,str) else 'json'
         items.append({'key':key,'label':label(key),'value':value,'json':encoded(value),'kind':kind,'editable':key not in READ_ONLY,'color':color,'detail':detail,'hash':fingerprint(value),'desired':encoded(desired[key]) if managed else ''})
     return items
@@ -322,7 +322,7 @@ def save_group(request:Request,gid:int,data=Depends(form)):
         from .bazarr_subtitles import parse_capacity
         settings['bazarr_subtitles']=data.get('bazarr_subtitles')=='on'
         settings['bazarr_subtitle_limit']=parse_capacity(data.get('bazarr_subtitle_limit',json.loads(group.access_policy).get('bazarr_subtitle_limit',3)))
-    if data.get('manage_admin')=='on':settings['gatearr_admin']=data.get('gatearr_admin')=='on'
+    if data.get('manage_admin')=='on':settings['portello_admin']=data.get('portello_admin')=='on'
     if data.get('manage_tools')=='on':
         tools=sorted(set(data.getlist('tools')))
         if any(k not in ('radarr','sonarr','bazarr','tracearr','tdarr') for k in tools):raise ValueError('Invalid tool access')
@@ -346,7 +346,7 @@ def save_group(request:Request,gid:int,data=Depends(form)):
     db.add_all([GroupMember(group_id=gid,user_id=uid) for uid in members]);db.flush()
     from .group_access import apply_access,group_for
     # Grants first, then revocations, so moving the last administrator is checked atomically.
-    order=sorted(affected,key=lambda uid:not settings.get('gatearr_admin',False) if uid in members else True)
+    order=sorted(affected,key=lambda uid:not settings.get('portello_admin',False) if uid in members else True)
     for uid in order:
         recompute(db,indexed[uid],states[uid]);guard(db,indexed[uid],json.loads(states[uid].desired));apply_access(db,indexed[uid],group_for(db,indexed[uid]))
     db.commit()

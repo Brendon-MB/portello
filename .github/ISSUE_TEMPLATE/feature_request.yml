@@ -1,5 +1,5 @@
 name: Request a feature
-description: Suggest an improvement to Gatearr
+description: Suggest an improvement to Portello
 labels: [enhancement]
 body:
   - type: textarea

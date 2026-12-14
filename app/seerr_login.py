@@ -11,7 +11,7 @@ from .security import encrypt,decrypt,digest,url_ok
 from .mailer import config
 from .integrations import normalized_id
 from .main import form,require_user,require_admin,render,redirect,set_config,limit
-router=APIRouter();log=logging.getLogger('gatearr.seerr-login')
+router=APIRouter();log=logging.getLogger('portello.seerr-login')
 
 def public_url(db):
     value=config(db,'seerr_public_url')
@@ -77,17 +77,17 @@ def launch(request:Request):
     from .support import source_digest
     row=db.get(SeerrSession,source_digest(request))
     if not row or row.user_id!=user.id or row.expires<=int(time.time()):
-        return render(request,'message.html',message='Sign out and sign in to Gatearr again to prepare automatic Seerr login.')
+        return render(request,'message.html',message='Sign out and sign in to Portello again to prepare automatic Seerr login.')
     from .emby import emby
     if emby.user(user.emby_id).get('Policy',{}).get('IsDisabled'):raise HTTPException(403,'Account disabled')
     ticket=secrets.token_urlsafe(32)
     db.execute(delete(SeerrTicket).where(SeerrTicket.expires<int(time.time())))
     db.add(SeerrTicket(digest=digest(ticket),session_digest=row.session_digest,actor_digest=request.state.session.digest,expires=int(time.time())+60));db.commit()
-    return render(request,'seerr_handoff.html',handoff_url=public_url(db)+'/gatearr-login',handoff_ticket=ticket)
+    return render(request,'seerr_handoff.html',handoff_url=public_url(db)+'/portello-login',handoff_ticket=ticket)
 
-@router.post('/gatearr-login')
+@router.post('/portello-login')
 async def redeem(request:Request):
-    # A top-level POST from Gatearr is the only accepted cross-origin operation.
+    # A top-level POST from Portello is the only accepted cross-origin operation.
     body=bytearray()
     async for chunk in request.stream():
         if len(body)+len(chunk)>2048:return PlainTextResponse('Invalid handoff',status_code=400)

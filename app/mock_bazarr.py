@@ -16,7 +16,7 @@ def state():
     db=sqlite3.connect(os.environ.get('MOCK_DB','/data/mock.db'))
     db.execute('create table if not exists bazarr_demo_state (id integer primary key, payload text not null)')
     if not db.execute('select 1 from bazarr_demo_state where id=1').fetchone():
-        payload={'profiles':[profile(1,'Gatearr · Shared subtitles',['en','fr','de']),profile(2,'Original versions',['es'])],'languages':[{'code2':code,'name':name,'enabled':code in ('en','fr','de','es')} for code,name in [('en','English'),('fr','French'),('de','German'),('es','Spanish'),('it','Italian'),('pt','Portuguese'),('ja','Japanese'),('is','Icelandic')]]}
+        payload={'profiles':[profile(1,'Portello · Shared subtitles',['en','fr','de']),profile(2,'Original versions',['es'])],'languages':[{'code2':code,'name':name,'enabled':code in ('en','fr','de','es')} for code,name in [('en','English'),('fr','French'),('de','German'),('es','Spanish'),('it','Italian'),('pt','Portuguese'),('ja','Japanese'),('is','Icelandic')]]}
         db.execute('insert into bazarr_demo_state values (1,?)',(json.dumps(payload),));db.commit()
     try:yield db
     finally:db.close()

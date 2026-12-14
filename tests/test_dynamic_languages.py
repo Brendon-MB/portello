@@ -92,7 +92,7 @@ def test_guides_journeys_menus_and_branding_use_the_created_language(client):
     post(client,'/language',{'locale':'es','next':'/home'},'/home')
     assert 'Solicitudes' in client.get('/home').text
     assert 'Puerta' in client.get('/home').text
-    assert 'name="app_name" value="Gatearr"' in client.get('/admin/branding').text
+    assert 'name="app_name" value="Portello"' in client.get('/admin/branding').text
     assert 'Teléfono' in client.get('/access/emby').text
     page=client.get(f'/access/emby/guide/{gid}').text
     assert 'Configurar el móvil' in page and 'Servidor media.example:8920, usuario Owner' in page
@@ -103,16 +103,16 @@ def test_guides_journeys_menus_and_branding_use_the_created_language(client):
 def test_new_language_email_templates_and_disabled_language_fallback(client):
     setup(client);language(client)
     assert translate(client,'mail:invite:subject','${app_name} — bienvenido').status_code==303
-    html='<h2>Hola ${username}</h2><a href="${link}">Confirmar</a><img src="http://testserver/static/gatearr-logo.png">'
+    html='<h2>Hola ${username}</h2><a href="${link}">Confirmar</a><img src="http://testserver/static/portello-logo.png">'
     assert post(client,'/admin/mail-editor',{'mail_locale':'es','purpose':'invite','subject':'${app_name} — bienvenido','html':html},'/admin/mail-editor').status_code==303
     with SessionLocal() as db:
-        message=compose(db,'member@example.com','invite',{'app_name':'Gatearr','username':'Alex','link':'https://portal.test/verify-email?token=test','minutes':'30','_locale':'es'})
-        assert message['Subject']=='Gatearr — bienvenido'
+        message=compose(db,'member@example.com','invite',{'app_name':'Portello','username':'Alex','link':'https://portal.test/verify-email?token=test','minutes':'30','_locale':'es'})
+        assert message['Subject']=='Portello — bienvenido'
         assert '<h2>Hola Alex</h2>' in message.get_body(preferencelist=('html',)).get_content()
     post(client,'/admin/translations/languages/es',{'name':'Español'},'/admin/translations')
     with SessionLocal() as db:
-        message=compose(db,'member@example.com','invite',{'app_name':'Gatearr','username':'Alex','link':'https://portal.test/link','minutes':'30','_locale':'es'})
-        assert message['Subject']=='Gatearr — welcome!'
+        message=compose(db,'member@example.com','invite',{'app_name':'Portello','username':'Alex','link':'https://portal.test/link','minutes':'30','_locale':'es'})
+        assert message['Subject']=='Portello — welcome!'
 
 
 def test_language_management_and_all_translations_are_admin_only(client):

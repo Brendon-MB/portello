@@ -38,7 +38,7 @@ def test_native_outage_does_not_allow_privileged_writes(client,fake,monkeypatch)
     monkeypatch.setattr(fake,'user',lambda *a:(_ for _ in ()).throw(EmbyError('offline')))
     response=client.post('/admin/settings',data={'csrf':token,'app_name':'Must not be written','login_text':'Welcome','public_url':'http://testserver'},follow_redirects=False)
     assert response.status_code==503
-    with SessionLocal() as db:assert main.config(db,'app_name')=='Gatearr'
+    with SessionLocal() as db:assert main.config(db,'app_name')=='Portello'
 
 def test_native_administrator_token_is_never_returned_in_browser_url(client,fake,monkeypatch):
     setup(client)
@@ -72,9 +72,9 @@ def test_reset_link_is_not_sent_in_same_origin_referer(client):
     assert response.status_code==200 and response.headers['referrer-policy']=='strict-origin'
 
 @pytest.mark.parametrize('path',['/admin/users','/admin/integrations','/admin/security/captcha','/admin/design/home','/admin/mail-editor','/admin/activity'])
-def test_native_admin_does_not_gain_gatearr_admin(client,path):
+def test_native_admin_does_not_gain_portello_admin(client,path):
     setup(client);logout(client);login_user(client)
-    # The fixture's member is a native administrator, but has no Gatearr admin role.
+    # The fixture's member is a native administrator, but has no Portello admin role.
     assert client.get(path).status_code==403
 
 

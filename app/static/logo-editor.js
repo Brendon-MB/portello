@@ -47,6 +47,6 @@
   }catch(e){URL.revokeObjectURL(url);dialog?.remove();dialogOpen=false;input.value='';error(input,e.message);}
  }
  document.addEventListener('change',event=>{const input=event.target;if(!input.matches('input[data-logo-editor]'))return;const file=input.files?.[0];if(!file||prepared.has(input)&&file.type==='image/png'&&sources.get(input)){prepared.delete(input);return;}event.stopImmediatePropagation();edit(input,file);},true);
- document.addEventListener('gatearr:navigated',()=>document.querySelector('dialog.logo-editor[open]')?.close());
+ document.addEventListener('portello:navigated',()=>document.querySelector('dialog.logo-editor[open]')?.close());
  document.addEventListener('click',event=>{const button=event.target.closest('[data-edit-logo]');if(!button)return;const input=button.closest('.upload-control')?.querySelector('input[data-logo-editor]'),file=input&&sources.get(input);if(file){event.preventDefault();edit(input,file);}});
 })();
