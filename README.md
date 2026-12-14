@@ -4,6 +4,8 @@
 
 Portello brings service links, device tutorials, announcements, account preferences and viewing activity together in a customisable portal. It is based on Gatearr 0.6.0 and retains its MIT licence and attribution.
 
+<img width="1881" height="912" alt="2026-12-14_14-02-22" src="https://github.com/user-attachments/assets/bc233b4c-20f8-438e-9418-3265b3143a64" />
+
 ## Features
 
 - Emby sign-in, optional persistent sessions and offline sign-in for previously authenticated accounts when Emby is unavailable.
