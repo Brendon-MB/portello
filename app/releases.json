@@ -1,5 +1,26 @@
 [
   {
+    "version": "0.8.1",
+    "date": "2026-12-16",
+    "changes": [
+      "Keep queued mail processing independent of integration and maintenance jobs; recover and log background failures.",
+      "Roll back failed mail transactions before scheduling another delivery attempt.",
+      "Add a worldwide timezone selector under Logo and Identity, with Server local time as the default.",
+      "Display email logs, activity logs and last synchronization in the configured server timezone, including daylight saving.",
+      "Display email action rate limits on two lines with an accurate retry countdown and disable retry until available.",
+      "Retain the selected users-per-page option after sending invitations or refreshing the users list."
+    ],
+    "fixes": [
+      "Keep queued mail processing independent of integration and maintenance jobs; recover and log background failures.",
+      "Roll back failed mail transactions before scheduling another delivery attempt.",
+      "Add a worldwide timezone selector under Logo and Identity, with Server local time as the default.",
+      "Display email logs, activity logs and last synchronization in the configured server timezone, including daylight saving.",
+      "Display email action rate limits on two lines with an accurate retry countdown and disable retry until available.",
+      "Retain the selected users-per-page option after sending invitations or refreshing the users list."
+    ],
+    "features": []
+  },
+  {
     "version": "0.8.0",
     "date": "2026-12-14",
     "features": [

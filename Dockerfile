@@ -6,7 +6,7 @@ ARG PORTELLO_BUILD_REVISION=
 ENV PORTELLO_BUILD_REVISION=${PORTELLO_BUILD_REVISION}
 WORKDIR /app
 COPY requirements.txt .
-RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 libatomic1 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libstdc++6 libatomic1 tzdata && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir -r requirements.txt && groupadd -g 10001 portal && useradd -u 10001 -g portal portal && mkdir /data && chown portal:portal /data
 COPY --chown=portal:portal . .
 USER portal

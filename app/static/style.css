@@ -121,3 +121,6 @@ button.is-saved{background:#123c32!important;color:#aff3ce!important;border-colo
 @container (min-width:462px){
  .widget-activity-metrics>.widget-series:last-child:nth-child(4) .widget-series-cover:not([hidden]){margin-top:-36px}
 }
+
+/* Keep rate-limit feedback compact beside user email actions. */
+.save-error.save-error-countdown{display:flex;flex-direction:column;gap:3px;flex:0 1 200px;min-width:150px;margin:0;line-height:1.4;white-space:normal}.save-error-countdown>span{display:block}

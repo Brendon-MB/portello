@@ -26,12 +26,15 @@ from . import rich_mail
 from .integrations import SECRET_CONFIG, queue_user, queue_all, run_jobs
 from . import portal, i18n
 
+from .server_time import local_timestamp, ServerTimeFormatter
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+for _handler in logging.getLogger().handlers:
+    _handler.setFormatter(ServerTimeFormatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
 log = logging.getLogger("portello")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 templates = Jinja2Templates(directory="app/templates")
 templates.env.filters["fromjson"] = json.loads
-templates.env.filters["datetime"] = lambda value: time.strftime("%Y-%m-%d %H:%M:%S UTC",time.gmtime(value))
+templates.env.filters["datetime"] = local_timestamp
 
 def now():
     return int(time.time())
@@ -110,6 +113,7 @@ def deliver_mail():
     with SessionLocal() as db:
         jobs = list(db.scalars(select(MailJob).where(MailJob.next_attempt <= now()).order_by(MailJob.id).limit(10)))
         for job in jobs:
+            job_id = job.id
             try:
                 payload = json.loads(decrypt(job.payload))
                 if payload.get('notification'):
@@ -131,10 +135,14 @@ def deliver_mail():
                 mail_token(db, owner, payload["purpose"], payload["token"], payload["recipient"])
                 db.delete(job)
                 log.info("Mail delivered job_id=%s", job.id)
-            except Exception:
+            except Exception as exc:
+                db.rollback()
+                job = db.get(MailJob, job_id)
+                if job is None:
+                    continue
                 job.attempts += 1
                 job.next_attempt = now() + min(300, 30 * 2 ** job.attempts)
-                log.warning("Mail delivery failed job_id=%s attempt=%s", job.id, job.attempts)
+                log.warning("Mail delivery failed job_id=%s attempt=%s error=%s", job.id, job.attempts, type(exc).__name__)
                 if job.attempts >= 5:
                     db.delete(job)
             db.commit()
@@ -146,29 +154,42 @@ def enqueue_mail(db, purpose, raw, recipient):
     db.add(MailJob(payload=payload, attempts=0, next_attempt=now(), expires=now()+1800))
     db.commit()
 
+async def mail_worker():
+    """Mail delivery runs independently from integration and maintenance jobs."""
+    while True:
+        await asyncio.sleep(5)
+        try:
+            await run_in_threadpool(deliver_mail)
+        except Exception as exc:
+            # Exception text can contain SQL parameters or credentials.
+            log.error("Background mail worker failed (%s); retrying next cycle", type(exc).__name__)
+
+
 async def scheduled():
     next_sync = now()
     while True:
         await asyncio.sleep(5)
-        await run_in_threadpool(deliver_mail)
-        await run_in_threadpool(run_jobs)
-        from .permissions import run_pending
-        await run_in_threadpool(run_pending)
-        from .seerr_permissions import run_pending as seerr_pending
-        await run_in_threadpool(seerr_pending)
-        from .seerr_quotas import run_pending as quota_pending
-        await run_in_threadpool(quota_pending)
-        from .permission_refresh import refresh_due as refresh_permissions
-        await run_in_threadpool(refresh_permissions)
-        from .usernames import run_pending as username_pending
-        await run_in_threadpool(username_pending)
-        from .library_updates import run_due as library_due
-        await run_in_threadpool(library_due)
-        from .versioning import refresh_due
-        await run_in_threadpool(refresh_due)
-        if now() >= next_sync:
-            await run_in_threadpool(maintenance)
-            next_sync = now() + max(1, settings.sync_minutes) * 60
+        try:
+            await run_in_threadpool(run_jobs)
+            from .permissions import run_pending
+            await run_in_threadpool(run_pending)
+            from .seerr_permissions import run_pending as seerr_pending
+            await run_in_threadpool(seerr_pending)
+            from .seerr_quotas import run_pending as quota_pending
+            await run_in_threadpool(quota_pending)
+            from .permission_refresh import refresh_due as refresh_permissions
+            await run_in_threadpool(refresh_permissions)
+            from .usernames import run_pending as username_pending
+            await run_in_threadpool(username_pending)
+            from .library_updates import run_due as library_due
+            await run_in_threadpool(library_due)
+            from .versioning import refresh_due
+            await run_in_threadpool(refresh_due)
+            if now() >= next_sync:
+                await run_in_threadpool(maintenance)
+                next_sync = now() + max(1, settings.sync_minutes) * 60
+        except Exception as exc:
+            log.error("Background scheduler failed (%s); retrying next cycle", type(exc).__name__)
 
 @asynccontextmanager
 async def lifespan(app):
@@ -182,13 +203,17 @@ async def lifespan(app):
         raise RuntimeError("Cette version utilise SQLite ; un seul processus applicatif est requis")
     if settings.secure_cookie and urlsplit(settings.public_url).scheme != "https":
         raise RuntimeError("COOKIE_SECURE=true nécessite une PUBLIC_URL HTTPS")
+    from .server_time import configure as configure_timezone
+    with SessionLocal() as db:
+        configure_timezone(config(db, "server_timezone", ""))
     task = asyncio.create_task(scheduled())
     from .connection_health import monitor
     health_task = asyncio.create_task(monitor())
+    mail_task = asyncio.create_task(mail_worker())
     try:yield
     finally:
-        for running in (task,health_task):running.cancel()
-        await asyncio.gather(task,health_task,return_exceptions=True)
+        for running in (task,health_task,mail_task):running.cancel()
+        await asyncio.gather(task,health_task,mail_task,return_exceptions=True)
     from .captcha import shutdown as stop_captcha
     stop_captcha()
 
@@ -520,7 +545,7 @@ def render(request, template, **kwargs):
         "service_notices": service_notices,
         "captcha_assets":template in ("login.html","forgot.html","system_page.html") and __import__("app.captcha",fromlist=["enabled"]).enabled(db,"forgot" if layout.get("page")=="forgot" else "login"),"tracearr_available":tracearr_configured(db),"library_preference":lambda target:library_preference(db,target),"csp_nonce":getattr(request.state,"csp_nonce",""),"captcha_enabled":lambda purpose:__import__("app.captcha",fromlist=["enabled"]).enabled(db,purpose),"default_language":source_locale,"setup_languages":{code:name for code,name in i18n.languages(db,all=True).items() if code in i18n.CATALOGS},"password_policy":password_policy(db),"clean_accordion_answer":__import__("app.accordion",fromlist=["clean_answer"]).clean_answer,"clean_content_html":footer.clean_html,"is_page_view":template in ("home.html","login.html","footer_preview.html","system_page.html","account.html"),"style_css":__import__("app.page_design",fromlist=["style_css"]).style_css,"mail_purposes":__import__("app.email_editor",fromlist=["purposes"]).purposes(db),"theme_policy":load_themes(db)['mode'],"guest_appearance":request.cookies.get("portello_appearance") if request.cookies.get("portello_appearance") in ("light","dark","auto") else "auto","allowed_tools":allowed_tools(db,request.state.user),"support_active":bool(getattr(request.state,'support',None)),
         "setup_error":kwargs.pop("setup_error",getattr(request.state,"setup_error","")),"setup_values":setup_values,"subtitle_admin_locks":lambda target:__import__("app.bazarr_subtitles",fromlist=["admin_lock_context"]).admin_lock_context(db,target),"editable_tools":__import__("app.tools_proxy",fromlist=["editable_tools"]).editable_tools(db),"tool_names":("radarr","sonarr","bazarr","tracearr","tdarr"),"app_version":VERSION,"build_revision":BUILD_REVISION,"update_status":release_status,
-        "release_checked_at":datetime.fromtimestamp(release_status.get("checked_at",0),timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "server_timezones":__import__("app.server_time",fromlist=["timezone_choices"]).timezone_choices() if request.url.path=="/admin/branding" else [],"last_sync_local":__import__("app.server_time",fromlist=["sync_time"]).sync_time(values.get("last_sync","")),"release_checked_at":datetime.fromtimestamp(release_status.get("checked_at",0),timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "language_flag":i18n.language_flag,"language_policy":i18n.language_policy(db),"effective_language":lambda target:i18n.user_language(db,target),"default_brand_logo_url":default_brand_logo_url,"theme_logo_url":theme_logo_url,"custom_logo_dark":custom_dark,"custom_logo_light":custom_light,"browser_title":browser_title,"favicon_url":custom_dark or default_brand_logo_url,"brand_logo_url":logo_url,"brand_show_logo":bool(logo_url) and brand_display!='name',"brand_show_name":(brand_display!='logo' or not logo_url) and (brand_display in ('name','both') or bool(custom_dark) or not logo_url),
         "header_design":header_design,"header_regions":portal.for_display(header_design,locale,None if kwargs.get("anonymous_preview") else request.state.user,db,editor=bool(kwargs.get("header_preview")),page_title=portal.display_page_title(layout,locale,db)),"global_footer":footer.display(db,footer_layout,locale,branded_name),
         "asset_version":str(max(p.stat().st_mtime_ns for p in Path("app/static").rglob("*") if p.is_file() and p.suffix in (".css",".js",".json"))), "user": request.state.user, "csrf": request.state.session.csrf, "cfg": values,
@@ -933,6 +958,9 @@ def admin_settings(request: Request, data=Depends(form)):
     display=str(data.get('brand_display',config(db,'brand_display','auto')))
     if not name or len(name)>80 or len(title)>200 or any(ord(c)<32 for c in name+title):raise ValueError('Enter a valid application name and browser title')
     if display not in ('auto','logo','name','both'):raise ValueError('Invalid branding display')
+    from .server_time import timezone_choices, configure as configure_timezone
+    chosen_timezone=str(data.get('server_timezone',config(db,'server_timezone',''))).strip()
+    if chosen_timezone and chosen_timezone not in timezone_choices():raise ValueError('Choose a valid timezone')
     from .icons import icon_value
     from starlette.datastructures import FormData
     logo=icon_value(db,FormData([*[(key,value) for key,value in data.multi_items() if key!='icon_url'],('icon_url','' if data.get('remove_logo')=='on' else data.get('logo_url',config(db,'logo_url','')))]))
@@ -940,11 +968,12 @@ def admin_settings(request: Request, data=Depends(form)):
     light_data=FormData([('icon_file',data.get('icon_file_light')),('icon_url',config(db,'logo_url_light',''))])
     light=icon_value(db,light_data)
     if data.get('remove_logo_light')=='on':light=''
-    values = {'default_locale':i18n.default_language(db),'app_name':name,'logo_url':logo,'logo_url_light':light,'browser_title':title,'brand_display':display,'public_url':public}
+    values = {'default_locale':i18n.default_language(db),'app_name':name,'logo_url':logo,'logo_url_light':light,'browser_title':title,'brand_display':display,'public_url':public,'server_timezone':chosen_timezone}
 
     for key, value in values.items():
         set_config(db, key, value)
     db.commit()
+    configure_timezone(chosen_timezone)
     return redirect("/admin/branding")
 
 @app.post("/admin/smtp")
