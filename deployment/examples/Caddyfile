@@ -1,0 +1,8 @@
+# Replace example.com hostnames and upstream with your deployment values.
+portal.example.com {
+    reverse_proxy 127.0.0.1:8000
+}
+
+example.com {
+    redir https://portal.example.com{uri} permanent
+}

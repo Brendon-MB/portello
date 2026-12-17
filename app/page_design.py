@@ -50,7 +50,7 @@ def asset_url(value,db=None,optional=False):
 
 def link_url(value,public=False):
     # Authored public menus cannot link to session-changing or private admin routes.
-    if re.fullmatch(r'/(?:login|forgot|home|account|pages/[a-z0-9]+(?:-[a-z0-9]+)*|access/[a-z0-9_-]{1,40})',value):
+    if re.fullmatch(r'/(?:login|forgot|home|account|maintenance|pages/[a-z0-9]+(?:-[a-z0-9]+)*|access/[a-z0-9_-]{1,40})',value):
         if public and value not in ('/login','/forgot'):raise ValueError('Public links must be public pages or HTTP(S) URLs')
         return value
     return url_ok(value)

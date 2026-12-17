@@ -1,7 +1,7 @@
 """Localized email editor and unified account language settings."""
 from html import escape
 from fastapi import APIRouter,Request,Depends,HTTPException
-from .main import form,require_admin,require_user,render,redirect,set_config,limit
+from .main import form,require_admin,require_user,render,redirect,set_config,admin_mail_limit
 from .models import User
 from .mailer import config,DEFAULTS,mail_template,html_source,send
 from .settings import settings
@@ -10,7 +10,7 @@ from . import i18n
 
 router=APIRouter()
 ALL_PURPOSES={'new_season':'New season notification'}
-PURPOSES={'invite':'Invitation','verify':'Address verification','reset':'Password recovery','email_changed':'Email changed notification','password_changed':'Password changed notification'}
+PURPOSES={'maintenance':'Maintenance and service updates','invite':'Invitation','verify':'Address verification','reset':'Password recovery','email_changed':'Email changed notification','password_changed':'Password changed notification'}
 
 def purposes(db):
     from .tracearr import configured
@@ -31,7 +31,7 @@ def editor(request,purpose,locale,subject=None,html=None,notice='',notice_kind='
     if html is None:
         html=value(db,purpose+'_html',locale)
     html=clean(html)
-    sample={'app_name':config(db,'app_name',settings.app_name),'username':'Alex','minutes':'30','title':'Fargo','season':'5','link':config(db,'public_url',settings.public_url)+('/reset?token=preview' if purpose=='reset' else '/library/open/preview' if purpose=='new_season' else '/verify-email?token=preview')}
+    sample={'app_name':config(db,'app_name',settings.app_name),'username':'Alex','minutes':'30','title':'Fargo','season':'5','details':'Example scheduled maintenance update.','link':config(db,'public_url',settings.public_url)+('/reset?token=preview' if purpose=='reset' else '/library/open/preview' if purpose=='new_season' else '/maintenance' if purpose=='maintenance' else '/verify-email?token=preview')}
     preview=document(interpolate(html,sample))
     return render(request,'mail_editor.html',edit_locale=locale,mail_languages=i18n.languages(db),purpose=purpose,purposes=purposes(db),subject=subject,html=html,mail_preview=preview,notice=notice,notice_kind=notice_kind,retry_seconds=retry_seconds,edit_language_name=i18n.languages(db)[locale],mail_link_required=__import__('app.rich_mail',fromlist=['requires_link']).requires_link(purpose),source_stamp=i18n.source_hash(config(db,purpose+'_subject',DEFAULTS[purpose+'_subject'])+'\n'+html_source(db,purpose)))
 
@@ -60,7 +60,7 @@ def save(request:Request,data=Depends(form)):
     if action=='preview':return editor(request,purpose,locale,subject,html)
     if action=='test':
         try:
-            limit(request,'mail_preview_test',str(admin.id),maximum=5)
+            admin_mail_limit(request)
         except HTTPException as exc:
             if exc.status_code != 429:
                 raise
@@ -81,7 +81,7 @@ def save(request:Request,data=Depends(form)):
                 i18n.store_content(db,'mail:'+purpose+':subject',config(db,purpose+'_subject',DEFAULTS[purpose+'_subject']),locale,subject)
                 i18n.store_content(db,'mail:'+purpose+':html',html_source(db,purpose),locale,html)
             db.flush()
-            try:send(db,admin.email,purpose,{'app_name':config(db,'app_name',settings.app_name),'username':admin.name,'link':config(db,'public_url',settings.public_url)+('/reset?token=preview' if purpose=='reset' else '/library/open/preview' if purpose=='new_season' else '/verify-email?token=preview'),'minutes':'30','title':'Fargo','season':'5','_locale':locale,'_allow_disabled':True,'_mail_context':'template_test'})
+            try:send(db,admin.email,purpose,{'app_name':config(db,'app_name',settings.app_name),'username':admin.name,'link':config(db,'public_url',settings.public_url)+('/reset?token=preview' if purpose=='reset' else '/library/open/preview' if purpose=='new_season' else '/maintenance' if purpose=='maintenance' else '/verify-email?token=preview'),'minutes':'30','title':'Fargo','season':'5','details':'Example scheduled maintenance update.','_locale':locale,'_allow_disabled':True,'_mail_context':'template_test'})
             except Exception:
                 send_failed=True
             finally:

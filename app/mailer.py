@@ -17,12 +17,15 @@ INVITE_BODY_V040 = 'Hello ${username},\n\nWelcome to ${app_name}. Confirm your e
 DEFAULTS['invite_body'] = 'Hello ${username},\n\nWelcome to ${app_name}. Confirm your email to access your account:\n${link}\n\nThis link expires in ${minutes} minutes.\n\nOne portal, all your services.\nUse your existing Emby/Jellyfin password to sign in, change it yourself or recover access by email.\nFind guides to connect your media account on your phone, TV and other devices.\n\n${app_name}'
 DEFAULTS_BY_LOCALE = {"en": DEFAULTS}
 
+DEFAULTS.update({'maintenance_subject':'${app_name} — ${title}','maintenance_body':'Hello ${username},\n\n${title}\n\n${details}\n\nView the latest status:\n${link}\n\n${app_name}'})
+
 def config(db, key, default=""):
     row = db.get(Config, key)
     if key=='invite_body' and row and row.value==INVITE_BODY_V040:return DEFAULTS['invite_body']
     return row.value if row else default
 
 def compose(db, recipient, purpose, values):
+    values={"details":"",**values}
     from .i18n import default_language
     locale = values.get("_locale", default_language(db))
     def template(key):

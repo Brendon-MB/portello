@@ -326,3 +326,25 @@ class ContentPage(Base):
     version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+
+class MaintenanceNotice(Base):
+    __tablename__ = 'maintenance_notices'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(160))
+    reason: Mapped[str] = mapped_column(Text)
+    services: Mapped[str] = mapped_column(String(500), default='')
+    kind: Mapped[str] = mapped_column(String(20), default='maintenance')
+    status: Mapped[str] = mapped_column(String(20), default='scheduled')
+    starts: Mapped[int] = mapped_column(Integer)
+    ends: Mapped[int | None] = mapped_column(Integer)
+    timezone: Mapped[str] = mapped_column(String(100), default='UTC')
+    update_text: Mapped[str] = mapped_column(Text, default='')
+    published: Mapped[bool] = mapped_column(Boolean, default=False)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[int] = mapped_column(Integer)
+
+class MaintenanceMail(Base):
+    __tablename__ = 'maintenance_mail'
+    notice_id: Mapped[int] = mapped_column(ForeignKey('maintenance_notices.id'), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True)
+    recipient_hash: Mapped[str] = mapped_column(String(64), primary_key=True)

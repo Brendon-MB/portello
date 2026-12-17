@@ -10,7 +10,7 @@ from .security import url_ok
 from . import i18n
 
 REGIONS = ('login', 'header', 'sidebar', 'main', 'footer')
-KINDS = ('header_container', 'header_navigation', 'header_account', 'welcome', 'title', 'text', 'text_card', 'image', 'video', 'button', 'services', 'account', 'spacer', 'columns', 'login_form', 'forgot_form', 'reset_form', 'account_form', 'account_intro', 'account_email', 'account_password', 'account_notifications', 'account_language', 'account_subtitles', 'account_photo', 'logo', 'divider', 'application', 'applications','widget_media','widget_seerr','widget_tracearr','widget_library','page_menu','accordion','guide_embed')
+KINDS = ('header_container', 'header_navigation', 'header_account', 'welcome', 'title', 'text', 'text_card', 'maintenance_tile', 'maintenance_schedule', 'image', 'video', 'button', 'services', 'account', 'spacer', 'columns', 'login_form', 'forgot_form', 'reset_form', 'account_form', 'account_intro', 'account_email', 'account_password', 'account_notifications', 'account_language', 'account_subtitles', 'account_photo', 'logo', 'divider', 'application', 'applications','widget_media','widget_seerr','widget_tracearr','widget_library','page_menu','accordion','guide_embed')
 DEFAULT = {'nav_position': 'top', 'sidebar_position': 'left', 'theme': {'accent': '#159eff', 'button_hover':'#45cdf4', 'bg': '#edf4ff', 'surface': '#ffffff', 'text': '#12234a', 'muted': '#526789', 'ink':'#051c40'}, 'blocks': [{'id': 'welcome', 'kind': 'welcome', 'region': 'main', 'order': 10, 'span': 12, 'title': 'Welcome, {username}.', 'body': 'All your services, one place.', 'alt': ''}, {'id': 'services', 'kind': 'services', 'region': 'main', 'order': 20, 'span': 12, 'menu_key': 'main', 'include_emby': True, 'title': '', 'body': '', 'alt': ''}, {'id': 'account', 'kind': 'account', 'region': 'main', 'order': 30, 'span': 12, 'title': 'My account', 'body': 'Manage your details and password.', 'alt': ''}]}
 
 def load(db, draft=False):
@@ -86,6 +86,14 @@ def validate(layout):
                 validate_item(item)
         if block['kind']=='guide_embed' and layout.get('page') in ('home','login','footer'):raise ValueError('Access guide blocks are only available on subpages.')
         if block['kind']=='guide_embed' and not re.fullmatch(r'[a-z0-9_-]{1,80}',str(block.get('service_key',''))):raise ValueError('Select an application journey')
+        if block['kind'] in ('maintenance_tile','maintenance_schedule'):
+            if layout.get('page') not in (None,'home') and not str(layout.get('page','')).startswith('p-'):
+                raise ValueError('Maintenance blocks are only available on member pages')
+            if block['kind']=='maintenance_tile':
+                from .icons import font_icon
+                font_icon(block.get('icon') or 'screwdriver-wrench')
+                destination=block.get('url','')
+                if destination and not re.fullmatch(r'/(?:maintenance|pages/[a-z0-9]+(?:-[a-z0-9]+)*)',destination):raise ValueError('Choose a maintenance page inside the portal')
         if block['kind']=='text_card':
             from .icons import font_icon
             from .image_sources import require_image
@@ -280,6 +288,7 @@ def initial_layout(db,seed_pages=True):
     tools=[tool for tool in ('radarr','sonarr','bazarr','tracearr','tdarr') if configured(db,tool) and (tool not in ('tracearr','tdarr') or config(db,tool+'_interface_enabled')=='true')]
     if tools:blocks.append(dict(id='admin-applications',kind='applications',region='main',order=50,span=12,columns=min(6,len(tools)),applications=tools,visibility='admins',title='',body=''))
     blocks.append(dict(id='my-account',kind='applications',region='main',order=60,span=12,columns=1,applications=['account'],title='',body=''))
+    blocks.append(dict(id='maintenance-status',kind='maintenance_tile',region='main',order=65,span=6,title='Scheduled maintenance',body='',icon='screwdriver-wrench',url='/maintenance'))
     from .page_builder import ensure_defaults,catalog as page_catalog
     if seed_pages:ensure_defaults(db,fresh=True)
     ids=['p-'+str(r.id) for r in db.scalars(__import__('sqlalchemy').select(__import__('app.models',fromlist=['ContentPage']).ContentPage)) if r.system_key=='faq']

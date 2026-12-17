@@ -28,3 +28,13 @@ bootstrap.json
 *.key
 
 .github
+
+# Private deployment and history-cleanup material must not be published.
+deployment/private/
+**/PRIVATE-*
+**/cleanup-report.json
+**/prepare_cleanup.py
+**/refresh_releases.py
+**/repository.git/
+*.patch
+*.bundle

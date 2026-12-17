@@ -1,5 +1,41 @@
 [
   {
+    "version": "0.8.2",
+    "date": "2026-12-17",
+    "changes": [
+      "Add an administrator area for planned maintenance and unexpected service incidents, with drafts, publication, timezone-aware dates, status and completion updates.",
+      "Automatically populate the signed-in maintenance page; retain resolved and cancelled notices in its history.",
+      "Add Maintenance tile and Maintenance schedule blocks for member pages, including existing custom schedule pages.",
+      "Queue optional maintenance emails for active users with confirmed addresses, with an editable template and per-revision duplicate protection.",
+      "Raise administrator invitation limits to 100 attempts per 15 minutes, retain 5 attempts per recipient, and allow 30 template/SMTP tests per administrator.",
+      "Separate administrator email quotas from shared network addresses while retaining public account-recovery protections.",
+      "Add neutral public-beta defaults and checks that reject accidentally tracked private configuration and cleanup files."
+    ],
+    "features": [
+      {
+        "title": "Maintenance and incidents",
+        "text": "Add an administrator area for planned maintenance and unexpected service incidents, with drafts, publication, timezone-aware dates, status and completion updates."
+      },
+      {
+        "title": "Maintenance and incidents",
+        "text": "Automatically populate the signed-in maintenance page; retain resolved and cancelled notices in its history."
+      },
+      {
+        "title": "Maintenance and incidents",
+        "text": "Add Maintenance tile and Maintenance schedule blocks for member pages, including existing custom schedule pages."
+      },
+      {
+        "title": "Maintenance and incidents",
+        "text": "Queue optional maintenance emails for active users with confirmed addresses, with an editable template and per-revision duplicate protection."
+      }
+    ],
+    "fixes": [
+      "Raise administrator invitation limits to 100 attempts per 15 minutes, retain 5 attempts per recipient, and allow 30 template/SMTP tests per administrator.",
+      "Separate administrator email quotas from shared network addresses while retaining public account-recovery protections.",
+      "Add neutral public-beta defaults and checks that reject accidentally tracked private configuration and cleanup files."
+    ]
+  },
+  {
     "version": "0.8.1",
     "date": "2026-12-16",
     "changes": [

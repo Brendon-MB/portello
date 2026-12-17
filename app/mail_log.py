@@ -11,7 +11,7 @@ from .models import MailDelivery
 router=APIRouter()
 log=logging.getLogger('portello.mail')
 PENDING='portello_mail_deliveries'
-PURPOSES={'invite':'Invitation','reset':'Password recovery','verify':'Email verification','email_changed':'Email address changed','password_changed':'Password changed','new_season':'New season'}
+PURPOSES={'maintenance':'Maintenance and service update','invite':'Invitation','reset':'Password recovery','verify':'Email verification','email_changed':'Email address changed','password_changed':'Password changed','new_season':'New season'}
 CONTEXTS={'smtp_test':'SMTP test','template_test':'Template test','notification':'Notification','transactional':'Account email'}
 ERRORS={'authentication':'SMTP authentication failed','recipients':'Recipient rejected','sender':'Sender rejected','data':'SMTP message rejected','configuration':'SMTP configuration error','connection':'SMTP connection failed','other':'Email sending failed'}
 

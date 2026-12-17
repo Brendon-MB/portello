@@ -17,8 +17,8 @@
  function sync(record=true){
   source.value=serialize();baseline??=source.value;const dirty=source.value!==baseline||form.elements.subject.value!==initialSubject;document.querySelector('#mail-editor-status').textContent=t(dirty?'Unsaved changes':'Draft ready');const saved=document.querySelector('.mail-saved-status');if(saved)saved.hidden=dirty;if(record&&history.at(-1)!==source.value){history.push(source.value);if(history.length>60)history.shift();future=[];}
   form.querySelector('[data-mail-command=undo]').disabled=history.length<2;form.querySelector('[data-mail-command=redo]').disabled=!future.length;
-  const values={app_name:form.dataset.appName,username:'Alex',link:form.dataset.publicUrl+(form.elements.purpose.value==='reset'?'/reset?token=preview':form.elements.purpose.value==='new_season'?'/library/open/preview':'/verify-email?token=preview'),minutes:'30',title:'Fargo',season:'5'},doc=make('div');doc.innerHTML=source.value;
-  const replace=s=>s.replace(/\$\{(app_name|username|link|minutes|title|season)\}/g,(_,k)=>values[k]);for(const e of doc.querySelectorAll('*'))for(const a of [...e.attributes])e.setAttribute(a.name,replace(a.value));
+  const values={app_name:form.dataset.appName,username:'Alex',link:form.dataset.publicUrl+(form.elements.purpose.value==='reset'?'/reset?token=preview':form.elements.purpose.value==='new_season'?'/library/open/preview':form.elements.purpose.value==='maintenance'?'/maintenance':'/verify-email?token=preview'),minutes:'30',title:'Fargo',season:'5',details:'Example scheduled maintenance update.'},doc=make('div');doc.innerHTML=source.value;
+  const replace=s=>s.replace(/\$\{(app_name|username|link|minutes|title|season|details)\}/g,(_,k)=>values[k]);for(const e of doc.querySelectorAll('*'))for(const a of [...e.attributes])e.setAttribute(a.name,replace(a.value));
   const walker=document.createTreeWalker(doc,NodeFilter.SHOW_TEXT);while(walker.nextNode())walker.currentNode.textContent=replace(walker.currentNode.textContent);
   preview.srcdoc='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:24px;background:white;color:#222;font:15px/1.6 Arial"><div style="max-width:640px;margin:auto">'+doc.innerHTML+'</div></body></html>';
  }
@@ -41,7 +41,7 @@
    box.onclick=e=>{if(e.target.closest('a'))e.preventDefault();};
    const formatting=make('div');formatting.className='editor-tools';const editor=window.PortelloFormatting.mount(box,formatting,t,value=>{b.innerHTML=value;sync();});l.append(formatting,box);props.append(l);
    const variables=make('div');variables.className='preset-variables';variables.setAttribute('aria-label',t('Variables'));
-   for(const key of ['app_name','username','link','minutes','title','season']){const control=button('${'+key+'}',()=>editor.insertText('${'+key+'}'));control.onmousedown=e=>e.preventDefault();variables.append(control);}props.append(variables);
+   for(const key of ['app_name','username','link','minutes','title','season','details']){const control=button('${'+key+'}',()=>editor.insertText('${'+key+'}'));control.onmousedown=e=>e.preventDefault();variables.append(control);}props.append(variables);
   }
   if(type==='button')field('Background color',b.style.backgroundColor||'#167cdb',v=>b.style.backgroundColor=v,'color');
   if(!['image','divider','spacer'].includes(type))field('Text color',b.style.color||'#222222',v=>b.style.color=v,'color');

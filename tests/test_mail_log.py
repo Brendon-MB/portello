@@ -45,10 +45,10 @@ def test_records_real_acceptance_for_each_smtp_transport(client,transport,mode):
             if not purpose.endswith('_subject'):continue
             mailer.send(db,'alex@example.com',purpose.removesuffix('_subject'),values())
     rows=records()
-    assert len(rows)==len(transport.messages)==6
+    assert len(rows)==len(transport.messages)==sum(key.endswith('_subject') for key in mailer.DEFAULTS)
     assert all(r.state=='accepted' and not r.error and r.recipient=='alex@example.com' for r in rows)
     assert next(r for r in rows if r.purpose=='new_season').context=='notification'
-    assert set(r.purpose for r in rows)=={'invite','verify','reset','email_changed','password_changed','new_season'}
+    assert set(r.purpose for r in rows)=={'invite','verify','reset','email_changed','password_changed','new_season','maintenance'}
 
 
 @pytest.mark.parametrize('ending',['commit','rollback','close'])
@@ -211,7 +211,7 @@ def test_rate_limited_template_test_reports_remaining_wait_and_sends_nothing(cli
     setup(client);smtp(client)
     with SessionLocal() as db:
         admin=db.scalar(select(User).where(User.emby_id=='admin-1'))
-        db.merge(RateBucket(key=digest('mail_preview_test:identity:'+str(admin.id)),count=5,expires=main.now()+42));db.commit()
+        db.merge(RateBucket(key=digest('admin_mail_test:identity:'+str(admin.id)),count=30,expires=main.now()+42));db.commit()
     response=edit(client,action='test')
     assert response.status_code==429
     assert 'No test email sent.' in response.text

@@ -16,8 +16,9 @@ def test_fresh_portal_defaults_are_conditional_and_never_replace_custom_content(
     setup(client,fresh_layout=True)
     with SessionLocal() as db:
         value=portal.load(db);blocks=value['blocks']
-        assert [b['kind'] for b in blocks]==['welcome','applications','applications','page_menu']
-        assert blocks[1]['applications']==['access:emby'] and blocks[-2]['applications']==['account'] and blocks[-2]['columns']==1
+        assert [b['kind'] for b in blocks]==['welcome','applications','applications','maintenance_tile','page_menu']
+        account=next(b for b in blocks if b['id']=='my-account')
+        assert blocks[1]['applications']==['access:emby'] and account['applications']==['account'] and account['columns']==1
         for service in ('seerr','tracearr','radarr','sonarr','bazarr','tdarr'):
             for key,val in {'enabled':'true','url':'http://'+service,'api_key':encrypt('private'),'interface_enabled':'true'}.items():main.set_config(db,service+'_'+key,val)
         full=portal.initial_layout(db)

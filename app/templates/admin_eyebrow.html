@@ -1,5 +1,5 @@
 {%- set path=request.url.path -%}
-{%- set label='' -%}
+{%- set label='Maintenance' if path.startswith('/admin/maintenance') else '' -%}
 {%- if path.startswith('/admin/branding/themes') -%}{% set label='Theme' %}
 {%- elif path.startswith('/admin/branding') -%}{% set label='Identity' %}
 {%- elif path.startswith('/admin/footer') -%}{% set label='Footer builder' %}

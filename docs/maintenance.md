@@ -1,0 +1,17 @@
+# Maintenance and incidents
+
+Administrators can manage notices under Administration → Maintenance. A notice contains a title, reason, affected services, start time, optional expected end, timezone, status and latest update. Leave Publish to users unchecked to keep a draft. Saving never sends emails automatically.
+
+Planned maintenance requires a start time. Unexpected issues can start immediately. Published scheduled notices show as in progress once their start time arrives. Expected end times are estimates: an administrator must confirm completion or cancellation. This avoids reporting services restored simply because an estimated window ended.
+
+The authenticated `/maintenance` page displays published entries and their updates. Completed and cancelled notices stay in its history. Existing custom pages are preserved.
+
+In Page builder, add Maintenance tile to a member page to display current status. It shows the no-maintenance message by default, then scheduled maintenance, maintenance in progress or an incident. It links to `/maintenance` by default; its Schedule page setting can point to an existing `/pages/...` page instead. Add a Maintenance schedule block to that custom page to populate it automatically. The tile title and icon can be customised. Published state is refreshed when the page is loaded; the current version does not poll an already open page.
+
+For optional email notifications, first publish and save a notice. Expand it in the administrator area, check the confirmation and choose Queue notification emails. Emails are queued for active portal users with confirmed email addresses, separately from invitation and template-test request quotas. Each saved revision is queued once per recipient. Repeatedly clicking the same action does not duplicate messages. Updating the notice creates a new revision; outdated messages still waiting in the queue are discarded. Messages already sent cannot be recalled.
+
+The Maintenance and service updates email template is editable in Administration → Emails. It supports the usual template variables plus `${details}` for the status, reason, affected services, dates and latest update. Template tests send only to the administrator, not the user list. Actual bulk notifications use the background delivery queue and existing SMTP retry behaviour.
+
+Dates entered in the notice timezone are stored as UTC instants. Public dates and notification dates use the portal timezone selected under Logo and Identity. Invalid daylight-saving gaps and repeated ambiguous local times are rejected. Docker's local timezone can be UTC, so select the desired portal timezone before scheduling work.
+
+This feature reports planned work and incidents; it does not stop services or block access to the portal.

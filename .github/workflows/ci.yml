@@ -17,6 +17,7 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
+      - run: python scripts/check_public_release.py
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
       - run: docker compose -p portello-ci -f compose.demo.yaml up -d --build --wait
