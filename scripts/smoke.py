@@ -33,6 +33,17 @@ def wait_mail(mailpit, purpose):
             time.sleep(1)
     raise AssertionError('Email not received')
 
+def wait_seerr_email(services_base,expected_email,timeout=40):
+    """Verify persisted remote state, independently of translated portal labels."""
+    deadline=time.monotonic()+timeout
+    with httpx.Client(base_url=services_base,headers={'X-Api-Key':'demo-seerr-key'},timeout=5,trust_env=False) as remote:
+        while time.monotonic()<deadline:
+            response=remote.get('/seerr/api/v1/user/2/settings/main')
+            response.raise_for_status()
+            if response.json().get('email')==expected_email:return
+            time.sleep(1)
+    raise AssertionError('Verified email was not persisted by the isolated Seerr simulator before timeout')
+
 def run(base='http://localhost:8000', mailpit='http://localhost:8025', smtp_host='mailpit', smtp_port='1025', reader=None, services_base='http://mock-services:8097',media_base='http://mock-emby:8096/emby'):
     reader = reader or (lambda purpose: wait_mail(mailpit, purpose))
     with httpx.Client(base_url=base, follow_redirects=False, timeout=20, trust_env=False) as client:
@@ -200,14 +211,7 @@ def run(base='http://localhost:8000', mailpit='http://localhost:8025', smtp_host
         assert client.get('/home').status_code == 200
         submit(client, '/logout', {}, '/account')
         submit(client, '/login', {'name':'portal-admin','password':'AdminPassword123!'}, '/login')
-        deadline=time.monotonic()+40
-        while time.monotonic()<deadline:
-            page=client.get('/admin/integrations').text
-            if page.count('Synchronized') >= 1:
-                break
-            time.sleep(1)
-        else:
-            raise AssertionError('Email not propagated to Seerr')
+        wait_seerr_email(services_base,'demo@example.com')
         statuses=client.get('/admin/users').text
         assert statuses.count('sync-green') >= 3 and 'Last success:' in statuses
     print('Smoke passed: setup, native photo upload/readback/cache invalidation, native clone, library access, settings copy, visual home/login preview and publication, draft/publish, nested application journeys, PNG icons and Seerr preferences, hover sync indicators, email proof, password change/reset and automatic Seerr propagation.')

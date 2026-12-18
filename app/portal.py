@@ -164,7 +164,7 @@ def display_page_title(layout,locale,db=None):
     return i18n.translate(source,locale)
 
 
-def for_display(layout,locale,user=None,db=None,editor=False,page_title=None):
+def for_display(layout,locale,user=None,db=None,editor=False,page_title=None,app_name=None):
     from .image_blocks import normalize as normalize_images
     layout=normalize_images(layout);page_title=display_page_title(layout,locale,db) if page_title is None else page_title;regions={key:[] for key in REGIONS};indexed={}
     from .widgets import choose,display as widget_display,TYPES
@@ -187,6 +187,11 @@ def for_display(layout,locale,user=None,db=None,editor=False,page_title=None):
         block['_scope']=('page:'+layout['page'][2:] if layout.get('page','').startswith('p-') else {'login':'login-block','forgot':'forgot-block','reset':'reset-block','account':'account-block','footer':'footer-block','header':'header-block'}.get(layout.get('page'),'block'))
         for field in ('title','body','alt'):block[field]=localized(block,field,locale,db).replace('{username}',user.name if user else '')
         if block['kind']=='title':block['title']=block['title'].replace('{page_title}',page_title)
+        if app_name is not None:
+            import html
+            for field in ('title','body','alt'):
+                replacement=html.escape(app_name) if field=='body' and block.get('rich') else app_name
+                block[field]=block[field].replace('{app_name}',replacement)
         if block.get('rich'):
             from .footer import clean_html
             if block['kind']=='text_card':

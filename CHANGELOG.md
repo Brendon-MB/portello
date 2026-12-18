@@ -12,10 +12,20 @@
 - Simplify Guide Builder navigation and add Publish All to publish device menus and linked saved guide drafts together, with validation and stale-edit protection.
 - Keep individual Publish Guide available and leave unrelated guide drafts private.
 - Register missing interface labels, align bundled language catalogs, preserve saved translations and document language and casing conventions.
+- Fix the container smoke test to verify the email persisted by the isolated Seerr simulator instead of matching translated UI text.
+- Match Page Settings to block-button sizing, centre Add a Block and standardise palette labels using conventional British English Title Case.
+- Replace page and guide toolbar status text with green published, orange unpublished-draft and red error badges, retaining actionable error details.
+- Right-align the shortened guide/device-menu publication banners and centre desktop/mobile icon preview controls.
+- Move current page titles into editor breadcrumbs and restore the System Pages breadcrumb.
+- Keep {app_name} working after footer text edits, with escaped rich text and automatic updates when the portal name changes.
+- Move Tracearr immediately after Seerr in both API connection tiles and settings.
+- Refine custom-application edit controls, use Open in New Tab, move access-guide actions beside Name and URL, and confirm Delete Application beneath Save.
+- Equalise the Users action-button spacing, remove the Email log introduction and tighten maintenance date-field help spacing.
+- Add automated heading/button casing checks while preserving translation keys, saved overrides, product names and placeholders.
 
-No database migration is added. Existing branding, accounts, layouts, notices, guides and saved language overrides are preserved. New untranslated labels use English fallback text. Activity retention remains 90 days; the date selector filters the display without shortening retention. Older audit categories use available actor information and action paths.
+This revised 0.8.5 includes the review adjustments and the CI smoke-test correction. No database migration is added. Existing branding, users, layouts, guides, notices and saved translations are preserved.
 
-Publish All publishes only saved drafts linked from the current device menu. Empty, invalid or stale linked guides block publication without a partial update. Publish Guide remains available for individual updates. Maintenance publication and advisory emails remain separate actions.
+Publish All publishes saved drafts linked from the current device menu. Incomplete or stale linked guides prevent partial publication. Publishing maintenance notices and sending advisory emails remain separate actions. Activity retention remains 90 days; date/search filters only change the displayed results.
 
 Back up the data volume before upgrading. Review the demo first using docs/review-0.8.5.md.
 

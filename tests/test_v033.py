@@ -50,7 +50,7 @@ def test_identity_and_security_navigation(client):
     setup(client)
     with SessionLocal() as db:uid=db.scalar(select(User.id).where(User.emby_id=='user-1'))
     page=client.get(f'/admin/users/{uid}').text
-    assert 'View Portal As demo' in page and page.index('View Portal As demo')<page.index('Account Status')
+    assert 'View Portal as demo' in page and page.index('View Portal as demo')<page.index('Account Status')
     assert 'Open portal as this user' not in page
     nav=client.get('/admin/security').text
     assert 'href="/admin/security"' not in nav.split('</nav>')[0]

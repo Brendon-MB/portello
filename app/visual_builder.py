@@ -61,6 +61,12 @@ def load(db,page,draft=False):
     value=normalize(_load(db,page,draft))
     return __import__('app.account_blocks',fromlist=['normalize']).normalize(value) if page=='account' else value
 
+def publication_state(db,page):
+    try:return 'published' if load(db,page,True)==load(db,page) else 'changes'
+    except HTTPException as error:
+        if error.status_code==404:return 'unpublished'
+        raise
+
 def version(db,page):
     if page not in PAGES:
         from .page_builder import row_for
@@ -165,7 +171,7 @@ def save(db,page,value,expected,publish=False):
 def editor(request,page='home'):
     require_admin(request);db=request.state.db
     from .themes import load as themes
-    return render(request,'visual_builder.html',builder_data={'page':page,'home_preset':portal.initial_layout(db,seed_pages=False) if page=='home' else None,'header_blocks':[dict(kind=k,label=l,impact=i) for k,l,i in __import__('app.header',fromlist=['BLOCKS']).BLOCKS] if page=='header' else [],'account_blocks':__import__('app.account_blocks',fromlist=['builder_data']).builder_data(db) if page=='account' else [],'default_layout':system_default(db,'account') if page=='account' else __import__('app.header',fromlist=['default']).default(db) if page=='header' else None,'system_key':__import__('app.page_builder',fromlist=['row_for']).row_for(db,page).system_key if page.startswith('p-') else '','layout':load(db,page,True),'version':version(db,page),'palette':themes(db)['dark'],'services':catalog(db,editor=True),'widgets':__import__('app.widgets',fromlist=['builder_data']).builder_data(db),'pages':__import__('app.page_builder',fromlist=['catalog']).catalog(db,request.state.user,True),'groups':[{'id':g.id,'name':g.name} for g in db.scalars(select(__import__('app.models',fromlist=['PermissionGroup']).PermissionGroup))],'menus':sorted({'main',*(m.menu_key for m in db.scalars(select(MenuItem)))})},builder_page=page)
+    return render(request,'visual_builder.html',builder_data={'page':page,'publication_state':publication_state(db,page),'home_preset':portal.initial_layout(db,seed_pages=False) if page=='home' else None,'header_blocks':[dict(kind=k,label=l,impact=i) for k,l,i in __import__('app.header',fromlist=['BLOCKS']).BLOCKS] if page=='header' else [],'account_blocks':__import__('app.account_blocks',fromlist=['builder_data']).builder_data(db) if page=='account' else [],'default_layout':system_default(db,'account') if page=='account' else __import__('app.header',fromlist=['default']).default(db) if page=='header' else None,'system_key':__import__('app.page_builder',fromlist=['row_for']).row_for(db,page).system_key if page.startswith('p-') else '','layout':load(db,page,True),'version':version(db,page),'palette':themes(db)['dark'],'services':catalog(db,editor=True),'widgets':__import__('app.widgets',fromlist=['builder_data']).builder_data(db),'pages':__import__('app.page_builder',fromlist=['catalog']).catalog(db,request.state.user,True),'groups':[{'id':g.id,'name':g.name} for g in db.scalars(select(__import__('app.models',fromlist=['PermissionGroup']).PermissionGroup))],'menus':sorted({'main',*(m.menu_key for m in db.scalars(select(MenuItem)))})},builder_page=page)
 
 SYSTEM_PAGE_DIRECTORY=(('login','Login screen','door-open','/login'),('forgot','Password recovery','envelope','/forgot'),('reset','New password','key','/reset'),('account','My account','circle-user','/account'))
 
@@ -208,7 +214,7 @@ def edit(request:Request,page:str,action:str,data=Depends(form)):
     request.state.audit_action='POST /admin/design/'+page+'/'+action
     request.state.audit_detail={'login':'Login screen','home':'Home','footer':'Footer'}.get(page,'Page')+' · '+str(len(value['blocks']))+' blocks'
 
-    return {'version':version(db,page),'layout':value,**({'header_missing':__import__('app.header',fromlist=['missing']).missing(value)} if page=='header' else {}),**({'account_missing':__import__('app.account_blocks',fromlist=['missing_required']).missing_required(db,value)} if page=='account' else {})}
+    return {'version':version(db,page),'layout':value,'publication_state':publication_state(db,page),**({'header_missing':__import__('app.header',fromlist=['missing']).missing(value)} if page=='header' else {}),**({'account_missing':__import__('app.account_blocks',fromlist=['missing_required']).missing_required(db,value)} if page=='account' else {})}
 
 @router.post('/admin/applications/order')
 def application_order(request:Request,data=Depends(form)):

@@ -14,7 +14,17 @@
       "Clean up page-editor headings and help text, move the home template selector before Undo, and rename Page Settings.",
       "Simplify Guide Builder navigation and add Publish All to publish device menus and linked saved guide drafts together, with validation and stale-edit protection.",
       "Keep individual Publish Guide available and leave unrelated guide drafts private.",
-      "Register missing interface labels, align bundled language catalogs, preserve saved translations and document language and casing conventions."
+      "Register missing interface labels, align bundled language catalogs, preserve saved translations and document language and casing conventions.",
+      "Fix the container smoke test to verify the email persisted by the isolated Seerr simulator instead of matching translated UI text.",
+      "Match Page Settings to block-button sizing, centre Add a Block and standardise palette labels using conventional British English Title Case.",
+      "Replace page and guide toolbar status text with green published, orange unpublished-draft and red error badges, retaining actionable error details.",
+      "Right-align the shortened guide/device-menu publication banners and centre desktop/mobile icon preview controls.",
+      "Move current page titles into editor breadcrumbs and restore the System Pages breadcrumb.",
+      "Keep {app_name} working after footer text edits, with escaped rich text and automatic updates when the portal name changes.",
+      "Move Tracearr immediately after Seerr in both API connection tiles and settings.",
+      "Refine custom-application edit controls, use Open in New Tab, move access-guide actions beside Name and URL, and confirm Delete Application beneath Save.",
+      "Equalise the Users action-button spacing, remove the Email log introduction and tighten maintenance date-field help spacing.",
+      "Add automated heading/button casing checks while preserving translation keys, saved overrides, product names and placeholders."
     ],
     "features": [
       {
@@ -39,7 +49,17 @@
       "Add an administrator schedule view that retains the admin sidebar while preserving the public maintenance page.",
       "Clean up page-editor headings and help text, move the home template selector before Undo, and rename Page Settings.",
       "Keep individual Publish Guide available and leave unrelated guide drafts private.",
-      "Register missing interface labels, align bundled language catalogs, preserve saved translations and document language and casing conventions."
+      "Register missing interface labels, align bundled language catalogs, preserve saved translations and document language and casing conventions.",
+      "Fix the container smoke test to verify the email persisted by the isolated Seerr simulator instead of matching translated UI text.",
+      "Match Page Settings to block-button sizing, centre Add a Block and standardise palette labels using conventional British English Title Case.",
+      "Replace page and guide toolbar status text with green published, orange unpublished-draft and red error badges, retaining actionable error details.",
+      "Right-align the shortened guide/device-menu publication banners and centre desktop/mobile icon preview controls.",
+      "Move current page titles into editor breadcrumbs and restore the System Pages breadcrumb.",
+      "Keep {app_name} working after footer text edits, with escaped rich text and automatic updates when the portal name changes.",
+      "Move Tracearr immediately after Seerr in both API connection tiles and settings.",
+      "Refine custom-application edit controls, use Open in New Tab, move access-guide actions beside Name and URL, and confirm Delete Application beneath Save.",
+      "Equalise the Users action-button spacing, remove the Email log introduction and tighten maintenance date-field help spacing.",
+      "Add automated heading/button casing checks while preserving translation keys, saved overrides, product names and placeholders."
     ]
   },
   {

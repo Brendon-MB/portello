@@ -17,22 +17,19 @@
         <div class="custom-link-body">
           <form id="custom-link-form-{{ item.id }}" class="custom-link-form" method="post" action="/admin/menu" enctype="multipart/form-data">
             <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ item.id }}"><input type="hidden" name="position" value="{{ item.position }}"><input type="hidden" name="access_service" value="{{ item.access_service or '' }}">
-            <div class="custom-link-fields">
+            <div class="custom-link-fields custom-link-edit-fields">
               <label>{{ _('Name') }}<input name="label" value="{{ item.label }}" required></label>
-              <label>{{ _('URL') }}<input type="url" name="url" value="{{ item.url }}"></label>
+              <label>{{ _('URL') }}<input type="url" name="url" value="{{ item.url }}"></label><div class="custom-link-guide-action">{% if item.access_service %}<a class="button secondary" href="/admin/design/home/howto/{{ item.access_service }}">{{ _('Edit Access guides') }}</a>{% else %}<button type="submit" class="secondary" form="custom-link-guide-{{ item.id }}">{{ _('Create Access guides') }}</button>{% endif %}</div>
             </div>
             <div class="custom-link-assets">{{ picker(item.icon,item.icon_url) }}</div>
-            <div class="custom-link-options">
-              <label class="check"><input type="checkbox" name="new_tab" {% if item.new_tab %}checked{% endif %}>{{ _('New tab') }}</label>
+            <div class="custom-link-create-actions">
+              <label class="check"><input type="checkbox" name="new_tab" {% if item.new_tab %}checked{% endif %}>{{ _('Open in New Tab') }}</label>
               <label class="check"><input type="checkbox" name="monitor_status" {% if item.monitor_status %}checked{% endif %}>{{ _('Monitor connection status') }}</label>
-              <input type="hidden" name="menu_key" value="{{ item.menu_key }}">
+              <input type="hidden" name="menu_key" value="{{ item.menu_key }}"><button type="submit">{{ _('Save application') }}</button>
             </div>
           </form>
-          <div class="custom-link-actions">
-            <form method="post" action="/admin/menu/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ item.id }}"><button class="danger">{{ _('Delete') }}</button></form>
-            {% if item.access_service %}<a class="button secondary" href="/admin/design/home/howto/{{ item.access_service }}">{{ _('Edit Access guides') }}</a>{% else %}<form method="post" action="/admin/design/home/enable-howto/{{ item.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="open_editor" value="on"><button class="secondary">{{ _('Create Access guides') }}</button></form>{% endif %}
-            <button form="custom-link-form-{{ item.id }}">{{ _('Save application') }}</button>
-          </div>
+          {% if not item.access_service %}<form id="custom-link-guide-{{ item.id }}" method="post" action="/admin/design/home/enable-howto/{{ item.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="open_editor" value="on"></form>{% endif %}
+          <div class="custom-link-delete-row"><form method="post" action="/admin/menu/delete" data-confirm-delete="{{ _('Delete application "{name}"? This removes its custom link from the portal.',name=item.label) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ item.id }}"><button class="danger">{{ _('Delete Application') }}</button></form></div>
         </div>
       </details>
     </section>
@@ -49,7 +46,7 @@
       <label>{{ _('URL') }}<input type="url" name="url" placeholder="https://requests.example.com"></label>
     </div>
     <div class="custom-link-assets">{{ picker('link','') }}</div>
-    <div class="custom-link-create-actions"><label class="check"><input type="checkbox" name="new_tab" checked>{{ _('New tab') }}</label><label class="check"><input type="checkbox" name="monitor_status">{{ _('Monitor connection status') }}</label><button>{{ _('Add application') }}</button></div>
+    <div class="custom-link-create-actions"><label class="check"><input type="checkbox" name="new_tab" checked>{{ _('Open in New Tab') }}</label><label class="check"><input type="checkbox" name="monitor_status">{{ _('Monitor connection status') }}</label><button>{{ _('Add application') }}</button></div>
   </form>
 </section>
 </div>

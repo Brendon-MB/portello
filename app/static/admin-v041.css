@@ -159,3 +159,7 @@ body.nav-top:not(.is-admin) .shell>main:not(:has(.tool-frame)),body.nav-top .she
 #theme-editor .appearance-policy label>.guided-select{margin:0}
 #theme-editor .appearance-policy .guided-select-trigger,#theme-editor .appearance-policy form>button{height:40px;min-height:40px;margin:0}
 #theme-editor .appearance-policy select{margin:0;height:40px}
+
+#users>.section-heading>.builder-actions{display:flex;align-items:center;gap:12px}#users>.section-heading>.builder-actions>.button,#users>.section-heading>.builder-actions>form,#users>.section-heading>.builder-actions>form>button{margin:0}#users>.section-heading>.builder-actions>form{display:flex;align-items:center;padding:0}
+
+.maintenance-form-grid:has(input[type="datetime-local"])>label{margin-bottom:0}.maintenance-form-grid:has(input[type="datetime-local"])+.hint{margin-top:6px;margin-bottom:18px}

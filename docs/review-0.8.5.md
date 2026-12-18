@@ -49,3 +49,20 @@
 - Timezone and date preferences continue to work. Activity/email log timestamps retain their standard server format.
 
 Use the demo first. Avoid real notification emails during layout review.
+
+## Revised Build Review Adjustments
+
+- Page Settings matches the block-palette button width/height. Add a Block is centred. Palette labels use conventional Title Case (Text Card, Page Menu, Library Updates).
+- Internal small words stay lowercase: Create a Page, Add a Block, Report an Issue and View Portal as User. Leading articles, product names, acronyms and placeholders remain intact.
+- Page editors show the current page title in Administration · Page Builder · Page Title, without a duplicate heading under the tabs. System Pages has the Administration · Page Builder breadcrumb.
+- The small draft reminder is removed. The toolbar shows Page Published (green), Unpublished Draft (orange), or Publishing Error (red), with details for errors. Saved unpublished changes remain orange after reload.
+- Guide preview controls are centred desktop/mobile icons. The guide banner is right aligned with Guide Published, Unpublished Draft or Publishing Error badges.
+- The device-menu banner reads Publishes all device menus and linked guides. Its matching badges show Menus Published, Unpublished Draft or Publishing Error.
+- Editing and publishing footer rich text containing {app_name} resolves the current portal name. The saved placeholder remains reusable after renaming the portal; HTML in names is escaped.
+- API tiles and accordions follow Emby, Seerr, Tracearr, Radarr, Sonarr, Bazarr, Tdarr.
+- Custom links use Open in New Tab. Create/Edit Access Guides sits beside Name and URL; Save aligns with the toggles, and Delete Application sits beneath Save on the right with a confirmation prompt. Cancel must leave the application intact.
+- The existing custom-link list remains hidden when the demo has no custom applications; adding one shows the list as before.
+- Users action buttons have equal gaps. The Email log introduction is removed. Maintenance date/time help text sits close below its fields; unrelated breadcrumb spacing is unchanged.
+- The CI propagation smoke checks the remote simulator email itself, independently of interface spelling.
+
+The complete isolated native HTTP/SMTP smoke test passed, including email proof, password changes/resets and Seerr propagation. GitHub must still run the container workflow after the revised source is pushed.

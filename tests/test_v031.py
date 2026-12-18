@@ -137,7 +137,7 @@ def test_howto_created_inside_builder_retains_menu_identity(client):
     assert post(client,'/admin/visual-howto/radarr/new-guide',{'payload':'{}'},'/admin/portal').status_code==400
     assert client.get('/static/services/seerr.png').content.startswith(b'\x89PNG')
     update=client.get('/admin/updates').text
-    assert 'Report An Issue' in update and 'Request A Feature' in update
+    assert 'Report an Issue' in update and 'Request a Feature' in update
 
 
 def test_upgrade_preserves_implicit_admin_tool_access_as_explicit_grants(tmp_path):

@@ -199,7 +199,7 @@ def test_builder_submenu_is_shared_by_all_pages_and_guide_levels(client):
         if 'class="studio-editor-intro"' in response.text:
             assert '<h1>Customise Your Pages</h1>' not in response.text
             assert '<p>Click (or drag) a block to add it to a page, adjust its settings and move it into position.</p>' in response.text
-            assert 'Changes are draft only until you publish.' in response.text
+            assert 'id="studio-status" class="sync-indicator' in response.text
             assert '← Your pages' not in response.text and '← Your Pages' not in response.text
             if route=='/admin/design/home':assert response.text.index('id="studio-preset"') < response.text.index('data-command="undo"')
             continue
@@ -209,3 +209,19 @@ def test_builder_submenu_is_shared_by_all_pages_and_guide_levels(client):
             assert '<h1>Customise Your Pages</h1>' not in response.text
             continue
         raise AssertionError('Unrecognised builder view: '+route)
+
+
+@pytest.mark.parametrize('page',['home','login','forgot','reset','account','header','footer'])
+def test_editor_publication_badge_metadata_tracks_saved_and_published_layouts(client,page):
+    setup(client)
+    with SessionLocal() as db:
+        value=load(db,page,True);revision=version(db,page)
+    value['colors']={**value.get('colors',{}),'bg':'#101927'}
+    saved=design(client,page,'save',value,revision)
+    assert saved.status_code==200,saved.text
+    assert saved.json()['publication_state']=='changes'
+    published=design(client,page,'publish',value,saved.json()['version'])
+    assert published.status_code==200,published.text
+    assert published.json()['publication_state']=='published'
+    boot=json.loads(re.search(r'<script id="studio-data" type="application/json">(.*?)</script>',client.get('/admin/design/'+page).text,re.S)[1])
+    assert boot['publication_state']=='published'

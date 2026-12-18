@@ -15,6 +15,12 @@ def publication_state(row):
     if not row.published:return 'unpublished'
     return 'published' if json.loads(row.draft)==json.loads(row.published) else 'changes'
 
+def menu_publication_state(db,service):
+    if not service.access_published:return 'unpublished'
+    same_nodes=access.load(service,True)==access.load(service)
+    same_root=json.loads(config(db,'howto_root_draft_'+service.key,'{}'))==json.loads(config(db,'howto_root_published_'+service.key,'{}'))
+    return 'published' if same_nodes and same_root else 'changes'
+
 def guide_catalog(db,key):
     return [{'id':r.id,'title':json.loads(r.draft).get('title',''),'published':bool(r.published),'publication_state':publication_state(r),'version':r.version} for r in db.scalars(select(Guide).where(Guide.service_key==key).order_by(Guide.id))]
 
@@ -44,7 +50,7 @@ def howto_editor(request,key):
         from .page_builder import ensure_defaults
         ensure_defaults(db);db.commit()
     service=access.service_or_404(db,key)
-    return render(request,'visual_howto.html',howto_data={'type':'choices','key':key,'name':service.name,'version':service.access_version,'nodes':[{**node,'icon':access.category_icon(node)} for node in access.load(service,True)],'guides':guide_catalog(db,key),'server_url':guides.guide_address(service,request.state.db),'root':json.loads(config(db,'howto_root_draft_'+key,'{}')),'browser_url':service.browser_url},service=service)
+    return render(request,'visual_howto.html',howto_data={'type':'choices','publication_state':menu_publication_state(db,service),'key':key,'name':service.name,'version':service.access_version,'nodes':[{**node,'icon':access.category_icon(node)} for node in access.load(service,True)],'guides':guide_catalog(db,key),'server_url':guides.guide_address(service,request.state.db),'root':json.loads(config(db,'howto_root_draft_'+key,'{}')),'browser_url':service.browser_url},service=service)
 
 def guide_editor(request,guide_id):
     require_admin(request);row=guides.guide_or_404(request.state.db,guide_id)
@@ -129,7 +135,7 @@ def choices(request:Request,key:str,action:str,data=Depends(form)):
             invalidate(db, 'tracearr')
     access.save(db,service,nodes,expected,action=='publish',mode=mode)
     request.state.audit_detail=('Published' if action=='publish' else 'Saved draft')+': '+service.name+' How to, '+str(len(nodes))+' choices'
-    return {'version':db.get(type(service),key).access_version,'nodes':nodes,'root':json.loads(root),'guides':catalog}
+    return {'version':db.get(type(service),key).access_version,'nodes':nodes,'root':json.loads(root),'guides':catalog,'publication_state':menu_publication_state(db,db.get(type(service),key))}
 
 def validated_article(db,value):
     steps=value.get('steps')

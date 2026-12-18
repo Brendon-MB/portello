@@ -589,3 +589,11 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
  .is-admin .user-access-card .admin-tools-fields{grid-template-columns:minmax(0,1fr)}
  .is-admin .user-access-card .admin-tools-section:nth-of-type(n){grid-column:auto;grid-row:auto}
 }
+
+#custom-link-settings .custom-link-edit-fields{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr) auto;align-items:end}
+#custom-link-settings .custom-link-guide-action{align-self:end}
+#custom-link-settings .custom-link-guide-action>.button,#custom-link-settings .custom-link-guide-action>button{height:40px;min-height:40px;margin:0;font-size:12px}
+#custom-link-settings .custom-link-create-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:12px 20px}
+#custom-link-settings .custom-link-delete-row{display:flex;justify-content:flex-end;margin-top:10px}
+#custom-link-settings .custom-link-delete-row>form{margin:0}#custom-link-settings .custom-link-delete-row button{height:36px;min-height:36px;margin:0;font-size:12px}
+@container custom-links (max-width:800px){#custom-link-settings .custom-link-edit-fields{grid-template-columns:minmax(0,1fr)}#custom-link-settings .custom-link-create-actions{grid-template-columns:minmax(0,1fr)}#custom-link-settings .custom-link-create-actions>button{justify-self:end}}

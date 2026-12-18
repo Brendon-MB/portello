@@ -75,3 +75,25 @@ def test_api_and_custom_app_pages_are_separate_and_keep_custom_edits_on_their_ta
     assert removed.status_code==303 and removed.headers['location']=='/admin/integrations/custom'
     logout(client);login_user(client)
     assert client.get('/admin/integrations/custom').status_code==403
+
+
+def test_custom_edit_controls_keep_forms_separate_and_confirm_deletion(client):
+    from html.parser import HTMLParser
+    setup(client);ident=add_link(client,'Example App')
+    page=client.get('/admin/integrations/custom').text
+    class Forms(HTMLParser):
+        def __init__(self):super().__init__();self.depth=0;self.maximum=0;self.confirmations=[];self.guide_buttons=[]
+        def handle_starttag(self,tag,attrs):
+            attrs=dict(attrs)
+            if tag=='form':
+                self.depth+=1;self.maximum=max(self.maximum,self.depth)
+                if 'data-confirm-delete' in attrs:self.confirmations.append(attrs['data-confirm-delete'])
+            if tag=='button' and attrs.get('form')==f'custom-link-guide-{ident}':self.guide_buttons.append(attrs)
+        def handle_endtag(self,tag):
+            if tag=='form':self.depth-=1
+    parser=Forms();parser.feed(page)
+    assert parser.maximum==1 and parser.depth==0
+    assert parser.guide_buttons
+    assert parser.confirmations==['Delete application "Example App"? This removes its custom link from the portal.']
+    assert 'Open in New Tab' in page and 'Delete Application' in page
+    assert 'class="custom-link-delete-row"' in page
