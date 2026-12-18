@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block content %}
-<div class="admin-directory-heading"><div>{% include 'admin_eyebrow.html' %}<h1>{{ _('Administration') }}</h1><p>{{ _('Personalize your portal and manage access.') }}</p></div><a class="button quiet" href="/home"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>{{ _('View portal') }}</a></div>
+<div class="admin-directory-heading"><div>{% include 'admin_eyebrow.html' %}<p>{{ _('Personalize your portal and manage access.') }}</p></div></div>
 <div class="admin-directory-grid">
 {% for title,description,icon,entries in [
 ('Personalize','Portal identity and experience','palette',[
@@ -12,7 +12,7 @@
 ('Manage access','Accounts and connected services','users',[
 ('/admin/users','user','Users','Accounts and individual permissions'),
 ('/admin/groups','users','Groups','Members and shared rules'),
-('/admin/emby','user-plus','Create / clone users','Create and duplicate accounts'),
+('/admin/emby','user-plus','Create User','Create and duplicate accounts'),
 ('/admin/security','shield-halved','Security','Sign-in and access protection'),
 ('/admin/integrations','plug','Applications & API','Service configuration and connections')])
 ] %}

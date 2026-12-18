@@ -74,7 +74,7 @@ def prepare_user(client):
 def test_setup_once_and_admin_login(client):
     assert client.get('/login', follow_redirects=False).headers['location'] == '/setup'
     assert setup(client).status_code == 303
-    assert 'Personalize your portal' in client.get('/admin').text
+    assert 'Personalise your portal' in client.get('/admin').text
     assert post(client, '/setup', {'name': 'Other', 'email': 'other@example.com', 'password': PASSWORD}, '/admin').status_code == 403
     with SessionLocal() as db:
         admin = db.scalar(select(User).where(User.admin.is_(True)))

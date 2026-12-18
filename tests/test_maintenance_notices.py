@@ -52,15 +52,15 @@ def test_maintenance_block_preserves_layout_and_shows_dynamic_status(client):
     layout['blocks'].append(dict(id='maintenance-schedule',kind='maintenance_schedule',region='main',span=12,order=60,title='',body='',alt=''))
     portal.validate(layout)
     with SessionLocal() as db:main.set_config(db,'portal_published',json.dumps(layout));db.commit()
-    assert 'There is currently no scheduled maintenance.' in client.get('/home').text
+    assert 'No Scheduled Maintenance' in client.get('/home').text
     ident=create(client)
     page=client.get('/home').text
-    assert 'Maintenance is scheduled.' in page and 'Planned service update' in page
+    assert 'sync-indicator sync-orange">Maintenance · Scheduled</span>' in page and 'Planned service update' in page
     assert 'href="/maintenance"' in page
     result=post(client,'/admin/maintenance/save',fields(id=str(ident),revision='1',status='resolved',update_text='All services restored.'),'/admin/maintenance')
     assert result.status_code==303
     page=client.get('/home').text
-    assert 'There is currently no scheduled maintenance.' in page
+    assert 'No Scheduled Maintenance' in page
     assert 'All services restored.' in client.get('/maintenance').text
     with SessionLocal() as db:assert json.loads(db.get(Config,'portal_published').value)==layout
 
@@ -190,7 +190,7 @@ def test_public_beta_defaults_include_empty_tile_without_automatic_emails(client
         assert any(block['kind']=='maintenance_tile' for block in layout['blocks'])
         assert db.scalar(select(func.count()).select_from(MaintenanceNotice))==0
         assert db.scalar(select(func.count()).select_from(MailJob))==0
-    assert 'There is currently no scheduled maintenance.' in client.get('/home').text
+    assert 'No Scheduled Maintenance' in client.get('/home').text
     create(client)
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(MailJob))==0
@@ -202,7 +202,7 @@ def test_editor_uses_identity_timezone_and_updated_copy(client):
     configure('Europe/London')
     try:
         page=client.get('/admin/maintenance').text
-        assert 'Maintenance and Incidents' in page
+        assert '<h1>' not in page and 'Administration · Maintenance' in page
         assert 'Add new maintenance notice' in page
         assert 'Publish planned or unplanned service notices.' in page
         assert 'name="timezone"' not in page and '<datalist' not in page
@@ -223,7 +223,7 @@ def test_editor_uses_identity_timezone_and_updated_copy(client):
         configure('')
 
 
-@pytest.mark.parametrize('status,color',[('scheduled','green'),('in_progress','red'),('resolved','green'),('cancelled','orange')])
+@pytest.mark.parametrize('status,color',[('scheduled','orange'),('in_progress','red'),('resolved','green'),('cancelled','yellow')])
 def test_public_notice_formatting_and_badge_colors(client,status,color):
     setup(client)
     create(client,status=status)
@@ -235,3 +235,26 @@ def test_public_notice_formatting_and_badge_colors(client,status,color):
     assert f'class="sync-indicator sync-{color}"' in page
     assert 'section-heading maintenance-page-heading' in page
     assert '<header class="section-heading"' not in page
+
+
+def test_delete_only_unchanged_drafts_without_any_advisory_history(client):
+    setup(client)
+    draft=create(client,published='')
+    published_id=create(client)
+    notified=create(client,published='')
+    with SessionLocal() as db:
+        db.add(MaintenanceMail(notice_id=notified,revision=1,recipient_hash='example-history'));db.commit()
+    page=client.get('/admin/maintenance').text
+    assert f'form="delete-notice-{draft}"' in page
+    assert f'form="delete-notice-{published_id}"' not in page
+    assert f'form="delete-notice-{notified}"' not in page
+    for ident,revision in [(draft,'0'),(published_id,'1'),(notified,'1')]:
+        assert post(client,f'/admin/maintenance/{ident}/delete',{'revision':revision},'/admin/maintenance').status_code==409
+    assert post(client,f'/admin/maintenance/{draft}/delete',{'revision':'1'},'/admin/maintenance').status_code==303
+    with SessionLocal() as db:
+        assert db.get(MaintenanceNotice,draft) is None
+        assert db.get(MaintenanceNotice,published_id) is not None
+        assert db.get(MaintenanceNotice,notified) is not None
+    assert post(client,f'/admin/maintenance/{draft}/delete',{'revision':'1'},'/admin/maintenance').status_code==404
+    logout(client);login_user(client)
+    assert post(client,f'/admin/maintenance/{notified}/delete',{'revision':'1'},'/home').status_code==403

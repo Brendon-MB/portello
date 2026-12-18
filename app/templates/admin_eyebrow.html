@@ -8,12 +8,12 @@
 {%- elif path.startswith('/admin/security/captcha') -%}{% set label='Captcha' %}
 {%- elif path.startswith('/admin/security') -%}{% set label='Security' %}
 {%- elif path.startswith('/admin/groups') -%}{% set label='Groups' %}
-{%- elif path.startswith('/admin/emby') -%}{% set label='Create / clone users' %}
+{%- elif path.startswith('/admin/emby') -%}{% set label='Create User' %}
 {%- elif path.startswith('/admin/users') -%}{% set label='Users' %}
 {%- elif path.startswith('/admin/mail-editor') -%}{% set label='Email templates' %}
 {%- elif path.startswith('/admin/emails') -%}{% set label='Emails' %}
 {%- elif path.startswith(('/admin/integrations','/admin/services')) -%}{% set label='Applications & API' %}
-{%- elif path.startswith('/admin/translations') -%}{% set label='Translations / Labels' %}
+{%- elif path.startswith('/admin/translations') -%}{% set label='Language' %}
 {%- elif path.startswith('/admin/activity') -%}{% set label='Activity log' %}
 {%- elif path.startswith('/admin/updates') -%}{% set label='Updates' %}
 {%- endif -%}

@@ -2208,5 +2208,16 @@
   "Custom link": "사용자 지정 링크",
   "Show service warning ribbons": "서비스 경고 배너 표시",
   "Device Tutorials": "기기 튜토리얼",
-  "Custom": "사용자 지정"
+  "Custom": "사용자 지정",
+  "Apply a preset, then customise its light and dark palettes, set an appearance policy for users.": "Apply a preset, then customise its light and dark palettes, set an appearance policy for users.",
+  "Create User": "Create User",
+  "Clone an existing user and choose what options you wish to clone.": "Clone an existing user and choose what options you wish to clone.",
+  "MY ACCOUNT": "내 계정",
+  "No Scheduled Maintenance": "No Scheduled Maintenance",
+  "Service Issue Under Investigation": "Service Issue Under Investigation",
+  "Maintenance · Scheduled": "Maintenance · Scheduled",
+  "Maintenance · In Progress": "Maintenance · In Progress",
+  "Dates use the Date Format selected under Portal Appearance.": "Dates use the Date Format selected under Portal Appearance.",
+  "Publish planned or unplanned service notices. Notices stay in draft until published, users can be emailed an advisory after publishing.": "Publish planned or unplanned service notices. Notices stay in draft until published, users can be emailed an advisory after publishing.",
+  "Only an unchanged draft with no queued or sent advisory emails can be deleted. Refresh this page.": "Only an unchanged draft with no queued or sent advisory emails can be deleted. Refresh this page."
 }

@@ -193,9 +193,13 @@ def test_builder_submenu_is_shared_by_all_pages_and_guide_levels(client):
         assert re.findall(r'<a href="([^"]+)"',menus[0])==destinations
         assert re.findall(r'<a href="([^"]+)"\s+aria-current="page"',menus[0])==[active]
         assert ('id="studio-preset"' in response.text)==(route=='/admin/design/home')
+        if '<p>Build each page with the same blocks. Publish it when you are ready.</p>' in response.text:
+            assert '<h1>Customise your pages</h1>' not in response.text and '<h1>Customize your pages</h1>' not in response.text
+            assert response.text.index('Build each page with the same blocks.') < response.text.index('<nav class="studio-pages"')
+            continue
         heading=re.search(r'<div class="studio-heading">.*?</div></div>',response.text,re.S)[0]
         headings.add(heading)
-        assert 'Customize your pages' in heading
+        assert 'Customise your pages' in heading
         assert 'Administration' in heading and 'Page builder' in heading
         assert 'Drag a block onto the page. Click anything to edit it.' in heading
     assert len(headings)==1

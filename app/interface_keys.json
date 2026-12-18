@@ -1462,5 +1462,6 @@
   "not configured",
   "not imported",
   "pending",
-  "{remaining} of {limit} requests remaining"
+  "{remaining} of {limit} requests remaining",
+  "Apply a preset, then customise its light and dark palettes, set an appearance policy for users."
 ]

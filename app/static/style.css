@@ -129,4 +129,12 @@ button.is-saved{background:#123c32!important;color:#aff3ce!important;border-colo
 
 .maintenance-page-heading{margin-bottom:28px;flex-wrap:wrap}.maintenance-page-heading h1{margin-top:0}.maintenance-page-heading p{margin-bottom:0}.maintenance-notice>.section-heading{align-items:center}.maintenance-notice>.section-heading h2{margin:0}.maintenance-notice .sync-indicator{flex-shrink:0;cursor:default}
 
-.identity-locale-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.identity-locale-grid>label{min-width:0}@media(max-width:640px){.identity-locale-grid{grid-template-columns:1fr}}
+.identity-locale-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.identity-locale-grid>label{min-width:0;margin-bottom:0}.identity-locale-grid+.hint{margin:6px 0 18px}@media(max-width:640px){.identity-locale-grid{grid-template-columns:1fr}}
+
+.maintenance-tile .sync-indicator{white-space:normal;max-width:100%;cursor:inherit}
+
+.sync-yellow{color:#ffe58a}.maintenance-tile .service-description .sync-green{color:#a9efb6}.maintenance-tile .service-description .sync-orange{color:#ffcb7c}.maintenance-tile .service-description .sync-red{color:#ff9caa}
+
+.maintenance-save-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}.maintenance-save-actions>.check{margin:0}.maintenance-save-actions>button{margin:0}
+
+.permission-fold summary .maintenance-delete{margin-left:auto;background:#ff9caa;color:#35151c;border:1px solid #ff9caa;padding:7px 14px}.permission-fold summary .maintenance-delete:hover{background:#ffb5bf;border-color:#ffb5bf}

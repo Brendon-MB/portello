@@ -1,16 +1,17 @@
-# Portello 0.8.3 Public Beta
+# Portello 0.8.4 Public Beta
 
-- Refine maintenance headings and explanatory text, including a clearer Add new maintenance notice section.
-- Remove the per-notice timezone selector; use the timezone selected under Logo and Identity, preserving saved instants when editing.
-- Improve maintenance-page spacing, italicize the reason, and bold the Start, Expected End and Affected Services labels.
-- Use matching status badges: green for scheduled or completed, red for in progress, and orange for cancelled.
-- Add a shared Date Format selector beside Timezone under Logo and Identity.
-- Apply the shared date format to Your Activity, maintenance tiles and schedules, the maintenance page, synchronization dates and maintenance advisory emails.
-- Remove the widget-specific date-format selector; preserve a consistent published legacy preference when migrating.
-- Keep activity and email delivery logs in their standardized server timestamp format.
+- Move Timezone and Date Format beneath Application Name and reduce the gap before their help text.
+- Remove duplicate translation, header-editor and portal navigation links from administration pages.
+- Simplify administration page headings and move the page-directory introduction above its tabs, retaining instructions inside the builder.
+- Rename the language page to Language and move its sidebar entry into Appearance; rename user creation to Create User and clarify cloning.
+- Use consistent maintenance badges: green for no scheduled maintenance and completed or resolved work, orange for scheduled work, red for active maintenance or service issues, and yellow for cancelled work.
+- Move View schedule into the Maintenance sidebar submenu and place Save notice beside Publish to users.
+- Allow administrators to delete unchanged draft notices only when no advisory emails have been queued or sent.
+- Rename the builder block to Maintenance, position it above Library Updates and remove Maintenance Schedule from the add-block menu while preserving existing schedule blocks.
+- Simplify the theme introduction and remove the redundant appearance-policy heading.
+- Correct bundled English interface spelling to British English while preserving translation keys and saved content.
+- Rename the account-page label to MY ACCOUNT.
 
-This update adds migration 0038 for the shared date-format preference. A consistent published widget preference is retained; new installations or conflicting preferences use YYYY-MM-DD until an administrator chooses a format. Dates and timestamps remain stored in their existing machine-readable forms.
+No database migration is added in this release. Existing branding, accounts, layouts, notices and saved language overrides are preserved. The dedicated maintenance page continues to show published notices automatically. Advisory emails remain a separate administrator action.
 
-Existing branding, layouts, notices and accounts are preserved. Maintenance notices remain drafts until published, and emails remain a separate administrator action.
-
-Back up the data volume before upgrading. See docs/review-0.8.3.md for the review checklist.
+Back up the data volume before upgrading. Review the demo first using docs/review-0.8.4.md.

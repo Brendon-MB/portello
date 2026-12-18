@@ -117,7 +117,7 @@ def test_sync_history_pending_success_stale_error_and_hover_details(client,monke
     with SessionLocal() as db:
         job=db.get(IntegrationJob,(uid,'seerr'));last=job.last_success_at
         assert last is not None
-        assert user_statuses(db,'en')[uid][1]['label']=='Synchronized'
+        assert user_statuses(db,'en')[uid][1]['label']=='Synchronised'
         user=db.get(User,uid);user.email='new@example.com';db.commit()
         assert user_statuses(db,'fr')[uid][1]['color']=='orange'
         integrations.queue_user(db,user)

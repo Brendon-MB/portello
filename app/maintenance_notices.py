@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import select, update
+from sqlalchemy import select, update, delete
 from sqlalchemy.dialects.sqlite import insert
 from .models import MaintenanceNotice, MaintenanceMail, MailJob, User
 from .mailer import config
@@ -94,7 +94,7 @@ def admin_page(request:Request):
     from .main import require_admin,render
     require_admin(request)
     db=request.state.db
-    return render(request,'maintenance_admin.html',notices=list(db.scalars(select(MaintenanceNotice).order_by(MaintenanceNotice.updated_at.desc()).limit(100))),notice_statuses=STATUSES,notice_state=state,notice_input=input_time,notice_zone=current_zone(),recipient_count=len({u.email.strip().casefold() for u in eligible(db)}),queued_count=min(1000000,max(0,int(request.query_params.get("queued","0")))) if request.query_params.get("queued","").isdigit() else None)
+    return render(request,'maintenance_admin.html',notices=list(db.scalars(select(MaintenanceNotice).order_by(MaintenanceNotice.updated_at.desc()).limit(100))),deletable_notice_ids=set(db.scalars(select(MaintenanceNotice.id).where(MaintenanceNotice.published.is_(False),~select(MaintenanceMail.notice_id).where(MaintenanceMail.notice_id==MaintenanceNotice.id).exists()))),notice_statuses=STATUSES,notice_state=state,notice_input=input_time,notice_zone=current_zone(),recipient_count=len({u.email.strip().casefold() for u in eligible(db)}),queued_count=min(1000000,max(0,int(request.query_params.get("queued","0")))) if request.query_params.get("queued","").isdigit() else None)
 
 
 # Imported here after main has initialized its form dependency.
@@ -139,3 +139,14 @@ def email_notice(request:Request,ident:int,data=Depends(form)):
     if int(data.get('revision','0'))!=notice.revision:raise HTTPException(409,'The notice changed. Refresh before notifying users.')
     if data.get('confirm')!='on':raise ValueError('Confirm sending this notice to users')
     return redirect('/admin/maintenance?queued='+str(notify(db,notice)))
+
+
+@router.post('/admin/maintenance/{ident}/delete')
+def delete_notice(request:Request,ident:int,data=Depends(form)):
+    from .main import require_admin,redirect
+    require_admin(request);db=request.state.db
+    if not db.get(MaintenanceNotice,ident):raise HTTPException(404,'Notice not found')
+    result=db.execute(delete(MaintenanceNotice).where(MaintenanceNotice.id==ident,MaintenanceNotice.revision==int(data.get('revision','0')),MaintenanceNotice.published.is_(False),~select(MaintenanceMail.notice_id).where(MaintenanceMail.notice_id==MaintenanceNotice.id).exists()).execution_options(synchronize_session=False))
+    if result.rowcount!=1:raise HTTPException(409,'Only an unchanged draft with no queued or sent advisory emails can be deleted. Refresh this page.')
+    db.commit()
+    return redirect('/admin/maintenance')
