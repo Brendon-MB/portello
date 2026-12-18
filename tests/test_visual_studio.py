@@ -184,7 +184,6 @@ def test_builder_submenu_is_shared_by_all_pages_and_guide_levels(client):
     gid=guide.json()['id']
     destinations=['/admin/pages','/admin/system-pages','/admin/design/header','/admin/design/footer']
     pages=[('/admin/pages','/admin/pages'),('/admin/system-pages','/admin/system-pages'),('/admin/design/login','/admin/system-pages'),('/admin/design/home','/admin/pages'),('/admin/design/header','/admin/design/header'),('/admin/design/footer','/admin/design/footer'),('/admin/access-guides','/admin/pages'),('/admin/design/home/howto/emby','/admin/pages'),('/admin/design/home/howto/emby?parent=default_computer','/admin/pages'),(f'/admin/design/home/guide/{gid}','/admin/pages')]
-    headings=set()
     for route,active in pages:
         response=client.get(route,follow_redirects=True)
         assert response.status_code==200
@@ -193,13 +192,20 @@ def test_builder_submenu_is_shared_by_all_pages_and_guide_levels(client):
         assert re.findall(r'<a href="([^"]+)"',menus[0])==destinations
         assert re.findall(r'<a href="([^"]+)"\s+aria-current="page"',menus[0])==[active]
         assert ('id="studio-preset"' in response.text)==(route=='/admin/design/home')
-        if '<p>Build each page with the same blocks. Publish it when you are ready.</p>' in response.text:
+        if '<p>Edit and build pages, publish when ready.</p>' in response.text:
             assert '<h1>Customise your pages</h1>' not in response.text and '<h1>Customize your pages</h1>' not in response.text
-            assert response.text.index('Build each page with the same blocks.') < response.text.index('<nav class="studio-pages"')
+            assert response.text.index('Edit and build pages, publish when ready.') < response.text.index('<nav class="studio-pages"')
             continue
-        heading=re.search(r'<div class="studio-heading">.*?</div></div>',response.text,re.S)[0]
-        headings.add(heading)
-        assert 'Customise your pages' in heading
-        assert 'Administration' in heading and 'Page builder' in heading
-        assert 'Drag a block onto the page. Click anything to edit it.' in heading
-    assert len(headings)==1
+        if 'class="studio-editor-intro"' in response.text:
+            assert '<h1>Customise Your Pages</h1>' not in response.text
+            assert '<p>Click (or drag) a block to add it to a page, adjust its settings and move it into position.</p>' in response.text
+            assert 'Changes are draft only until you publish.' in response.text
+            assert '← Your pages' not in response.text and '← Your Pages' not in response.text
+            if route=='/admin/design/home':assert response.text.index('id="studio-preset"') < response.text.index('data-command="undo"')
+            continue
+        if 'id="howto-studio"' in response.text:
+            assert 'Guide Builder' in response.text
+            assert response.text.index('data-action="add"') < response.text.index('data-action="undo"')
+            assert '<h1>Customise Your Pages</h1>' not in response.text
+            continue
+        raise AssertionError('Unrecognised builder view: '+route)

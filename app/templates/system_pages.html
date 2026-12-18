@@ -1,8 +1,8 @@
 {% extends 'base.html' %}
 {% block content %}
 <section class="studio">
-{% include 'studio_heading.html' %}{% include 'studio_pages.html' %}
-<div class="pages-heading"><h2>{{ _('System pages') }}</h2></div>
+{% include 'admin_eyebrow.html' %}<p>{{ _('Edit and build pages, publish when ready.') }}</p>{% include 'studio_pages.html' %}
+
 <section class="card page-group page-group-compact" data-page-group="system">
 <div class="page-directory">
 {% for page in system_pages %}

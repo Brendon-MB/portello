@@ -145,7 +145,7 @@ def test_monitoring_is_opt_in_and_can_be_disabled_in_custom_link_settings(client
         refresh_links(db)
         assert observed == [data['url']]
         assert custom_link_health.public_status(db, key) == 'online'
-    assert 'name="monitor_status" checked' in client.get('/admin/integrations').text
+    assert 'name="monitor_status" checked' in client.get('/admin/integrations/custom').text
     data.pop('monitor_status')
     assert post(client, '/admin/menu', data, '/admin/integrations').status_code == 303
     with SessionLocal() as db:

@@ -1,5 +1,5 @@
 """SMTP history spans all send paths, including failed attempts and rolled-back drafts."""
-import smtplib
+import smtplib,time
 from types import SimpleNamespace
 import pytest
 from sqlalchemy import select,func
@@ -110,7 +110,7 @@ def test_subject_redaction_html_escaping_and_admin_boundaries(client,transport):
     assert '&lt;script&gt;Test&lt;/script&gt;' in page and '<script>Test</script>' not in page
     assert 'private-recovery-token' not in page
     assert 'href="/admin/activity/mail"' in client.get('/admin/emails').text
-    assert 'Email log' in client.get('/admin/activity').text
+    assert 'href="/admin/activity/mail?days=90"' in client.get('/admin/activity').text
     logout(client);login_user(client)
     assert client.get('/admin/activity/mail').status_code==403
     logout(client)
@@ -120,12 +120,12 @@ def test_subject_redaction_html_escaping_and_admin_boundaries(client,transport):
 def test_cursor_pagination_is_stable_and_history_is_not_bound_to_queue_or_users(client):
     setup(client)
     with SessionLocal() as db:
-        db.add_all([MailDelivery(at=1,recipient='deleted@example.com',subject=f'Message {i}',purpose='verify',context='transactional',state='accepted',error='') for i in range(55)]);db.commit()
+        db.add_all([MailDelivery(at=int(time.time()),recipient='deleted@example.com',subject=f'Message {i}',purpose='verify',context='transactional',state='accepted',error='') for i in range(55)]);db.commit()
     first=client.get('/admin/activity/mail').text
     assert 'Message 54' in first and 'Message 5' in first and 'Message 4<' not in first
     assert 'before=6' in first
     older=client.get('/admin/activity/mail?before=6').text
-    assert 'Message 4' in older and 'Message 0' in older and 'Older emails' not in older
+    assert 'Message 4' in older and 'Message 0' in older and 'Older Emails' not in older
     assert client.get('/admin/activity/mail?before=invalid').status_code==422
     assert client.get('/admin/activity/mail?before=-1').status_code==422
 

@@ -12,11 +12,11 @@ For optional email notifications, first publish and save a notice. Expand it in 
 
 The Maintenance and service updates email template is editable in Administration → Emails. It supports the usual template variables plus `${details}` for the status, reason, affected services, dates and latest update. Template tests send only to the administrator, not the user list. Actual bulk notifications use the background delivery queue and existing SMTP retry behaviour.
 
-Dates use the timezone selected under Portal Appearance and are stored as UTC instants. The notice editor has no separate timezone selector. Previously saved times are converted to the current portal timezone when editing, preserving the same instant. Public dates and notification dates use the portal timezone selected under Portal Appearance. Invalid daylight-saving gaps and repeated ambiguous local times are rejected. Docker's local timezone can be UTC, so select the desired portal timezone before scheduling work.
+Dates use the timezone selected under Portal Settings and are stored as UTC instants. The notice editor has no separate timezone selector. Previously saved times are converted to the current portal timezone when editing, preserving the same instant. Public dates and notification dates use the portal timezone selected under Portal Settings. Invalid daylight-saving gaps and repeated ambiguous local times are rejected. Docker's local timezone can be UTC, so select the desired portal timezone before scheduling work.
 
 This feature reports planned work and incidents; it does not stop services or block access to the portal.
 
-The Date Format setting beside Timezone under Portal Appearance controls maintenance tiles, schedules, public maintenance pages and notice emails, as well as the Your Activity date range. Activity and email delivery logs keep their standardized server timestamp format. Date/time input controls and stored timestamps keep their machine-readable formats. Existing widget-specific date choices no longer override the portal setting.
+The Date Format setting beside Timezone under Portal Settings controls maintenance tiles, schedules, public maintenance pages and notice emails, as well as the Your Activity date range. Activity and email delivery logs keep their standardized server timestamp format. Date/time input controls and stored timestamps keep their machine-readable formats. Existing widget-specific date choices no longer override the portal setting.
 
 ## Draft deletion and builder menu
 

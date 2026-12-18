@@ -38,9 +38,9 @@ def test_activation_keeps_published_content_and_pending_draft_independent(client
 def test_action_groups_and_home_has_no_activation_or_access_controls(client):
     setup(client);page=client.get('/admin/pages').text
     guide=item(page,'Emby access guides')
-    assert 'Edit guide' in guide and guide.count('class="page-action-pair')==2
+    assert 'Edit Guide' in guide and guide.count('class="page-action-pair')==2
     assert '/disable"' in guide and '/archive"' in guide
-    home=item(page,'Home page')
+    home=item(page,'Home Page')
     assert 'fa-lock' not in home and 'page-publication-pair' not in home
     assert '/home/enable' not in home and '/home/disable' not in home and '/home/archive' not in home
     assert post(client,'/admin/pages/home/enable',{'version':0},'/admin/pages').status_code==404

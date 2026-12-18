@@ -89,6 +89,13 @@ def public_page(request:Request):
     return render(request,'maintenance.html',notices=published(request.state.db),notice_state=state)
 
 
+@router.get('/admin/maintenance/schedule')
+def admin_schedule(request:Request):
+    from .main import require_admin,render
+    require_admin(request)
+    return render(request,'maintenance_admin_schedule.html',notices=published(request.state.db),notice_state=state)
+
+
 @router.get('/admin/maintenance')
 def admin_page(request:Request):
     from .main import require_admin,render

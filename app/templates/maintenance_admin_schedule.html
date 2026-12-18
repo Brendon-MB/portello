@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block content %}
+{% include 'admin_eyebrow.html' %}
+<div class="section-heading maintenance-page-heading"><p>{{ _('Upcoming maintenance, current issues and recent updates.') }}</p></div>
+{% include 'maintenance_schedule.html' %}
+{% endblock %}

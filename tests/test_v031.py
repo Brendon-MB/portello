@@ -104,11 +104,11 @@ def test_navigation_account_and_compact_languages(client):
     assert 'admin-sidebar' in dashboard and 'Applications &amp; API' in dashboard
     page=client.get('/admin/integrations')
     assert page.status_code==200 and "script-src 'self'" in page.headers['content-security-policy']
-    assert 'admin-back' not in page.text and 'admin-sidebar' in page.text and 'Translations / Labels' in page.text
-    assert 'action="/admin/menu"' in page.text and 'action="/admin/connections/emby"' in page.text
+    assert 'admin-back' not in page.text and 'admin-sidebar' in page.text and 'Language' in client.get('/admin/branding').text
+    assert 'action="/admin/menu"' in client.get('/admin/integrations/custom').text and 'action="/admin/connections/emby"' in page.text
     assert client.get('/admin/services',follow_redirects=False).headers['location']=='/admin/integrations'
     account=client.get('/account').text
-    assert 'class="service"' not in account and 'Email address' in account
+    assert 'class="service"' not in account and 'Email Address' in account
     users=client.get('/admin/users').text
     assert 'Manage libraries' not in users and 'username-link' in users
     assert '●</span> Seerr' not in users
@@ -137,7 +137,7 @@ def test_howto_created_inside_builder_retains_menu_identity(client):
     assert post(client,'/admin/visual-howto/radarr/new-guide',{'payload':'{}'},'/admin/portal').status_code==400
     assert client.get('/static/services/seerr.png').content.startswith(b'\x89PNG')
     update=client.get('/admin/updates').text
-    assert 'Report an issue' in update and 'Request a feature' in update
+    assert 'Report An Issue' in update and 'Request A Feature' in update
 
 
 def test_upgrade_preserves_implicit_admin_tool_access_as_explicit_grants(tmp_path):

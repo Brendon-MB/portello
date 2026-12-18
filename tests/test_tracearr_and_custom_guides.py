@@ -79,7 +79,7 @@ def test_manual_url_apps_create_their_own_guide_page_without_name_collisions(cli
     setup(client)
     assert post(client,'/admin/menu',dict(label=name,url='https://custom.example.test',position='50',icon='link'),'/admin').status_code==303
     with SessionLocal() as db:item=db.scalar(select(MenuItem).where(MenuItem.label==name));ident=item.id
-    page=client.get('/admin/integrations').text
+    page=client.get('/admin/integrations/custom').text
     assert '/admin/design/home/enable-howto/'+str(ident) in page
     created=post(client,'/admin/design/home/enable-howto/'+str(ident),{},'/admin')
     assert created.status_code==200
@@ -151,7 +151,7 @@ def test_recreated_custom_link_does_not_adopt_an_orphaned_guide_identity(client)
 def test_guide_origins_use_identity_and_publish_label(client):
     setup(client)
     editor=client.get('/admin/design/home/howto/tracearr').text
-    assert '>Publish guide</button>' in editor
+    assert '>Publish All</button>' in editor
     assert '>Publish journey</button>' not in editor
     from types import SimpleNamespace
     for key,label in [('emby','Native application'),('tracearr','Native application'),('service-123','Custom application')]:

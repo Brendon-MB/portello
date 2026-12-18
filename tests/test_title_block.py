@@ -58,7 +58,7 @@ def test_title_variable_is_escaped_and_footer_uses_current_page_title(client):
     assert response.count('<h2 class="standalone-title">&lt;img src=x onerror=bad()&gt;</h2>')==2
     assert '<img src=x onerror' not in response
     assert '<h2 class="standalone-title">Home</h2>' in client.get('/home').text
-    assert '<h2 class="standalone-title">My account</h2>' in client.get('/account').text
+    assert '<h2 class="standalone-title">My Account</h2>' in client.get('/account').text
     value['blocks'][0]['body']='Hidden body'
     assert save_page(client,key,value).status_code==400
 

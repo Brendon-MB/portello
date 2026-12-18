@@ -47,7 +47,7 @@ def test_sections_are_separate_and_completed_setup_is_hidden(client):
     branding=client.get('/admin/branding').text;emails=client.get('/admin/emails?tab=smtp').text
     assert 'action="/admin/settings"' in branding and 'action="/admin/smtp"' not in branding
     assert 'action="/admin/smtp"' in emails and 'action="/admin/settings"' not in emails
-    assert 'action="/admin/menu"' in client.get('/admin/services').text
+    assert 'action="/admin/menu"' in client.get('/admin/integrations/custom').text
     users=client.get('/admin/users').text
     assert 'username-link' in users and 'action="/admin/settings"' not in users
     for path in ('/admin/branding','/admin/emails','/admin/services','/admin/users','/admin/translations','/admin/integrations','/admin/portal','/admin/guides'):

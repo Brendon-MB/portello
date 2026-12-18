@@ -24,7 +24,7 @@ def create(client,**changes):
 
 def test_drafts_and_published_notices_and_revision_conflicts(client):
     setup(client)
-    assert 'Add new maintenance notice' in client.get('/admin/maintenance').text
+    assert 'Add New Maintenance Notice' in client.get('/admin/maintenance').text
     ident=create(client,published='')
     assert 'Planned service update' not in client.get('/maintenance').text
     result=post(client,'/admin/maintenance/save',fields(id=str(ident),revision='1'),'/admin/maintenance')
@@ -203,8 +203,8 @@ def test_editor_uses_identity_timezone_and_updated_copy(client):
     try:
         page=client.get('/admin/maintenance').text
         assert '<h1>' not in page and 'Administration · Maintenance' in page
-        assert 'Add new maintenance notice' in page
-        assert 'Publish planned or unplanned service notices.' in page
+        assert 'Add New Maintenance Notice' in page
+        assert 'Notices stay in draft until published, users can be emailed an advisory after publishing.' in page
         assert 'name="timezone"' not in page and '<datalist' not in page
         ident=create(client,timezone='Invalid/Zone')  # no per-notice override is accepted
         with SessionLocal() as db:
@@ -258,3 +258,23 @@ def test_delete_only_unchanged_drafts_without_any_advisory_history(client):
     assert post(client,f'/admin/maintenance/{draft}/delete',{'revision':'1'},'/admin/maintenance').status_code==404
     logout(client);login_user(client)
     assert post(client,f'/admin/maintenance/{notified}/delete',{'revision':'1'},'/home').status_code==403
+
+
+def test_admin_schedule_keeps_admin_navigation_and_matches_published_frontend_notices(client):
+    setup(client)
+    create(client,title='Published Example')
+    create(client,title='Private Draft Example',published='')
+    public=client.get('/maintenance').text
+    response=client.get('/admin/maintenance/schedule')
+    assert response.status_code==200
+    admin=response.text
+    assert 'class="admin-sidebar"' in admin and 'class="admin-content"' in admin
+    assert 'href="/admin/maintenance/schedule" aria-current="page"' in admin
+    assert 'class="admin-sidebar"' not in public
+    for page in [public,admin]:
+        assert 'Published Example' in page and 'Private Draft Example' not in page
+    logout(client);login_user(client)
+    assert client.get('/maintenance').status_code==200
+    assert client.get('/admin/maintenance/schedule').status_code==403
+    logout(client)
+    assert client.get('/admin/maintenance/schedule').status_code==401

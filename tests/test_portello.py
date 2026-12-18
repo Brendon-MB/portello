@@ -16,13 +16,13 @@ from test_portal import setup, csrf, post, logout, login_user, prepare_user
 
 def test_languages_public_account_and_errors(client):
     response = client.get('/setup', headers={'accept-language':'en-US,en;q=0.9'})
-    assert '<html lang="en">' in response.text and 'Welcome home.' in response.text
+    assert '<html lang="en">' in response.text and 'Welcome Home.' in response.text
     setup(client)
     assert post(client,'/language',{'locale':'en','next':'/admin'},'/admin').status_code == 303
     page=client.get('/admin').text
-    assert i18n.translate('Branding','en') in page and i18n.translate('Emails','en') in page
+    assert i18n.translate('Branding','en') in page and i18n.translate('Email Settings','en') in page
     page=client.get('/admin/emails').text
-    assert 'SMTP server' in page and 'Email templates' in page
+    assert 'SMTP Server' in page and 'Email Templates' in page
     assert 'action="/admin/smtp"' not in page
     assert 'No TLS (test network)' in client.get('/admin/emails?tab=smtp').text
     assert 'Votre portail' not in page

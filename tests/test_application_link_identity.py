@@ -16,7 +16,7 @@ def add_link(client,label,url='https://apps.example.test/custom'):
 @pytest.mark.parametrize('label',['Emby','Jellyfin','Seerr','Radarr','Sonarr','Bazarr','Tracearr','Tdarr'])
 def test_native_name_does_not_hide_or_reclassify_a_custom_link(client,label):
     setup(client);ident=add_link(client,label)
-    page=client.get('/admin/integrations').text
+    page=client.get('/admin/integrations/custom').text
     assert f'data-id="{ident}"' in page
     with SessionLocal() as db:
         card=next(app for app in applications.catalog(db,editor=True) if app['key']==f'menu:{ident}')
@@ -26,7 +26,7 @@ def test_native_name_does_not_hide_or_reclassify_a_custom_link(client,label):
 
 def test_existing_same_named_links_are_recoverable_without_reinstallation(client):
     setup(client);ids=[add_link(client,'Sonarr',f'https://apps.example.test/sonarr-{i}') for i in range(5)]
-    page=client.get('/admin/integrations').text
+    page=client.get('/admin/integrations/custom').text
     assert all(f'data-id="{ident}"' in page for ident in ids)
     assert post(client,'/admin/menu',{'id':ids[0],'label':'Sonarr','url':'https://apps.example.test/edited','position':100,'menu_key':'main'},'/admin/integrations').status_code==303
     assert post(client,'/admin/menu/delete',{'id':ids[1]},'/admin/integrations').status_code==303
@@ -55,3 +55,23 @@ def test_custom_link_named_radarr_can_have_its_own_guides(client):
         apps={a['key']:a for a in applications.catalog(db,editor=True)}
         assert apps[f'menu:{ident}']['howto']==f'service-{ident}'
         assert apps['radarr']['howto']==''
+
+
+def test_api_and_custom_app_pages_are_separate_and_keep_custom_edits_on_their_tab(client):
+    import re
+    from test_portal import logout,login_user
+    setup(client)
+    ident=add_link(client,'Example App')
+    api=client.get('/admin/integrations').text
+    custom=client.get('/admin/integrations/custom').text
+    assert 'id="custom-link-settings"' not in api
+    assert 'id="custom-link-settings"' in custom
+    assert 'id="connection-emby"' in api and 'id="connection-emby"' not in custom
+    assert not re.search(r'<details[^>]*id="connection-emby"[^>]*\bopen\b',api)
+    assert 'href="/admin/integrations/custom" aria-current="page"' in custom
+    saved=post(client,'/admin/menu',{'id':ident,'label':'Renamed App','url':'https://apps.example.test/renamed','position':100,'menu_key':'main'},'/admin/integrations/custom')
+    assert saved.status_code==303 and saved.headers['location']=='/admin/integrations/custom'
+    removed=post(client,'/admin/menu/delete',{'id':ident},'/admin/integrations/custom')
+    assert removed.status_code==303 and removed.headers['location']=='/admin/integrations/custom'
+    logout(client);login_user(client)
+    assert client.get('/admin/integrations/custom').status_code==403

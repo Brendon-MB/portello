@@ -82,7 +82,7 @@ def test_api_connection_ui_encryption_current_url_and_key(client,monkeypatch):
         stored=db.get(Config,'emby_api_key').value
         assert stored!='private-new-emby-key' and decrypt(stored)=='private-new-emby-key'
     page=client.get('/admin/integrations').text
-    assert 'Emby API URL' in page and 'new-backend.test' in page
+    assert 'name="url" value="https://new-backend.test/emby"' in page and 'action="/admin/connections/emby"' in page
     assert 'private-new-emby-key' not in page
     observed=[];original=httpx.Client
     def handler(req):

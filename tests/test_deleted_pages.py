@@ -24,7 +24,7 @@ def test_deleted_directory_style_and_permanent_removal_with_stable_ids(client):
     version=archive(client,key)
     page=client.get('/admin/pages').text
     assert 'data-page-group="deleted"' in page and 'page-deleted-actions' in page
-    assert 'fa-rotate-left' in page and 'Delete permanently' in page
+    assert 'fa-rotate-left' in page and 'Delete Permanently' in page
     assert purge(client,key,version,confirm='').status_code==400
     assert purge(client,key,version-1).status_code==409
     assert purge(client,key,version).status_code==303

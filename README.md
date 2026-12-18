@@ -1,6 +1,6 @@
 # Portello
 
-**0.8.4 Public Beta** — a self-hosted portal for your media network.
+**0.8.5 Public Beta** — a self-hosted portal for your media network.
 
 Portello brings service links, device tutorials, announcements, account preferences and viewing activity together in a customisable portal. It is based on Gatearr 0.6.0 and retains its MIT licence and attribution.
 
@@ -25,7 +25,11 @@ Administrators can publish scheduled maintenance or incidents, update their stat
 
 New installations include an empty maintenance tile. Notices start as unpublished drafts; publishing does not send email automatically. Existing customised pages remain intact.
 
-Choose a display timezone and Date Format under Appearance, beneath Application Name. The shared format controls activity widgets and maintenance dates; activity and email delivery logs keep their standardized server timestamps. Docker may use UTC even when the host computer uses a different timezone.
+Choose a display timezone and Date Format under Appearance, beneath Portal Name. The shared format controls activity widgets and maintenance dates; activity and email delivery logs keep their standardized server timestamps. Docker may use UTC even when the host computer uses a different timezone.
+
+Guide Builder can publish an entire device menu and its linked saved guides using **Publish All**. Individual **Publish Guide** remains available. See [the guide-builder instructions](docs/guide-builder.md).
+
+Applications settings are split into **API Apps** and **Custom Apps**. **Activity Logs** includes activity categories, 7–90-day display filters and text search.
 
 ## Docker installation
 
@@ -40,7 +44,7 @@ Open the configured address and complete setup. Keep `/data` persistent and back
 
 ## Updates
 
-`ghcr.io/brendon-mb/portello:latest` follows releases; a version tag such as `:0.8.4` pins a release. `:edge` follows main. Existing Gatearr users must read [UPGRADING.md](UPGRADING.md) first. A container image update does not replace your persistent database.
+`ghcr.io/brendon-mb/portello:latest` follows releases; a version tag such as `:0.8.5` pins a release. `:edge` follows main. Existing Gatearr users must read [UPGRADING.md](UPGRADING.md) first. A container image update does not replace your persistent database.
 
 ## Development
 

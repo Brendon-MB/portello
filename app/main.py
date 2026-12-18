@@ -314,7 +314,7 @@ async def context(request: Request, call_next):
             target=public_url(db)
             if target:
                 response.headers["Content-Security-Policy"]=response.headers["Content-Security-Policy"].replace("script-src 'none'","script-src 'self'").replace("form-action 'self'","form-action 'self' "+target)
-        if request.url.path in ("/admin/branding/themes","/admin/mail-editor","/admin/footer","/admin/integrations","/admin/services","/admin/guides","/admin/portal") or request.url.path.startswith(("/admin/access/","/admin/design/","/admin/guides/","/admin/visual-howto/","/admin/visual-guide/","/tools/")):
+        if request.url.path in ("/admin/branding/themes","/admin/mail-editor","/admin/footer","/admin/integrations","/admin/integrations/custom","/admin/services","/admin/guides","/admin/portal") or request.url.path.startswith(("/admin/access/","/admin/design/","/admin/guides/","/admin/visual-howto/","/admin/visual-guide/","/tools/")):
             response.headers["Content-Security-Policy"]=response.headers["Content-Security-Policy"].replace("script-src 'none'","script-src 'self'")
         if request.url.path in ('/admin/portal','/admin/footer') or request.url.path.startswith(('/admin/design/','/admin/access/','/admin/guides/')):
             response.headers['Content-Security-Policy']+="; frame-src 'self'"
@@ -1106,7 +1106,7 @@ def menu_save(request: Request, data=Depends(form)):
     db.flush()
     if data.get("label_en") and data["label"]!=item.label:i18n.store_content(db,"menu:"+str(item.id)+":label",item.label,"fr",str(data["label"])[:100])
     db.commit()
-    return redirect('/admin/design/home/howto/'+service_key if data.get('access_mode')=='howto' else '/admin/integrations')
+    return redirect('/admin/design/home/howto/'+service_key if data.get('access_mode')=='howto' else '/admin/integrations/custom')
 
 @app.post("/admin/menu/delete")
 def menu_delete(request: Request, data=Depends(form)):
@@ -1115,7 +1115,7 @@ def menu_delete(request: Request, data=Depends(form)):
     db.execute(delete(MenuItem).where(MenuItem.id == int(data["id"])))
     set_config(db,"menu_version",str(int(config(db,"menu_version","0"))+1))
     db.commit()
-    return redirect("/admin/integrations")
+    return redirect("/admin/integrations/custom")
 
 @app.post("/admin/user-email")
 def admin_email(request: Request, data=Depends(form)):

@@ -51,7 +51,7 @@ def test_updates_only_expand_installed_release_and_do_not_duplicate_github_notes
     assert parser.entries==[(VERSION,True),('0.3.3',False)]
     assert 'Duplicated GitHub notes' not in page
     assert 'updates-overview' in page and 'update-feedback' in page and 'update-reset' in page
-    assert 'sync-green">● Current version' in page
+    assert 'sync-green">● Current Version' in page
 
 
 def test_email_image_width_survives_save_reload_and_multipart_render(client):

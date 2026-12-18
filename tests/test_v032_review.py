@@ -37,7 +37,7 @@ def test_explicit_native_application_is_not_repeated_in_custom_links(client):
     with SessionLocal() as db:
         from app.models import MenuItem
         item=db.scalar(select(MenuItem).where(MenuItem.label=='Custom guide app'));item.access_service='custom-guide';db.commit()
-    page=client.get('/admin/integrations').text
+    page=client.get('/admin/integrations/custom').text
     assert page.count('application-editor')==1 and 'Custom guide app' in page
     assert post(client,'/admin/guides/service',{'key':'seerr','name':'Requests','browser_url':'https://new.example.com','icon':'link'},'/admin/integrations').status_code==303
     with SessionLocal() as db:
@@ -113,7 +113,9 @@ def test_counter_visibility_is_independent_and_hidden_makes_no_remote_call(clien
     def unexpected(*a):raise AssertionError('Hidden statistics must not contact Seerr')
     monkeypatch.setattr(sp,'connection',unexpected)
     with SessionLocal() as db:user=db.scalar(select(User).where(User.admin.is_(True)));assert sp.summary(db,user) is None
-    assert 'Show counters for users' in client.get('/admin/integrations').text
+    with SessionLocal() as db:
+        assert db.get(Config,'seerr_counts_member').value=='true'
+        assert db.get(Config,'seerr_counts_admin').value=='false'
 
 
 def test_spacing_is_validated_and_guide_navigation_is_separate(client):
@@ -136,7 +138,7 @@ def test_builder_logs_are_readable_and_reset_requires_admin_and_csrf(client):
     with SessionLocal() as db:layout=load(db,'login',True)
     assert post(client,'/admin/design/login/save',{'payload':json.dumps(layout),'version':0},'/admin/portal').status_code==200
     page=client.get('/admin/activity').text
-    assert 'Login screen · Draft saved' in page and 'POST /admin/design/login/save' not in page
+    assert 'Login Screen · Draft saved' in page and 'POST /admin/design/login/save' not in page
     assert client.post('/admin/updates/reset-content',data={'csrf':'wrong','confirm':'on','confirmation':'RESET'}).status_code==403
 
 
@@ -145,7 +147,7 @@ def test_review_navigation_group_counts_and_admin_tools(client):
     page=client.get('/admin/pages').text
     tabs=re.search(r'<div class="admin-sidebar-children">(.*?)</div>',page,re.S).group(1)
     assert 'Access guide' not in tabs and 'Footer' not in tabs
-    assert tabs.count('aria-current="page"')==1 and 'Page builder' in tabs
+    assert tabs.count('aria-current="page"')==1 and 'Page Builder' in tabs
     with SessionLocal() as db:
         uid=db.scalar(select(User.id).where(User.emby_id=='user-1'))
         empty=PermissionGroup(name='Empty group');populated=PermissionGroup(name='Populated group')

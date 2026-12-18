@@ -211,6 +211,7 @@ def copy_existing(request: Request, data=Depends(form)):
     return redirect('/admin/users/'+str(user.id))
 
 @router.get('/admin/integrations')
+@router.get('/admin/integrations/custom')
 def integrations(request: Request):
     require_admin(request)
     db = request.state.db
@@ -222,7 +223,7 @@ def integrations(request: Request):
     # A display name is not an integration identity. Keep independently created
     # links editable, including old same-named duplicates already in the database.
     custom_items = [item for item in items if (item.access_service or '').lower() not in native]
-    return render(request,'integrations.html',jobs=jobs,owners=owners,emby_connection_url=config(db,'emby_url'),emby_key_saved=bool(config(db,'emby_api_key')),connection_checks=checks(db),integration_order=('emby','seerr','radarr','sonarr','bazarr','tracearr','tdarr'),items=items,custom_items=custom_items)
+    return render(request,'custom_applications.html' if request.url.path.endswith('/custom') else 'integrations.html',jobs=jobs,owners=owners,emby_connection_url=config(db,'emby_url'),emby_key_saved=bool(config(db,'emby_api_key')),connection_checks={} if request.url.path.endswith('/custom') else checks(db),integration_order=('emby','seerr','radarr','sonarr','bazarr','tracearr','tdarr'),items=items,custom_items=custom_items)
 
 @router.post('/admin/integrations')
 def integrations_save(request: Request, data=Depends(form)):

@@ -57,7 +57,7 @@ def test_intermediate_guide_groups_offer_device_return_above_and_below(client):
         page=client.get('/access/emby/'+route+'?view=guide').text
         buttons=re.findall(r'<div class="guide-device-navigation">(.*?)</div>',page)
         assert len(buttons)==2
-        assert all('href="/access/emby?view=guide"' in button and 'Choose another device' in button for button in buttons)
+        assert all('href="/access/emby?view=guide"' in button and 'Choose Another Device' in button for button in buttons)
     assert 'guide-device-navigation' not in client.get('/access/emby?view=guide').text
 
 

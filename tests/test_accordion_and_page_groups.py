@@ -42,7 +42,7 @@ def test_access_guide_is_a_subpage_only_block_and_has_a_fresh_preset(client):
     key,value=create_page(client,preset='blank')
     value['blocks']=[page_presets.block('guide_embed','access',service_key='emby')]
     assert save_page(client,key,value,True).status_code==200
-    assert 'Choose your device' in client.get('/pages/help-extra').text
+    assert 'Choose Your Device' in client.get('/pages/help-extra').text
     value['blocks'][0]['kind']='guides'
     assert save_page(client,key,value).status_code==400
 

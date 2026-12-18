@@ -63,7 +63,7 @@ def submit(client,code='fr',**changes):
 def test_add_preserves_all_profiles_options_and_enabled_languages(client,bazarr):
     before=deepcopy(bazarr.profiles);allow_user();logout(client);login_user(client)
     account=client.get('/account').text
-    assert 'Subtitle languages' in account and 'Choose your preferred subtitle languages.' in account and 'Shared' not in account
+    assert 'Subtitle Languages' in account and 'Choose your preferred subtitle languages.' in account and 'Shared' not in account
     response=submit(client)
     assert response.status_code==303,response.text
     assert response.headers['location']=='/account?saved=subtitle-languages'

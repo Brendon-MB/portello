@@ -138,3 +138,9 @@ button.is-saved{background:#123c32!important;color:#aff3ce!important;border-colo
 .maintenance-save-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}.maintenance-save-actions>.check{margin:0}.maintenance-save-actions>button{margin:0}
 
 .permission-fold summary .maintenance-delete{margin-left:auto;background:#ff9caa;color:#35151c;border:1px solid #ff9caa;padding:7px 14px}.permission-fold summary .maintenance-delete:hover{background:#ffb5bf;border-color:#ffb5bf}
+
+body .identity-locale-grid button.guided-select-trigger{margin-bottom:0}
+
+.admin-content>.admin-page-brief{font:inherit;max-width:none;margin:0 0 22px}
+
+.log-filter-bar{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:18px 0 24px}.log-filter-bar>label{margin:0;min-width:160px}.log-filter-bar .log-search-field{flex:1;min-width:230px}.log-filter-bar button.guided-select-trigger{margin-bottom:0}.log-filter-bar>button,.log-filter-bar>.button{margin:0}

@@ -4,7 +4,7 @@ import re
 import time
 from urllib.parse import parse_qs,urlsplit
 from fastapi import APIRouter,Request,Query
-from sqlalchemy import event,insert,select
+from sqlalchemy import event,insert,select,or_
 from sqlalchemy.orm import Session
 from .models import MailDelivery
 
@@ -59,7 +59,16 @@ def record(db,recipient,purpose,subject,values,state,error=''):
 def mail_activity(request:Request,before:int|None=Query(default=None,ge=1)):
     from .main import require_admin,render
     require_admin(request)
-    query=select(MailDelivery).order_by(MailDelivery.id.desc()).limit(51)
+    from .log_filters import read_filters
+    log_days,log_search,cutoff,log_link=read_filters(request)
+    query=select(MailDelivery).where(MailDelivery.at>=cutoff).order_by(MailDelivery.id.desc()).limit(51)
     if before is not None:query=query.where(MailDelivery.id<before)
+    if log_search:
+        from .i18n import translate
+        terms=[column.contains(log_search,autoescape=True) for column in (MailDelivery.recipient,MailDelivery.subject,MailDelivery.purpose,MailDelivery.context,MailDelivery.state,MailDelivery.error)]
+        for column,labels in [(MailDelivery.purpose,PURPOSES),(MailDelivery.context,CONTEXTS),(MailDelivery.error,ERRORS),(MailDelivery.state,{'accepted':'Accepted by SMTP','failed':'Failed'})]:
+            matching=[key for key,label in labels.items() if log_search.casefold() in translate(label,request.state.locale).casefold()]
+            if matching:terms.append(column.in_(matching))
+        query=query.where(or_(*terms))
     rows=list(request.state.db.scalars(query));more=len(rows)>50
-    return render(request,'mail_log.html',deliveries=rows[:50],has_older=more,mail_purposes=PURPOSES,mail_contexts=CONTEXTS,mail_errors=ERRORS)
+    return render(request,'mail_log.html',deliveries=rows[:50],has_older=more,mail_purposes=PURPOSES,mail_contexts=CONTEXTS,mail_errors=ERRORS,log_days=log_days,log_search=log_search,log_link=log_link)

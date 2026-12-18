@@ -11,10 +11,10 @@
 {%- elif path.startswith('/admin/emby') -%}{% set label='Create User' %}
 {%- elif path.startswith('/admin/users') -%}{% set label='Users' %}
 {%- elif path.startswith('/admin/mail-editor') -%}{% set label='Email templates' %}
-{%- elif path.startswith('/admin/emails') -%}{% set label='Emails' %}
-{%- elif path.startswith(('/admin/integrations','/admin/services')) -%}{% set label='Applications & API' %}
+{%- elif path.startswith('/admin/emails') -%}{% set label='Email' %}
+{%- elif path.startswith(('/admin/integrations','/admin/services')) -%}{% set label='Applications' %}
 {%- elif path.startswith('/admin/translations') -%}{% set label='Language' %}
-{%- elif path.startswith('/admin/activity') -%}{% set label='Activity log' %}
+{%- elif path.startswith('/admin/activity') -%}{% set label='Activity Logs' %}
 {%- elif path.startswith('/admin/updates') -%}{% set label='Updates' %}
 {%- endif -%}
 <span class="eyebrow admin-eyebrow">{{ _('Administration') }}{% if label %} · {{ _(label) }}{% endif %}</span>

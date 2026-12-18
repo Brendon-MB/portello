@@ -114,3 +114,40 @@ def test_publication_state_compares_content_and_authorization_is_retained(client
     assert client.get('/admin/design/home/howto/seerr').status_code==403
     denied=post(client,'/admin/visual-howto/seerr/publish',{'version':'0','payload':json.dumps(value)},'/home')
     assert denied.status_code==403 and 'blockers' not in denied.text
+
+
+def test_publish_all_publishes_only_linked_saved_guides_and_menu_atomically(client):
+    value=prepare(client,'seerr')
+    linked=journey(client,'seerr','new-guide',{'title':'Linked'}).json()['id']
+    unused=journey(client,'seerr','new-guide',{'title':'Unused'}).json()['id']
+    assert article(client,linked,'save',content()).status_code==200
+    assert article(client,unused,'save',content('Unused private instructions')).status_code==200
+    value['nodes'].append({'id':'instructions','parent':'phone','kind':'guide','position':40,'title':'Setup','guide_id':linked})
+    with SessionLocal() as db:value['guide_versions']={str(linked):db.get(Guide,linked).version}
+    result=journey(client,'seerr','publish-all',value)
+    assert result.status_code==200,result.text
+    with SessionLocal() as db:
+        assert db.get(Guide,linked).published
+        assert not db.get(Guide,unused).published
+        assert 'instructions' in db.get(AccessService,'seerr').access_published
+    assert 'First public instructions' in client.get(f'/access/seerr/guide/{linked}').text
+    assert next(g for g in result.json()['guides'] if g['id']==linked)['publication_state']=='published'
+
+
+def test_publish_all_rejects_empty_or_changed_guides_without_partial_publication(client):
+    value=prepare(client,'seerr')
+    ids=[journey(client,'seerr','new-guide',{'title':title}).json()['id'] for title in ['Ready','Empty']]
+    assert article(client,ids[0],'save',content()).status_code==200
+    for index,gid in enumerate(ids):value['nodes'].append({'id':f'guide-{index}','parent':'phone','kind':'guide','position':40+index,'title':f'Guide {index}','guide_id':gid})
+    with SessionLocal() as db:
+        value['guide_versions']={str(gid):db.get(Guide,gid).version for gid in ids}
+        before=db.get(AccessService,'seerr').access_published
+    assert journey(client,'seerr','publish-all',value).status_code==400
+    with SessionLocal() as db:
+        assert all(not db.get(Guide,gid).published for gid in ids)
+        assert db.get(AccessService,'seerr').access_published==before
+    assert article(client,ids[1],'save',content('New saved draft')).status_code==200
+    assert journey(client,'seerr','publish-all',value).status_code==409
+    with SessionLocal() as db:
+        assert all(not db.get(Guide,gid).published for gid in ids)
+        assert db.get(AccessService,'seerr').access_published==before

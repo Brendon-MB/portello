@@ -2,7 +2,7 @@
 import json,secrets
 from fastapi import APIRouter,Request,Depends,HTTPException
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import select,update
 from .main import form,require_admin,render,set_config
 from . import access,guides
 from .models import Guide,MenuItem
@@ -16,7 +16,7 @@ def publication_state(row):
     return 'published' if json.loads(row.draft)==json.loads(row.published) else 'changes'
 
 def guide_catalog(db,key):
-    return [{'id':r.id,'title':json.loads(r.draft).get('title',''),'published':bool(r.published),'publication_state':publication_state(r)} for r in db.scalars(select(Guide).where(Guide.service_key==key).order_by(Guide.id))]
+    return [{'id':r.id,'title':json.loads(r.draft).get('title',''),'published':bool(r.published),'publication_state':publication_state(r),'version':r.version} for r in db.scalars(select(Guide).where(Guide.service_key==key).order_by(Guide.id))]
 
 def unpublished_references(service,nodes,catalog,mode,root_guide=None):
     indexed={n['id']:n for n in nodes};guides_by_id={g['id']:g for g in catalog};result=[]
@@ -65,6 +65,8 @@ def choices(request:Request,key:str,action:str,data=Depends(form)):
         if not title:raise ValueError('Guide title required')
         row=Guide(service_key=key,draft=json.dumps({'title':title,'summary':'','position':10,'device':'other','steps':[]}),version=0)
         db.add(row);db.commit();return {'id':row.id,'title':title,'published':False,'publication_state':'unpublished'}
+    publish_all=action=='publish-all'
+    if publish_all:action='publish'
     if action not in ('save','publish','preview','restore'):raise HTTPException(404,'Page not found')
     if action=='restore':value={**json.loads(config(db,'howto_root_published_'+key,'{}')),'nodes':access.load(service)}
     nodes=value.get('nodes',[])
@@ -92,6 +94,25 @@ def choices(request:Request,key:str,action:str,data=Depends(form)):
         return render(request,'access.html',service=service,entries=entries,crumbs=list(reversed(crumbs)),current_title=current['title'] if current else service.name,visual_preview=True)
     expected=int(data.get('version','-1'))
     if service.access_version!=expected:raise HTTPException(409,'The journey was changed. Reload this page.')
+    if publish_all:
+        references={int(n['guide_id']) for n in nodes if n['kind']=='guide'} if mode=='choices' else {root_guide.id} if root_guide else set()
+        versions=value.get('guide_versions',{})
+        if not isinstance(versions,dict):raise HTTPException(409,'Reload the device menu before publishing all.')
+        prepared=[]
+        for ident in sorted(references):
+            row=db.get(Guide,ident)
+            if not row or row.service_key!=key:raise ValueError('Choose a guide for this application')
+            if versions.get(str(ident))!=row.version:raise HTTPException(409,'A linked guide changed. Reload the device menu before publishing all.')
+            article_value=validated_article(db,json.loads(row.draft))
+            if not article_value['steps']:raise ValueError('Add at least one step to each linked guide before publishing all.')
+            prepared.append((row,article_value))
+        for row,article_value in prepared:
+            if publication_state(row)=='published':continue
+            guides.normalize(db,article_value,row.id);encoded=json.dumps(article_value,ensure_ascii=False)
+            result=db.execute(update(Guide).where(Guide.id==row.id,Guide.version==versions[str(row.id)]).values(draft=encoded,published=encoded,version=row.version+1))
+            if result.rowcount!=1:
+                db.rollback();raise HTTPException(409,'A linked guide changed. Reload the device menu before publishing all.')
+        db.flush()
     catalog=guide_catalog(db,key)
     blockers=unpublished_references(service,nodes,catalog,mode,{'id':root_guide.id,'title':json.loads(root_guide.draft).get('title','')} if root_guide else None)
     if action=='publish' and blockers:
