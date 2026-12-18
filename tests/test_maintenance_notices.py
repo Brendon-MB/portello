@@ -24,13 +24,13 @@ def create(client,**changes):
 
 def test_drafts_and_published_notices_and_revision_conflicts(client):
     setup(client)
-    assert 'New notice' in client.get('/admin/maintenance').text
+    assert 'Add new maintenance notice' in client.get('/admin/maintenance').text
     ident=create(client,published='')
     assert 'Planned service update' not in client.get('/maintenance').text
     result=post(client,'/admin/maintenance/save',fields(id=str(ident),revision='1'),'/admin/maintenance')
     assert result.status_code==303
     assert 'Planned service update' in client.get('/maintenance').text
-    assert 'Expected end' in client.get('/maintenance').text
+    assert 'Expected End' in client.get('/maintenance').text
     stale=post(client,'/admin/maintenance/save',fields(id=str(ident),revision='1',title='Stale edit'),'/admin/maintenance')
     assert stale.status_code==409
     assert 'Stale edit' not in client.get('/maintenance').text
@@ -76,7 +76,7 @@ def test_incident_can_start_now_and_private_text_is_escaped(client):
     assert '<script>example</script>' not in page
 
 
-@pytest.mark.parametrize('change',[{'ends':'2030-02-01T08:00'},{'starts':''},{'timezone':'Invalid/Zone'},{'title':'x\ny'}])
+@pytest.mark.parametrize('change',[{'ends':'2030-02-01T08:00'},{'starts':''},{'title':'x\ny'}])
 def test_invalid_notice_dates_and_fields_are_rejected(client,change):
     setup(client)
     result=post(client,'/admin/maintenance/save',fields(**change),'/admin/maintenance')
@@ -194,3 +194,44 @@ def test_public_beta_defaults_include_empty_tile_without_automatic_emails(client
     create(client)
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(MailJob))==0
+
+
+def test_editor_uses_identity_timezone_and_updated_copy(client):
+    from app.server_time import configure
+    setup(client)
+    configure('Europe/London')
+    try:
+        page=client.get('/admin/maintenance').text
+        assert 'Maintenance and Incidents' in page
+        assert 'Add new maintenance notice' in page
+        assert 'Publish planned or unplanned service notices.' in page
+        assert 'name="timezone"' not in page and '<datalist' not in page
+        ident=create(client,timezone='Invalid/Zone')  # no per-notice override is accepted
+        with SessionLocal() as db:
+            item=db.get(MaintenanceNotice,ident)
+            assert item.timezone=='Europe/London'
+            expected=item.starts
+        configure('America/New_York')
+        page=client.get('/admin/maintenance').text
+        assert '2030-02-01T04:00' in page  # same instant, five hours earlier locally
+        result=post(client,'/admin/maintenance/save',fields(id=str(ident),revision='1',starts='2030-02-01T04:00',ends='2030-02-01T06:00',notice_timezone='America/New_York'),'/admin/maintenance')
+        assert result.status_code==303
+        with SessionLocal() as db:assert db.get(MaintenanceNotice,ident).starts==expected
+        result=post(client,'/admin/maintenance/save',fields(id=str(ident),revision='2',notice_timezone='Europe/London'),'/admin/maintenance')
+        assert result.status_code==409
+    finally:
+        configure('')
+
+
+@pytest.mark.parametrize('status,color',[('scheduled','green'),('in_progress','red'),('resolved','green'),('cancelled','orange')])
+def test_public_notice_formatting_and_badge_colors(client,status,color):
+    setup(client)
+    create(client,status=status)
+    page=client.get('/maintenance').text
+    assert '<em>Routine service work.</em>' in page
+    assert '<strong>Affected Services:</strong>' in page
+    assert '<strong>Start:</strong> <time>' in page
+    assert '<strong>Expected End:</strong> <time>' in page
+    assert f'class="sync-indicator sync-{color}"' in page
+    assert 'section-heading maintenance-page-heading' in page
+    assert '<header class="section-heading"' not in page

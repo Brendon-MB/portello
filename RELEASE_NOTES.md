@@ -1,17 +1,16 @@
-# Portello 0.8.2 Public Beta
+# Portello 0.8.3 Public Beta
 
-- Add an administrator area for planned maintenance and unexpected service incidents, with drafts, publication, timezone-aware dates, status and completion updates.
-- Automatically populate the signed-in maintenance page; retain resolved and cancelled notices in its history.
-- Add Maintenance tile and Maintenance schedule blocks for member pages, including existing custom schedule pages.
-- Queue optional maintenance emails for active users with confirmed addresses, with an editable template and per-revision duplicate protection.
-- Raise administrator invitation limits to 100 attempts per 15 minutes, retain 5 attempts per recipient, and allow 30 template/SMTP tests per administrator.
-- Separate administrator email quotas from shared network addresses while retaining public account-recovery protections.
-- Add neutral public-beta defaults and checks that reject accidentally tracked private configuration and cleanup files.
+- Refine maintenance headings and explanatory text, including a clearer Add new maintenance notice section.
+- Remove the per-notice timezone selector; use the timezone selected under Logo and Identity, preserving saved instants when editing.
+- Improve maintenance-page spacing, italicize the reason, and bold the Start, Expected End and Affected Services labels.
+- Use matching status badges: green for scheduled or completed, red for in progress, and orange for cancelled.
+- Add a shared Date Format selector beside Timezone under Logo and Identity.
+- Apply the shared date format to Your Activity, maintenance tiles and schedules, the maintenance page, synchronization dates and maintenance advisory emails.
+- Remove the widget-specific date-format selector; preserve a consistent published legacy preference when migrating.
+- Keep activity and email delivery logs in their standardized server timestamp format.
 
-New installations start with no maintenance notices, no automatic notification emails, and a maintenance tile showing that no work is scheduled. New notices are drafts until an administrator publishes them. Existing page designs, branding, accounts and timezone settings are preserved.
+This update adds migration 0038 for the shared date-format preference. A consistent published widget preference is retained; new installations or conflicting preferences use YYYY-MM-DD until an administrator chooses a format. Dates and timestamps remain stored in their existing machine-readable forms.
 
-Manage notices under Administration → Maintenance. Add a Maintenance schedule block to an existing custom page, or use the built-in /maintenance page. Expected end times are estimates; an administrator confirms completion.
+Existing branding, layouts, notices and accounts are preserved. Maintenance notices remain drafts until published, and emails remain a separate administrator action.
 
-Choose the desired display timezone under Logo and Identity. Server local time follows the container timezone, which may be UTC.
-
-This release adds database migration 0037. Back up the data volume before upgrading.
+Back up the data volume before upgrading. See docs/review-0.8.3.md for the review checklist.

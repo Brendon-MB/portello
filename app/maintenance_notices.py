@@ -73,7 +73,7 @@ def notify(db, notice):
         key=digest(user.email.strip().casefold())
         added=db.execute(insert(MaintenanceMail).values(notice_id=notice.id,revision=notice.revision,recipient_hash=key).on_conflict_do_nothing()).rowcount
         if not added:continue
-        details='\n'.join(part for part in [STATUSES[state(notice)],notice.reason,('Affected services: '+notice.services) if notice.services else '', 'Starts: '+server_time.local_timestamp(notice.starts),('Expected end: '+server_time.local_timestamp(notice.ends)) if notice.ends else '',notice.update_text] if part)
+        details='\n'.join(part for part in [STATUSES[state(notice)],notice.reason,('Affected services: '+notice.services) if notice.services else '', 'Starts: '+server_time.portal_datetime(notice.starts,config(db,'date_format','yyyy-mm-dd')),('Expected end: '+server_time.portal_datetime(notice.ends,config(db,'date_format','yyyy-mm-dd'))) if notice.ends else '',notice.update_text] if part)
         values={'app_name':config(db,'app_name','Portello'),'username':user.name,'title':notice.title,'details':details,'link':config(db,'public_url').rstrip('/')+'/maintenance','minutes':'30','season':'','_locale':i18n.user_language(db,user)}
         payload={'notification':True,'maintenance_notice':notice.id,'revision':notice.revision,'user_id':user.id,'recipient':user.email,'purpose':'maintenance','values':values}
         db.add(MailJob(payload=encrypt(json.dumps(payload)),attempts=0,next_attempt=int(time.time()),expires=int(time.time())+86400))
@@ -94,7 +94,7 @@ def admin_page(request:Request):
     from .main import require_admin,render
     require_admin(request)
     db=request.state.db
-    return render(request,'maintenance_admin.html',notices=list(db.scalars(select(MaintenanceNotice).order_by(MaintenanceNotice.updated_at.desc()).limit(100))),notice_statuses=STATUSES,notice_state=state,notice_input=input_time,notice_zone=current_zone(),notice_zones=server_time.timezone_choices(),recipient_count=len({u.email.strip().casefold() for u in eligible(db)}),queued_count=min(1000000,max(0,int(request.query_params.get("queued","0")))) if request.query_params.get("queued","").isdigit() else None)
+    return render(request,'maintenance_admin.html',notices=list(db.scalars(select(MaintenanceNotice).order_by(MaintenanceNotice.updated_at.desc()).limit(100))),notice_statuses=STATUSES,notice_state=state,notice_input=input_time,notice_zone=current_zone(),recipient_count=len({u.email.strip().casefold() for u in eligible(db)}),queued_count=min(1000000,max(0,int(request.query_params.get("queued","0")))) if request.query_params.get("queued","").isdigit() else None)
 
 
 # Imported here after main has initialized its form dependency.
@@ -111,7 +111,8 @@ def save(request:Request,data=Depends(form)):
     title=str(data.get('title','')).strip();reason=str(data.get('reason','')).strip()
     services=str(data.get('services','')).strip();updates=str(data.get('update_text','')).strip()
     if not title or len(title)>160 or '\n' in title or '\r' in title or not reason or len(reason)>5000 or len(updates)>5000 or len(services)>500:raise ValueError('Enter a title and reason within the field limits')
-    kind=str(data.get('kind','maintenance'));status=str(data.get('status','scheduled'));zone=str(data.get('timezone',current_zone()))
+    kind=str(data.get('kind','maintenance'));status=str(data.get('status','scheduled'));zone=current_zone()
+    if data.get('notice_timezone',zone)!=zone:raise HTTPException(409,'The portal timezone changed. Reload this page before saving.')
     if kind not in ('maintenance','incident') or status not in STATUSES:raise ValueError('Invalid notice type or status')
     if zone not in server_time.timezone_choices():raise ValueError('Choose a valid timezone')
     starts=parse_local(data.get('starts',''),zone)

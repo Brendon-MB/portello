@@ -22,13 +22,7 @@ def available(db,kind):
     from .seerr_permissions import configured as seerr_configured
     return bool(config(db,'emby_api_key')) if kind=='widget_media' else seerr_configured(db) if kind=='widget_seerr' else tracearr.configured(db) if kind=='widget_tracearr' else seerr_configured(db) or tracearr.configured(db)
 
-DATE_FORMATS={'yyyy-mm-dd':'%Y-%m-%d','dd-mm-yyyy':'%d-%m-%Y','mm-dd-yyyy':'%m-%d-%Y','dd/mm/yyyy':'%d/%m/%Y','mm/dd/yyyy':'%m/%d/%Y'}
-
-
-def activity_date(value, date_format='yyyy-mm-dd'):
-    if not value:return ''
-    try:return datetime.strptime(value,'%Y-%m-%d').strftime(DATE_FORMATS[date_format])
-    except (ValueError,TypeError,KeyError):return value
+from .server_time import DATE_FORMATS, portal_date as activity_date
 
 
 def validate(block):

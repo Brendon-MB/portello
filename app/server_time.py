@@ -4,6 +4,10 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, available_timezones, ZoneInfoNotFoundError
 
 
+DATE_FORMATS={'yyyy-mm-dd':'%Y-%m-%d','dd-mm-yyyy':'%d-%m-%Y','mm-dd-yyyy':'%m-%d-%Y','dd/mm/yyyy':'%d/%m/%Y','mm/dd/yyyy':'%m/%d/%Y'}
+DEFAULT_DATE_FORMAT='yyyy-mm-dd'
+
+
 selected_timezone = ''
 
 
@@ -22,7 +26,7 @@ def timezone_choices():
     return sorted(available_timezones())
 
 
-def sync_time(value):
+def sync_time(value, date_format=DEFAULT_DATE_FORMAT):
     if not value:
         return ''
     try:
@@ -31,7 +35,7 @@ def sync_time(value):
         return value
     name = selected_timezone or os.getenv('TZ', '').strip()
     local = instant.astimezone(ZoneInfo(name)) if name else instant.astimezone()
-    return local.strftime('%Y-%m-%d %H:%M %Z')
+    return local.strftime(DATE_FORMATS.get(date_format,DATE_FORMATS[DEFAULT_DATE_FORMAT])+' %H:%M %Z')
 
 
 def local_timestamp(value):
@@ -47,3 +51,16 @@ import logging
 class ServerTimeFormatter(logging.Formatter):
     def formatTime(self, record, datefmt=None):
         return local_timestamp(record.created)
+
+
+def portal_date(value, date_format=DEFAULT_DATE_FORMAT):
+    if not value:return ''
+    try:return datetime.strptime(value,'%Y-%m-%d').strftime(DATE_FORMATS.get(date_format,DATE_FORMATS[DEFAULT_DATE_FORMAT]))
+    except (TypeError,ValueError):return value
+
+
+def portal_datetime(value, date_format=DEFAULT_DATE_FORMAT):
+    instant=datetime.fromtimestamp(value,timezone.utc)
+    name=selected_timezone or os.getenv('TZ','').strip()
+    local=instant.astimezone(ZoneInfo(name)) if name else instant.astimezone()
+    return local.strftime(DATE_FORMATS.get(date_format,DATE_FORMATS[DEFAULT_DATE_FORMAT])+' %H:%M:%S %Z')

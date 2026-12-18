@@ -158,9 +158,7 @@
   check(inspector,'Show poster',b.show_poster!==false,v=>change(()=>b.show_poster=v));
  }
  if(b.kind==='widget_tracearr')select(inspector,'Period',b.period||'week',[['week','This week'],['month','This month'],['30days','Last 30 days']],v=>change(()=>b.period=v));
- if(b.kind==='widget_tracearr'){
-  select(inspector,'Date format',b.date_format||'yyyy-mm-dd',[['dd-mm-yyyy','DD-MM-YYYY'],['yyyy-mm-dd','YYYY-MM-DD'],['mm-dd-yyyy','MM-DD-YYYY'],['dd/mm/yyyy','DD/MM/YYYY'],['mm/dd/yyyy','MM/DD/YYYY']],v=>change(()=>b.date_format=v));
- }
+ if(b.kind==='widget_tracearr')inspector.append(el('p','Dates use the Date Format selected under Logo and Identity.','hint'));
  if(b.kind==='widget_library'){if(boot.widgets.seerr)check(inspector,'Available requests',b.requests!==false,v=>change(()=>b.requests=v));if(boot.widgets.tracearr)check(inspector,'New seasons',b.seasons!==false,v=>change(()=>b.seasons=v));select(inspector,'Keep announcements',b.retention||'duration',boot.widgets.tracearr?[['duration','For a duration'],['watched','Until watched']]:[['duration','For a duration']],v=>{change(()=>b.retention=v);settings();});if(b.retention!=='watched')field(inspector,'Days',b.days||14,v=>change(()=>b.days=Math.max(1,Math.min(365,Number(v)))),'number');}
  field(inspector,'Priority',b.priority||0,v=>change(()=>b.priority=Math.max(0,Math.min(100,Number(v)))),'number');inspector.append(el('p','One widget of each type is shown per user. Targeted groups take priority over roles and general audiences.','hint'));
  }

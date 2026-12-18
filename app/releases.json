@@ -1,5 +1,34 @@
 [
   {
+    "version": "0.8.3",
+    "date": "2026-12-18",
+    "changes": [
+      "Refine maintenance headings and explanatory text, including a clearer Add new maintenance notice section.",
+      "Remove the per-notice timezone selector; use the timezone selected under Logo and Identity, preserving saved instants when editing.",
+      "Improve maintenance-page spacing, italicize the reason, and bold the Start, Expected End and Affected Services labels.",
+      "Use matching status badges: green for scheduled or completed, red for in progress, and orange for cancelled.",
+      "Add a shared Date Format selector beside Timezone under Logo and Identity.",
+      "Apply the shared date format to Your Activity, maintenance tiles and schedules, the maintenance page, synchronization dates and maintenance advisory emails.",
+      "Remove the widget-specific date-format selector; preserve a consistent published legacy preference when migrating.",
+      "Keep activity and email delivery logs in their standardized server timestamp format."
+    ],
+    "features": [
+      {
+        "title": "Shared date format",
+        "text": "Add a shared Date Format selector beside Timezone under Logo and Identity."
+      }
+    ],
+    "fixes": [
+      "Refine maintenance headings and explanatory text, including a clearer Add new maintenance notice section.",
+      "Remove the per-notice timezone selector; use the timezone selected under Logo and Identity, preserving saved instants when editing.",
+      "Improve maintenance-page spacing, italicize the reason, and bold the Start, Expected End and Affected Services labels.",
+      "Use matching status badges: green for scheduled or completed, red for in progress, and orange for cancelled.",
+      "Apply the shared date format to Your Activity, maintenance tiles and schedules, the maintenance page, synchronization dates and maintenance advisory emails.",
+      "Remove the widget-specific date-format selector; preserve a consistent published legacy preference when migrating.",
+      "Keep activity and email delivery logs in their standardized server timestamp format."
+    ]
+  },
+  {
     "version": "0.8.2",
     "date": "2026-12-17",
     "changes": [

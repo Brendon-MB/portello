@@ -210,7 +210,7 @@ def for_display(layout,locale,user=None,db=None,editor=False,page_title=None):
                 from .widgets import activity_date
                 block['widget']=dict(block['widget'])
                 for name in ('period_start','period_end'):
-                    block['widget'][name+'_label']=activity_date(block['widget'].get(name,''),block.get('date_format','yyyy-mm-dd'))
+                    block['widget'][name+'_label']=activity_date(block['widget'].get(name,''),config(db,'date_format','yyyy-mm-dd') if db else 'yyyy-mm-dd')
         block['slots']=[[] for _ in range(block.get('columns',2))] if block['kind'] in ('columns','header_container') else []
         indexed[block['id']]=block
     from .applications import catalog
