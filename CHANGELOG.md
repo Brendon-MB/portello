@@ -161,7 +161,11 @@ Portello continues the Gatearr 0.6.0 codebase with the improvements developed th
 
 Existing installations must follow UPGRADING.md before changing containers. Back up data and retain the existing secret key.
 
+
+
 ---
+
+
 
 # Gatearr 0.7.6
 
