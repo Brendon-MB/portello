@@ -144,3 +144,6 @@ body .identity-locale-grid button.guided-select-trigger{margin-bottom:0}
 .admin-content>.admin-page-brief{font:inherit;max-width:none;margin:0 0 22px}
 
 .log-filter-bar{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:18px 0 24px}.log-filter-bar>label{margin:0;min-width:160px}.log-filter-bar .log-search-field{flex:1;min-width:230px}.log-filter-bar button.guided-select-trigger{margin-bottom:0}.log-filter-bar>button,.log-filter-bar>.button{margin:0}
+
+/* Maintenance badges use regular weight, including inside service descriptions. */
+.maintenance-tile .sync-indicator,.maintenance-notice .sync-indicator{font-weight:400}

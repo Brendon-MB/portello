@@ -1,4 +1,12 @@
-# Upgrading to Portello
+# Upgrading Portello
+
+## Upgrading to 0.8.6
+
+This release runs migration 0039 to track confirmed mailbox ownership. Force email verification defaults to On. Existing accounts without recorded proof need to confirm once; the email address itself is retained. Administrators can still open Email settings to configure SMTP or disable enforcement. The switch takes effect on the next request and does not mark addresses as verified.
+
+Stop Portello and back up the complete data volume before its first 0.8.6 start. Keep the existing `.env`, volume name, secret key, public URL and proxy settings. For rollback, restore the pre-upgrade volume together with the old image; do not point an older image at the migrated production data.
+
+## Migrating from Gatearr to Portello
 
 Back up the entire existing data volume and keep your current Compose file, environment file and image digest. Never use `docker compose down -v` on the existing installation.
 
@@ -6,7 +14,7 @@ Stop Gatearr before starting Portello against its data. Never run both applicati
 
 For an existing deployment set `PORTELLO_DATA_VOLUME` to the actual existing Docker volume name and `DATABASE_URL=sqlite:////data/gatearr.db`. The old database filename is intentionally retained for this explicit migration. New installations use portello.db. Preserve any bind mounts instead if your installation uses those.
 
-Set `PORTELLO_IMAGE=ghcr.io/brendon-mb/portello:0.8.5`, `PUBLIC_URL=https://portal.example.com` and the correct trusted proxy addresses. Check the stored public URL in administration after starting; saved configuration may override environment defaults. Custom network branding, uploaded logos, accounts, groups and page designs should remain intact.
+Set `PORTELLO_IMAGE=ghcr.io/brendon-mb/portello:0.8.6`, `PUBLIC_URL=https://portal.example.com` and the correct trusted proxy addresses. Check the stored public URL in administration after starting; saved configuration may override environment defaults. Custom network branding, uploaded logos, accounts, groups and page designs should remain intact.
 
 Pull the new image before stopping the old container. Start Portello, verify health, sign-in, administration, uploads, integrations, email links and saved pages, then retire the old stopped container. Keep the backup and old image until verification is complete. A hostname or cookie-name change requires users to sign in again.
 

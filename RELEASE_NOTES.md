@@ -1,3 +1,21 @@
+# Portello 0.8.6 Public Beta
+
+- Use consistent desktop, tablet and phone preview viewports, scaled to the builder canvas, with matching block selection and drag coordinates and content-based preview height.
+- Refine header controls, application button sizing, maintenance save alignment and guide breadcrumbs.
+- Require confirmation before deleting a maintenance notice, including after in-place navigation.
+- Simplify Activity Logs guidance and remove the redundant activity toggle.
+- Update dashboard personalisation links and maintenance shortcuts, and place group settings and language side by side.
+- Clarify permanent content-reset confirmation and refresh the Portello roadmap.
+
+- Add General email settings with an administrator-controlled Force email verification switch, enabled by default.
+- Require a valid confirmed email before portal and service access when enforcement is enabled; include resending, rate limits, SMTP recovery and explicit verification state.
+- Identify email templates, languages, pages, guides, applications and committed settings changes in activity logs; distinguish failed requests, previews and anonymous actors.
+- Match email editor draft, published and error badges to the other editors, centre Add a Block, update Available Variables and remove the bottom email-log shortcut.
+- Move account password requirements above Change password and clarify that existing Emby sessions will be signed out.
+- Use regular font weight for maintenance badges and replace the README introduction with the Portello overview and feature list.
+
+Upgrade: migration 0039 adds explicit mailbox verification state. Existing accounts require confirmation once when forced verification is enabled, because earlier versions did not retain reliable verification evidence. Administrators can configure SMTP or turn the policy off under Email → General email settings. Existing addresses and other portal data are retained. Back up the data volume before starting the new version.
+
 # Portello 0.8.5 Public Beta
 
 - Refine Portal Settings and Portal Logo sections, rename Portal Name and Save Identity, and remove extra spacing beneath timezone selectors.

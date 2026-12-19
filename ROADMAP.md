@@ -2,25 +2,13 @@
 
 Portello is in public beta. These are planned directions, not features included in the current release. The list is non-exhaustive, and priorities may evolve with community feedback.
 
-## Memberships and monetization
+## Invitation deployment system
 
-Give server owners tools to earn money from their media-server offering: monthly paid memberships, a plan builder, and configurable access tiers.
+Let authorized admin create invites from Portello
 
-## Aurora theme for the final release
+## Music support
 
-Introduce the Aurora theme at the end of the beta, alongside Portello's final stable release.
-
-## Guided media-server setup and integrated reverse proxy
-
-Provide a complete, step-by-step setup assistant for a media server and its applications, including an integrated reverse proxy. The intended layout is Portello on the main domain, Emby or Jellyfin at `play.example.com`, and Seerr at `request.example.com`, with clear guidance through the configuration.
-
-## Invitations from members
-
-Let authorized users invite one or a few friends, with invitation limits controlled by the administrator.
-
-## Music support — no ETA
-
-Explore support for music libraries, including Emby music albums and relevant information in application cards. This is planned for a later version, with no estimated delivery date. See [issue #7](https://github.com/BRENDON-MB/portello/issues/7).
+Explore support for music libraries, including Emby music albums and relevant information in application cards.
 
 ## Suggest what comes next
 

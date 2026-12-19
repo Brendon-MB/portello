@@ -112,3 +112,9 @@ document.addEventListener('invalid',event=>{
  }
  window.PortelloSidebar={select,sync};bind();document.fonts?.ready.then(bind);document.addEventListener('portello:navigated',bind);
 })();
+
+// Delegate confirmation so forms also work after in-place navigation.
+document.addEventListener('submit',event=>{
+ const form=event.target.closest('form[data-confirm-delete]');
+ if(form?.action.includes('/admin/maintenance/')&&!window.confirm(form.dataset.confirmDelete)){event.preventDefault();event.stopImmediatePropagation();}
+},true);

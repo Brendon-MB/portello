@@ -1,3 +1,14 @@
+# Portello 0.8.6 validation — 2026-12-19
+
+- Complete regression run: **938 passed, 1 skipped** using Python 3.12 and the pinned pytest 9.1.1. Tests ran in four isolated workers. After the final password-recovery compatibility adjustment, **36 affected tests passed**. The skip is the optional rendered-theme export; the existing Starlette TestClient deprecation warning remains.
+- The isolated HTTP/SMTP deployment smoke passed against the release source with local Emby/Seerr simulators and a local SMTP receiver. It covered initial-admin and member verification, native photos, account cloning, library permissions, visual publication, nested guides, password changes/resets and Seerr preference/email propagation. No production media server or user database was accessed.
+- Python compilation, all top-level application JavaScript syntax checks, interface title-case checks, release-file safety checks and whitespace checks passed. The combined patch was verified against the original uploaded 0.8.5 baseline.
+- Email editor regression checks cover green published, orange draft and red error states, including unsaved test/preview content. Maintenance/custom-guide saves exercise the detailed audit metadata.
+- Migration 0039 adds explicit mailbox verification state. Existing addresses remain intact and need one confirmation while enforcement is On. SMTP/policy controls remain reachable to administrators; password recovery for existing addresses remains available independently of the enforcement switch.
+- **Container image build and Docker Compose smoke were not executed here:** no Docker engine is installed. Build-0.8.6.ps1 and docs/deploy-0.8.6.md prepare the Docker Desktop path; the existing GitHub workflow gates image publication on tests and its container smoke. PowerShell is not installed here, so the build helper was reviewed but not executed.
+- **Browser visual verification remains outstanding:** the Chromium launcher exists without its binary, and the official browser download returned HTTP 403. Automated preview geometry and status-state checks passed; no screenshot review is claimed.
+- GitHub is not authenticated in this workspace. No GitHub push, tag, release, image publication or production deployment was performed.
+
 # Portello 0.4.4 validation — 2026-10-27
 
 - **559 automated tests passed**, one optional rendered-theme export skipped and one existing dependency deprecation warning. All 32 top-level JavaScript files passed syntax checks.

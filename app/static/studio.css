@@ -188,7 +188,7 @@ body:has(.studio) .shell{display:block;max-width:1800px;width:100%;box-sizing:bo
 
 .studio-editor-intro{display:flex;justify-content:space-between;align-items:start;gap:12px 24px;flex-wrap:wrap;margin:12px 0 22px}.studio-editor-intro>p{margin:0;flex:1;min-width:min(100%,300px)}.studio-editor-intro>.studio-draft-note{margin:0;text-align:right}
 
-#page-studio .studio-palette>button[data-command="page-settings"]{width:100%;min-height:40px;justify-content:flex-start}
+#page-studio .studio-palette>button:is([data-command="page-settings"],[data-command="header-container"]){width:100%;min-height:40px;justify-content:flex-start}
 
 #page-studio .studio-palette>h2{text-align:center}
 #howto-studio .howto-preview-controls{justify-content:center;margin-inline:auto}
@@ -199,3 +199,11 @@ body:has(.studio) .shell{display:block;max-width:1800px;width:100%;box-sizing:bo
 @media(min-width:1000px){#howto-studio .studio-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}#howto-studio .howto-preview-controls{margin:0}}
 
 #page-studio #studio-status{cursor:default;white-space:nowrap}.studio-publication-error{margin:0;padding:8px 18px;color:#ff9caa}.studio-publication-error[hidden]{display:none}
+
+/* Scale the chosen viewport as a unit, including the interaction overlay. */
+#page-studio #studio-frame-wrap{transition:none;min-width:0;max-width:100%;overflow:hidden}
+#page-studio #studio-preview{position:absolute;top:0;left:0;max-width:none;transform-origin:top left;display:block}
+
+/* Email editor badges and palette match the other visual editors. */
+.mail-block-palette>h2{text-align:center}
+#mail-editor-status{cursor:default;white-space:nowrap}

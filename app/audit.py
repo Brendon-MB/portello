@@ -9,11 +9,11 @@ log=logging.getLogger('portello.audit')
 router=APIRouter()
 def record(actor,subject,action,outcome,detail=''):
     with SessionLocal() as db:
-        actor_name=db.get(User,actor).name if actor and db.get(User,actor) else 'Guest'
+        actor_name=actor_label(actor,db.get(User,actor).name if actor and db.get(User,actor) else None)
         subject_name=db.get(User,subject).name if subject and db.get(User,subject) else ''
         category='maintenance' if '/admin/maintenance' in action else 'admin' if '/admin/' in action or (actor and db.get(User,actor) and db.get(User,actor).admin) else 'user'
-        payload=json.dumps({'category':category,'actor':actor_name,'user':subject_name,'changes':detail},ensure_ascii=False)
-        db.add(AuditEvent(at=int(time.time()),actor_id=actor,subject_id=subject,action=action.replace('\n',' ').replace('\r',' ')[:200],outcome=outcome,detail=payload[:10000]))
+        payload=json.dumps({'category':category,'actor':actor_name,'user':subject_name,'changes':detail[:8000]},ensure_ascii=False)
+        db.add(AuditEvent(at=int(time.time()),actor_id=actor,subject_id=subject,action=action.replace('\n',' ').replace('\r',' ')[:200],outcome=outcome,detail=payload))
         db.execute(delete(AuditEvent).where(AuditEvent.at<int(time.time())-90*86400))
         cutoff=db.scalar(select(AuditEvent.id).order_by(AuditEvent.id.desc()).offset(99999).limit(1))
         if cutoff:db.execute(delete(AuditEvent).where(AuditEvent.id<cutoff))
@@ -47,35 +47,45 @@ def activity(request:Request,before:int=Query(default=2147483647,ge=1)):
     tr=lambda text:i18n.translate(text,request.state.locale,overrides=overrides)
     entries=[]
     for event in events:
-        try:detail=json.loads(event.detail)
+        try:
+            detail=json.loads(event.detail)
+            if not isinstance(detail,dict):detail={'changes':event.detail}
         except (ValueError,TypeError):detail={'changes':event.detail}
-        entries.append({'id':event.id,'at':event.at,'actor':detail.get('actor') or names.get(event.actor_id,'Guest'),'user':detail.get('user') or names.get(event.subject_id,'—'),'action':' · '.join(tr(part) for part in action_label(event.action).split(' · ')),'changes':friendly_changes(detail.get('changes',''),tr),'outcome':event.outcome})
+        entries.append({'id':event.id,'at':event.at,'actor':(detail.get('actor') if detail.get('actor') not in (None,'','Guest') else actor_label(event.actor_id,names.get(event.actor_id))),'user':detail.get('user') or names.get(event.subject_id,'—'),'action':('Attempted · ' if event.outcome>=400 else '')+' · '.join(tr(part) for part in action_label(event.action).split(' · ')),'changes':friendly_changes(detail.get('changes',''),tr),'outcome':event.outcome})
     return render(request,'activity.html',events=entries,activity_filter=activity_filter,log_days=log_days,log_search=log_search,log_link=log_link)
 
 
 def action_label(action):
-    direct={'account.username':'Username updated','account.deactivate':'Account deactivated and passwords rotated','account.reactivate':'Account reactivated; recovery allowed','permissions.seerr':'Seerr permissions updated','seerr.quotas':'Request quotas updated','content.reset':'Customized content reset','auth.login':'Signed in','assistance.start':'Started user assistance','assistance.stop':'Ended user assistance','account.email':'Updated account email','account.password':'Changed account password','account.invite':'Sent verification invitation','account.reset':'Sent password reset link'}
+    direct={'settings.email':'General email settings updated','auth.email_required':'Email verification required','permissions.review':'Group permission changes previewed','setup.admin':'Initial administrator verified','mail.template.save':'Email template saved','mail.template.preview':'Email template previewed','mail.template.test':'Email template test requested','account.username':'Username updated','account.deactivate':'Account deactivated and passwords rotated','account.reactivate':'Account reactivated; recovery allowed','permissions.seerr':'Seerr permissions updated','seerr.quotas':'Request quotas updated','content.reset':'Customized content reset','auth.login':'Signed in','assistance.start':'Started user assistance','assistance.stop':'Ended user assistance','account.email':'Updated account email','account.password':'Changed account password','account.invite':'Sent verification invitation','account.reset':'Sent password reset link'}
     if action in direct:return direct[action]
     if action.startswith('tool.'):return 'Tool request · '+action[5:].replace('.',' · ')
     method,_,path=action.partition(' ')
-    labels={'/account/subtitles/language':'Subtitle preferences saved.','/admin/bazarr/subtitles':'Subtitle languages','/admin/assets':'Uploaded portal image','/reset':'Password reset','/verify-email':'Email verified','/account/preferences':'Notification preferences updated','/admin/groups':'User group created','/admin/import':'Media users imported','/admin/user-email':'User email updated','/admin/mail-editor':'Email template updated','/admin/mail-templates':'Email templates updated','/admin/updates/settings':'Update notification settings changed','/admin/updates/check':'Checked for updates','/admin/settings':'Portal identity updated','/admin/smtp':'SMTP settings updated','/admin/tools':'Tool connections updated','/admin/integrations':'API connection updated','/admin/menu':'Service saved','/admin/menu/delete':'Service deleted','/admin/footer':'Footer updated','/admin/branding/themes':'Theme updated','/admin/emby/libraries':'Library access updated','/admin/emby/clone':'Media account created/cloned','/admin/emby/copy':'User settings copied','/account/email':'Email confirmation requested','/account/password':'Password changed','/account/language':'Language updated','/logout':'Signed out','/forgot':'Account recovery requested'}
+    labels={'/account/verify-required':'Email verification required','/account/subtitles/language':'Subtitle preferences saved.','/admin/bazarr/subtitles':'Subtitle languages','/admin/assets':'Uploaded portal image','/reset':'Password reset','/verify-email':'Email verified','/account/preferences':'Notification preferences updated','/admin/groups':'User group created','/admin/import':'Media users imported','/admin/user-email':'User email updated','/admin/mail-editor':'Email template updated','/admin/mail-templates':'Email templates updated','/admin/updates/settings':'Update notification settings changed','/admin/updates/check':'Checked for updates','/admin/settings':'Portal identity updated','/admin/smtp':'SMTP settings updated','/admin/tools':'Tool connections updated','/admin/integrations':'API connection updated','/admin/menu':'Service saved','/admin/menu/delete':'Service deleted','/admin/footer':'Footer updated','/admin/branding/themes':'Theme updated','/admin/emby/libraries':'Library access updated','/admin/emby/clone':'Media account created/cloned','/admin/emby/copy':'User settings copied','/account/email':'Email confirmation requested','/account/password':'Password changed','/account/language':'Language updated','/logout':'Signed out','/forgot':'Account recovery requested'}
+    if method in ('GET','HEAD') and path.startswith('/admin/'):
+        return 'Viewed administration page · '+' · '.join(part.replace('-',' ').capitalize() for part in path.split('/')[2:] if part and not part.isdigit())
     if method=='POST':
         if path=='/admin/maintenance/save':return 'Maintenance notice saved'
         if path.startswith('/admin/maintenance/') and path.endswith('/notify'):return 'Maintenance advisory emails queued'
         if path.startswith('/admin/maintenance/') and path.endswith('/delete'):return 'Maintenance draft deleted'
         if path.startswith('/admin/design/'):
-            page={'login':'Login screen','home':'Portal','footer':'Footer'}.get(path.split('/')[3],'Portal')
-            verb={'save':'Draft saved','publish':'Page published','restore':'Published page restored'}.get(path.split('/')[-1],'Settings updated')
+            page={'login':'Login screen','home':'Portal','footer':'Footer','header':'Header','account':'Account','forgot':'Forgot password','reset':'Reset password','verify':'Email verification'}.get(path.split('/')[3],'Content page')
+            verb={'save':'Draft saved','publish':'Page published','restore':'Published page restored to draft','preview':'Page previewed'}.get(path.split('/')[-1],'Settings updated')
             return page+' · '+verb
-        if path.startswith('/admin/visual-howto/') or path.startswith('/admin/visual-guide/'):return 'Access guide updated'
+        if path.startswith('/admin/visual-howto/') or path.startswith('/admin/visual-guide/'):
+            return {'save':'Guide draft saved','publish':'Guide published','publish-all':'Device menu and linked guides published','restore':'Published guide restored to draft','unpublish':'Guide unpublished','new-guide':'Guide created','preview':'Guide previewed'}.get(path.rsplit('/',1)[-1],'Guide action')
         if path in labels:return labels[path]
         if path.endswith('/permission'):return 'User permission updated'
         if path.endswith('/role'):return 'User admin/tool permissions updated'
-        if path.startswith('/admin/groups/'):return 'User group updated'
+        if path.startswith('/admin/groups/'):
+            return {'rename':'User group renamed','delete':'User group deleted','language':'Group language updated'}.get(path.rsplit('/',1)[-1],'User group updated')
+        if path.startswith('/admin/pages/'):
+            return {'archive':'Page archived','purge':'Page permanently deleted','restore':'Archived page restored','enable':'Page enabled','disable':'Page disabled','publish':'Page enabled','unpublish':'Page disabled'}.get(path.rsplit('/',1)[-1],'Page updated')
         if path.startswith('/admin/access/'):return 'Access guide choices updated'
         if path.startswith('/admin/guides/'):return 'Access guide tutorial updated'
         if path.startswith('/admin/portal/'):return 'Portal layout updated'
         if path.startswith('/admin/translations'):return 'Translations updated'
+        if path.startswith('/admin/'):
+            return 'Administration · '+' · '.join(part.replace('-',' ').capitalize() for part in path.split('/')[2:] if part and not part.isdigit())
     return 'Viewed a page' if method in ('GET','HEAD') else 'Settings updated'
 
 def describe_form(request,data):
@@ -85,10 +95,11 @@ def describe_form(request,data):
     if uid:
         try:request.state.audit_subject=int(uid)
         except (ValueError,TypeError):pass
-    fields={'action','field','access_mode','library_mode','position','order','span','region','kind','nav_position','sidebar_position','mode','palette','angle','count','locale','language','notification_mode','service','admin','enabled','new_tab','include_emby','name','label','title','app_name','menu_key','edit_locale','scope','key','code','permission'}
+    fields={'action','field','access_mode','library_mode','position','order','span','region','kind','nav_position','sidebar_position','mode','palette','angle','count','locale','language','notification_mode','service','admin','enabled','new_tab','include_emby','name','label','title','app_name','menu_key','edit_locale','purpose','mail_locale','preset','device','slug','step','scope','key','code','permission'}
     if path.endswith('/role'):fields.update({'tools'})
     if path.startswith('/admin/maintenance'):fields.update({'id','status','starts','ends','published','revision'})
     details=[]
+    request.state.audit_context='\n'.join(target_details(request,data))
     for key in sorted(fields & set(data)):
         values=data.getlist(key);value=', '.join(values)
         previous=config(db,key) if key in ('app_name','login_text') else None
@@ -124,3 +135,80 @@ def friendly_changes(value,translate=lambda text:text):
     for page in ('Login screen','Portal','Footer'):
         if value.startswith(page+' · '):return translate(page)+' · '+value.split(' · ',1)[1]
     return value
+
+
+def actor_label(actor_id,name=None):
+    if name:return name
+    return 'Unknown account (#'+str(actor_id)+')' if actor_id else 'Anonymous (not signed in)'
+
+
+def target_details(request,data):
+    """Resolve entity names before handlers can rename or delete them."""
+    from .models import Guide,AccessService,ContentPage,MenuItem,PermissionGroup,MaintenanceNotice
+    db=request.state.db;params=request.path_params;path=request.url.path;details=[]
+    for param,model,label in [('guide_id',Guide,'Guide'),('item_id',MenuItem,'Application'),('gid',PermissionGroup,'Group'),('ident',MaintenanceNotice,'Notice')]:
+        ident=params.get(param)
+        if ident and str(ident).isdigit():
+            row=db.get(model,int(ident))
+            if row:
+                name=json.loads(row.draft).get('title','') if model is Guide else row.label if model is MenuItem else row.title if model is MaintenanceNotice else row.name
+                details.append(label+': '+name[:200]+' (#'+str(ident)+')')
+    key=params.get('key') or params.get('service_key') or params.get('service') or data.get('service_key')
+    if key and path.startswith(('/admin/access/','/admin/visual-howto/','/admin/guides/','/admin/design/','/admin/connections/','/admin/setup/')):
+        row=db.get(AccessService,key)
+        if row:details.append('Application: '+row.name+' ('+row.key+')')
+    page=params.get('page')
+    if page:
+        name=page
+        if page.startswith('p-') and page[2:].isdigit():
+            row=db.get(ContentPage,int(page[2:]))
+            if row:name=json.loads(row.draft).get('page_settings',{}).get('title','') or row.slug
+        details.append('Page: '+name[:200]+' ('+page+')')
+    if path=='/admin/mail-templates':
+        from .mailer import DEFAULTS
+        details.append('Template fields: '+', '.join(key.replace('_',' ') for key in DEFAULTS if key in data))
+    if params.get('action'):details.append('Action: '+str(params['action'])[:80])
+    if path in ('/admin/menu','/admin/menu/delete'):
+        ident=data.get('id','')
+        row=db.get(MenuItem,int(ident)) if str(ident).isdigit() else None
+        if row:details.append('Application: '+row.label+' (#'+str(ident)+')')
+    return details
+
+
+def config_changes(db):
+    """Only committed configuration differences; private values never enter logs."""
+    from .models import Config
+    public={'app_name','browser_title','brand_display','server_timezone','date_format','default_locale','force_email_verification'}
+    changes=[]
+    for key,old in sorted(db.info.pop('audit_config_before',{}).items()):
+        row=db.get(Config,key);new=row.value if row else None
+        if new==old:continue
+        label=key.replace('_',' ')
+        changes.append(label+(': '+str(old or '—')[:100]+' → '+str(new or '—')[:100] if key in public else ': updated'))
+    return '\n'.join(changes)
+
+
+def layout_changes(before,after):
+    """Describe changed layout fields without recording block bodies or URLs."""
+    changes=[]
+    for section in sorted(set(before)|set(after)):
+        if before.get(section)==after.get(section):continue
+        if section=='blocks':
+            old={b['id']:b for b in before.get(section,[])};new={b['id']:b for b in after.get(section,[])}
+            for ident in sorted(set(old)|set(new)):
+                block=new.get(ident,old.get(ident));kind=block.get('type',block.get('kind','block'))
+                verb='added' if ident not in old else 'removed' if ident not in new else 'edited'
+                if old.get(ident)!=new.get(ident):changes.append('Block '+str(kind)+' ('+str(ident)+'): '+verb)
+            if list(old)!=list(new):changes.append('Block order changed')
+        elif isinstance(before.get(section,{}),dict) and isinstance(after.get(section,{}),dict):
+            old=before.get(section,{});new=after.get(section,{})
+            for key in sorted(set(old)|set(new)):
+                if old.get(key)!=new.get(key):changes.append(section.replace('_',' ')+': '+key.replace('_',' ')+' changed')
+        else:changes.append(section.replace('_',' ')+' changed')
+    return '\n'.join(changes) or 'No draft content changes'
+
+
+def request_action(request):
+    path=request.url.path
+    if path.startswith('/library/open/'):path='/library/open/[hidden]'
+    return request.method+' '+path

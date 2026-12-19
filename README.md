@@ -1,35 +1,21 @@
 # Portello
 
-**0.8.5 Public Beta** — a self-hosted portal for your media network.
+A self-hosted portal for your media network.
 
-Portello brings service links, device tutorials, announcements, account preferences and viewing activity together in a customisable portal. It is based on Gatearr 0.6.0 and retains its MIT licence and attribution.
+Portello brings service applications, device tutorials, announcements, users, user groups and more into a customisable portal. Give your users one place to access their media services, manage their accounts, reset forgotten passwords and email addresses, stay informed of scheduled maintenance and follow device connection guides from an interface you build. It is based on Gatearr 0.6.0 and retains its MIT licence and attribution.
 
 <img width="1881" height="912" alt="2026-12-14_14-02-22" src="https://github.com/user-attachments/assets/bc233b4c-20f8-438e-9418-3265b3143a64" />
 
 ## Features
 
 - Emby sign-in, optional persistent sessions and offline sign-in for previously authenticated accounts when Emby is unavailable.
-- Emby, Seerr and Tracearr integrations, with permission-aware application access.
+- Emby, Seerr, Tracearr and other API integrations, with permission-aware application access.
 - Custom application links with optional server-side availability monitoring.
 - Visual page builder with text, rich text cards, images, columns, accordions, device tutorials and video embeds.
-- Custom branding, themes, identity favicon and configurable service outage ribbons.
-- Viewing activity with optional series artwork and selectable date formats.
+- Custom branding, themes and configurable service outage ribbons.
+- Viewing activity brief with optional series artwork and selectable date formats. (via Tracearr)
 - User and group management, permission rules and email preferences.
 - Editable multilingual email templates with test feedback and cooldown countdowns.
-
-See [release notes](RELEASE_NOTES.md) for the consolidated changes since Gatearr 0.6.0. Screenshots will be refreshed after the Portello deployment.
-
-## Maintenance and service notices
-
-Administrators can publish scheduled maintenance or incidents, update their status, and optionally queue email notices. Page builder offers a dynamic Maintenance block linking to the dedicated maintenance page. Existing embedded schedule blocks remain supported. See [the maintenance guide](docs/maintenance.md).
-
-New installations include an empty maintenance tile. Notices start as unpublished drafts; publishing does not send email automatically. Existing customised pages remain intact.
-
-Choose a display timezone and Date Format under Appearance, beneath Portal Name. The shared format controls activity widgets and maintenance dates; activity and email delivery logs keep their standardized server timestamps. Docker may use UTC even when the host computer uses a different timezone.
-
-Guide Builder can publish an entire device menu and its linked saved guides using **Publish All**. Individual **Publish Guide** remains available. See [the guide-builder instructions](docs/guide-builder.md).
-
-Applications settings are split into **API Apps** and **Custom Apps**. **Activity Logs** includes activity categories, 7–90-day display filters and text search.
 
 ## Docker installation
 
@@ -44,7 +30,7 @@ Open the configured address and complete setup. Keep `/data` persistent and back
 
 ## Updates
 
-`ghcr.io/brendon-mb/portello:latest` follows releases; a version tag such as `:0.8.5` pins a release. `:edge` follows main. Existing Gatearr users must read [UPGRADING.md](UPGRADING.md) first. A container image update does not replace your persistent database.
+`ghcr.io/brendon-mb/portello:latest` follows releases; a version tag such as `:0.8.6` pins a release. `:edge` follows main. Existing Gatearr users must read [UPGRADING.md](UPGRADING.md) first. A container image update does not replace your persistent database.
 
 ## Development
 

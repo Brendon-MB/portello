@@ -70,7 +70,7 @@ def choices(request:Request,key:str,action:str,data=Depends(form)):
         title=str(value.get('title','New guide')).strip()[:200]
         if not title:raise ValueError('Guide title required')
         row=Guide(service_key=key,draft=json.dumps({'title':title,'summary':'','position':10,'device':'other','steps':[]}),version=0)
-        db.add(row);db.commit();return {'id':row.id,'title':title,'published':False,'publication_state':'unpublished'}
+        db.add(row);db.commit();request.state.audit_detail='Guide created: '+title+' (#'+str(row.id)+')\nApplication: '+service.name;return {'id':row.id,'title':title,'published':False,'publication_state':'unpublished'}
     publish_all=action=='publish-all'
     if publish_all:action='publish'
     if action not in ('save','publish','preview','restore'):raise HTTPException(404,'Page not found')
@@ -134,7 +134,8 @@ def choices(request:Request,key:str,action:str,data=Depends(form)):
             from .connection_health import invalidate
             invalidate(db, 'tracearr')
     access.save(db,service,nodes,expected,action=='publish',mode=mode)
-    request.state.audit_detail=('Published' if action=='publish' else 'Saved draft')+': '+service.name+' How to, '+str(len(nodes))+' choices'
+    request.state.audit_detail={'save':'Saved draft','publish':'Published menu and linked guides' if publish_all else 'Published menu','restore':'Restored published menu'}[action]+': '+service.name+' ('+key+'), '+str(len(nodes))+' choices'
+    if publish_all:request.state.audit_detail+='\nLinked guides: '+', '.join(json.loads(db.get(Guide,ident).draft).get('title','')+' (#'+str(ident)+')' for ident in sorted(references))
     return {'version':db.get(type(service),key).access_version,'nodes':nodes,'root':json.loads(root),'guides':catalog,'publication_state':menu_publication_state(db,db.get(type(service),key))}
 
 def validated_article(db,value):
@@ -177,6 +178,6 @@ def article(request:Request,guide_id:int,action:str,data=Depends(form)):
     if action=='publish':values['published']=encoded
     elif action=='unpublish':values['published']=None
     guides.save(db,row,int(data.get('version','-1')),**values)
-    request.state.audit_detail=('Published' if action=='publish' else 'Saved draft')+': guide '+value.get('title','')+', '+str(len(value['steps']))+' steps'
+    request.state.audit_detail={'save':'Saved draft','publish':'Published','restore':'Restored published guide','unpublish':'Unpublished'}[action]+': guide '+value.get('title','')+' (#'+str(guide_id)+'), '+str(len(value['steps']))+' steps\nApplication: '+row.service_key
     row=db.get(Guide,guide_id)
     return {'version':row.version,'article':value,'published':bool(row.published),'publication_state':publication_state(row)}

@@ -2,6 +2,19 @@
 (() => {
  const boot=JSON.parse(document.getElementById('studio-data').textContent),copy=JSON.parse(document.getElementById('studio-copy').textContent),t=s=>copy[s]||s;
  const root=document.getElementById('page-studio'),frame=document.getElementById('studio-preview'),inspector=document.getElementById('studio-inspector'),status=document.getElementById('studio-status'),csrf=document.getElementById('studio-csrf').value;
+ // Keep responsive breakpoints independent of the width of the editor panels.
+ const frameWrap=frame.parentElement,canvas=frameWrap.parentElement;
+ let previewWidth=1200,previewScale=1,previewHeight=850;
+ function sizePreview(){
+  const css=getComputedStyle(canvas),available=Math.max(1,canvas.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight));
+  previewScale=Math.min(1,available/previewWidth);
+  frame.style.width=previewWidth+'px';frame.style.transform='scale('+previewScale+')';
+  frameWrap.style.width=previewWidth*previewScale+'px';frameWrap.style.height=previewHeight*previewScale+'px';
+ }
+ function framePoint(x,y){const r=frame.getBoundingClientRect();return{x:(x-r.left)/previewScale,y:(y-r.top)/previewScale};}
+ const canvasObserver=new ResizeObserver(sizePreview);canvasObserver.observe(canvas);
+ window.PortelloPage.signal.addEventListener('abort',()=>canvasObserver.disconnect(),{once:true});
+ sizePreview();
  const headerPage=boot.page==='header',footerPage=boot.page==='footer',headerFunctions=['header_navigation','header_account'];let previewAudience='member';
  let state=boot.layout,version=boot.version,selected=null,history=[],future=[],timer,previewTimer,previewCount=0,drag=null,queue=Promise.resolve(),dirty=false,blocked=false;
  const applicationPanels=new Map(),accordionPreview=new Map(),accordionEditorPanels=new Map(),accessPage=!!boot.system_key?.startsWith('guide:'),memberPage=boot.page==='home'||boot.page.startsWith('p-');
@@ -39,9 +52,9 @@
  function pointerStart(event,payload,inFrame=false){if(headerPage&&state.blocks.find(b=>b.id===payload.id)?.kind==='header_container')return;if(event.button!==0||event.currentTarget.disabled)return;const origin=inFrame?frame.getBoundingClientRect():{left:0,top:0};pointerDrag={payload,startX:event.clientX+origin.left,startY:event.clientY+origin.top,inFrame,active:false,ghost:null,source:event.currentTarget};pointerDrag.pointerId=event.pointerId;}
  function pointerMove(event){if(!pointerDrag)return;const origin=pointerDrag.inFrame?frame.getBoundingClientRect():{left:0,top:0},x=event.clientX+origin.left,y=event.clientY+origin.top;
   if(!pointerDrag.active&&Math.hypot(x-pointerDrag.startX,y-pointerDrag.startY)<7)return;event.preventDefault();if(!pointerDrag.active){pointerDrag.active=true;try{pointerDrag.source.setPointerCapture(pointerDrag.pointerId);}catch{}const ghost=el('div',pointerDrag.payload.kind?kinds.find(k=>k[0]===pointerDrag.payload.kind)?.[1]||'Move':'Move','studio-drag-ghost');document.body.append(ghost);pointerDrag.ghost=ghost;}
-  pointerDrag.ghost.style.left=(x+12)+'px';pointerDrag.ghost.style.top=(y+12)+'px';const r=frame.getBoundingClientRect(),doc=frame.contentDocument;doc.querySelectorAll('.studio-drop').forEach(e=>e.classList.remove('studio-drop'));if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const target=doc.elementFromPoint(x-r.left,y-r.top);const block=protectedChrome(target)?null:target?.closest('[data-block-id]')||target?.closest('[data-container]');block?.classList.add('studio-drop');}
+  pointerDrag.ghost.style.left=(x+12)+'px';pointerDrag.ghost.style.top=(y+12)+'px';const r=frame.getBoundingClientRect(),doc=frame.contentDocument;doc.querySelectorAll('.studio-drop').forEach(e=>e.classList.remove('studio-drop'));if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const target=doc.elementFromPoint(framePoint(x,y).x,framePoint(x,y).y);const block=protectedChrome(target)?null:target?.closest('[data-block-id]')||target?.closest('[data-container]');block?.classList.add('studio-drop');}
  }
- function pointerEnd(event){if(!pointerDrag)return;const current=pointerDrag;pointerDrag=null;if(!current.active)return;event.preventDefault();skipClickUntil=Date.now()+500;current.ghost?.remove();const r=frame.getBoundingClientRect(),origin=current.inFrame?r:{left:0,top:0},x=event.clientX+origin.left,y=event.clientY+origin.top;const doc=frame.contentDocument;doc.querySelectorAll('.studio-drop').forEach(e=>e.classList.remove('studio-drop'));if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const target=doc.elementFromPoint(x-r.left,y-r.top);if(target)place(current.payload,{target,clientY:y-r.top});}
+ function pointerEnd(event){if(!pointerDrag)return;const current=pointerDrag;pointerDrag=null;if(!current.active)return;event.preventDefault();skipClickUntil=Date.now()+500;current.ghost?.remove();const r=frame.getBoundingClientRect(),origin=current.inFrame?r:{left:0,top:0},x=event.clientX+origin.left,y=event.clientY+origin.top;const doc=frame.contentDocument;doc.querySelectorAll('.studio-drop').forEach(e=>e.classList.remove('studio-drop'));if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const target=doc.elementFromPoint(framePoint(x,y).x,framePoint(x,y).y);if(target)place(current.payload,{target,clientY:framePoint(x,y).y});}
  }
  root.addEventListener('click',event=>{if(Date.now()<skipClickUntil){event.preventDefault();event.stopImmediatePropagation();}},true);
  for(const b of document.querySelectorAll('#studio-palette [data-kind]')){b.draggable=false;b.style.touchAction='none';b.addEventListener('pointerdown',e=>pointerStart(e,{kind:b.dataset.kind}));b.addEventListener('pointermove',pointerMove);b.addEventListener('pointerup',pointerEnd);b.addEventListener('pointercancel',()=>{pointerDrag?.ghost?.remove();pointerDrag=null;});}
@@ -58,12 +71,12 @@
  window.PortelloPage.listen(frame,'load',()=>{
   previewSizeObserver?.disconnect();const doc=frame.contentDocument;if(!doc?.body)return;
   const sizing=doc.createElement('style');sizing.textContent='html,body{height:auto!important;min-height:0!important;overflow:hidden!important}.shell>main{min-height:0!important}';doc.head.append(sizing);
-  const fit=()=>{const height=Math.max(240,Math.ceil(doc.body.scrollHeight),Math.ceil(doc.body.getBoundingClientRect().height));if(frame.style.height!==height+'px')frame.style.height=height+'px';};
+  const fit=()=>{if(frame.contentDocument!==doc)return;const shell=doc.querySelector('.shell');const height=Math.max(240,Math.ceil(shell?shell.getBoundingClientRect().bottom+parseFloat(getComputedStyle(doc.body).paddingBottom||0):doc.body.getBoundingClientRect().height));previewHeight=height;if(frame.style.height!==height+'px')frame.style.height=height+'px';sizePreview();};
   previewSizeObserver=new ResizeObserver(fit);previewSizeObserver.observe(doc.body);fit();doc.fonts?.ready.then(()=>{if(frame.contentDocument===doc)fit();});
  });
  window.PortelloPage.signal.addEventListener('abort',()=>previewSizeObserver?.disconnect(),{once:true});
  const shield=el('div',undefined,'studio-interaction-layer');shield.tabIndex=0;shield.setAttribute('aria-label',t('Live page preview'));frame.parentElement.append(shield);frame.style.pointerEvents='none';
- function hit(event){const r=frame.getBoundingClientRect(),doc=frame.contentDocument,target=doc?.elementFromPoint(event.clientX-r.left,event.clientY-r.top);return protectedChrome(target)?null:target;}
+ function hit(event){const r=frame.getBoundingClientRect(),doc=frame.contentDocument,target=doc?.elementFromPoint(framePoint(event.clientX,event.clientY).x,framePoint(event.clientX,event.clientY).y);return protectedChrome(target)?null:target;}
  function toggleAccordion(block,detail){
   const opening=!detail.open,container=detail.parentElement;
   if(opening&&container.dataset.multiple!=='true')for(const sibling of container.children)if(sibling.tagName==='DETAILS')sibling.open=false;
@@ -311,7 +324,7 @@
  }
  document.querySelector('.studio-canvas').addEventListener('click',e=>{if(e.target.closest('#studio-frame-wrap'))return;selected=null;frame.contentDocument?.querySelectorAll('[data-selected]').forEach(x=>delete x.dataset.selected);settings();});
  root.querySelectorAll('[data-command]').forEach(b=>b.onclick=()=>{const c=b.dataset.command;if(c==='undo'&&history.length){future.push(clone(state));state=history.pop();dirty=true;refresh();settings();}else if(c==='redo'&&future.length){history.push(clone(state));state=future.pop();dirty=true;refresh();settings();}else if(c==='page-settings'){selected=null;settings();}else if(c==='publish'){clearTimeout(timer);persist('publish');}else if(c==='restore'&&confirm(t('Replace this draft with the published page?'))){clearTimeout(timer);persist('restore');}});
- root.querySelectorAll('[data-width]').forEach(b=>b.onclick=()=>{document.getElementById('studio-frame-wrap').style.width=b.dataset.width;root.querySelectorAll('[data-width]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+ root.querySelectorAll('[data-width]').forEach(b=>b.onclick=()=>{previewWidth=b.dataset.width==='100%'?1200:parseInt(b.dataset.width,10);sizePreview();root.querySelectorAll('[data-width]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
  const preset=document.getElementById('studio-preset');
  if(preset&&boot.page==='home')preset.onchange=e=>{const kind=e.target.value;if(!kind)return;if(!confirm(t('Replace this draft with the selected template?'))){e.target.value='';return;}change(()=>{state.blocks=clone(boot.home_preset.blocks);if(kind==='simple')state.blocks.shift();if(kind==='banner')state.blocks[0].style={align:'center',padding:32};selected=null;});settings();e.target.value='';};
  window.PortelloPage.beforeLeave=async()=>{if(dirty)await persist('save');return !dirty;};

@@ -21,6 +21,7 @@ def test_offline_login_uses_last_verified_password(client, fake, monkeypatch):
         user = db.scalar(select(User).where(User.name == "demo"))
         assert user.password_hash != fake.password_value
         assert verify(user.password_hash, fake.password_value)
+        user.email_verified = True
         user.email = "demo@example.com"
         db.commit()
     logout(client)

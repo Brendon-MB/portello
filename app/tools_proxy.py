@@ -117,7 +117,8 @@ def authorize(db,request,tool):
     # A native admin UI cannot be made read-only by Portello's assistance mode.
     if session and db.get(SupportSession,session.digest):return None
     user=effective(db,session)
-    if not user or tool not in allowed_tools(db,user):return None
+    from .email_requirement import enforced as email_required
+    if not user or email_required(db,user) or tool not in allowed_tools(db,user):return None
     from .main import emby,invalidate
     from .emby import EmbyError, EmbyUnavailable
     from .connection_health import public_status

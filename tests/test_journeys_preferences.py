@@ -115,7 +115,7 @@ def test_preference_permissions_queue_and_forced_seerr(client):
     assert client.post('/account/preferences',data={'csrf':'bad','service':'tracearr'}).status_code==403
     with SessionLocal() as db:
         user=db.scalar(select(User).where(User.emby_id=='user-1'));user.email=None;db.commit()
-    assert post(client,'/account/preferences',{'service':'tracearr'},'/account').status_code==400
+    assert post(client,'/account/preferences',{'service':'tracearr'},'/account').status_code==403
 
 
 

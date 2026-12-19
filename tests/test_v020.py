@@ -59,7 +59,9 @@ def test_svg_is_sanitized_and_font_icons_are_constrained(client):
 
 def test_assistance_identity_readonly_actor_and_expiry(client):
     setup(client)
-    with SessionLocal() as db:uid=member(db).id;owner=db.scalar(select(User).where(User.admin.is_(True))).id
+    with SessionLocal() as db:
+        user=member(db);uid=user.id;user.email='demo@example.com';user.email_verified=True
+        owner=db.scalar(select(User).where(User.admin.is_(True))).id;db.commit()
     assert post(client,f'/admin/users/{uid}/assist',{},'/admin/users').status_code==303
     home=client.get('/home').text
     assert 'Logged as demo' in home and 'Welcome, demo.' in home

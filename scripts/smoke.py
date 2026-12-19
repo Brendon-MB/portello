@@ -19,7 +19,7 @@ def submit(client, path, data, page):
     assert response.status_code in (200, 303), f'{path}: {response.status_code}'
     return response
 
-def wait_mail(mailpit, purpose):
+def wait_mail(mailpit, purpose,seen=None):
     deadline = time.monotonic() + 40
     with httpx.Client(base_url=mailpit, timeout=5, trust_env=False) as mail:
         while time.monotonic() < deadline:
@@ -28,7 +28,8 @@ def wait_mail(mailpit, purpose):
             for summary in result.json().get('messages', []):
                 message = mail.get('/api/v1/message/' + summary['ID']).json()
                 match = re.search(r'http[^\s]+/' + purpose + r'\?token=([\w-]+)', message.get('Text', ''))
-                if match:
+                if match and match[1] not in (seen or set()):
+                    if seen is not None:seen.add(match[1])
                     return match[1]
             time.sleep(1)
     raise AssertionError('Email not received')
@@ -45,7 +46,8 @@ def wait_seerr_email(services_base,expected_email,timeout=40):
     raise AssertionError('Verified email was not persisted by the isolated Seerr simulator before timeout')
 
 def run(base='http://localhost:8000', mailpit='http://localhost:8025', smtp_host='mailpit', smtp_port='1025', reader=None, services_base='http://mock-services:8097',media_base='http://mock-emby:8096/emby'):
-    reader = reader or (lambda purpose: wait_mail(mailpit, purpose))
+    seen=set()
+    reader = reader or (lambda purpose: wait_mail(mailpit, purpose,seen))
     with httpx.Client(base_url=base, follow_redirects=False, timeout=20, trust_env=False) as client:
         deadline = time.monotonic() + 60
         while True:
@@ -66,8 +68,11 @@ def run(base='http://localhost:8000', mailpit='http://localhost:8025', smtp_host
         submit(client,'/admin/setup/finish',{},'/admin/setup/finish')
         # This HTTP/SMTP suite exercises account flows without a browser solver.
         # The actual widget and replay checks have their own browser/security tests.
+        submit(client, '/admin/smtp', {'smtp_host': smtp_host, 'smtp_port': smtp_port, 'smtp_mode': 'plain', 'smtp_from': 'portal@example.com', 'smtp_username': '', 'smtp_password': ''}, '/admin/emails?tab=smtp')
+        submit(client,'/account/email',{'email':'owner@example.com','current':'AdminPassword123!'},'/account/verify-required')
+        owner_proof=reader('verify-email')
+        submit(client,'/verify-email',{'token':owner_proof},'/verify-email?token='+owner_proof)
         submit(client,'/admin/security/captcha',{'retention':'30'},'/admin/security/captcha')
-        submit(client, '/admin/smtp', {'smtp_host': smtp_host, 'smtp_port': smtp_port, 'smtp_mode': 'plain', 'smtp_from': 'portal@example.com', 'smtp_username': '', 'smtp_password': ''}, '/admin')
         # Exercise both directions against the isolated native photo contract.
         import base64,struct,zlib
         def pixel(color):
@@ -188,13 +193,14 @@ def run(base='http://localhost:8000', mailpit='http://localhost:8025', smtp_host
             logo=client.get('/static/services/'+key+'.png');assert logo.status_code==200 and logo.content.startswith(b'\x89PNG')
         submit(client, '/logout', {}, '/account')
         submit(client, '/login', {'name': 'demo', 'password': 'DemoPassword123!'}, '/login')
-        assert 'Seerr' in client.get('/home').text
+        assert client.get('/home').headers['location']=='/account/verify-required'
         assert client.get('/admin').status_code == 403
-        assert 'Emby on mobile' in client.get('/access/emby').text
-        assert client.get('/help/'+guide_id+'?preview=1').status_code == 403
         submit(client, '/account/email', {'email': 'demo@example.com', 'current': 'DemoPassword123!'}, '/account')
         verify = reader('verify-email')
         submit(client, '/verify-email', {'token': verify}, '/verify-email?token=' + verify)
+        assert 'Seerr' in client.get('/home').text
+        assert 'Emby on mobile' in client.get('/access/emby').text
+        assert client.get('/help/'+guide_id+'?preview=1').status_code == 403
         submit(client, '/account/preferences', {'service':'seerr','enabled':'on'}, '/account')
         submit(client, '/account/password', {'current': 'DemoPassword123!', 'password': 'ChangedPassword123!', 'confirm': 'ChangedPassword123!'}, '/account')
         assert client.get('/account').status_code == 401

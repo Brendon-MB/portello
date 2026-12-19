@@ -13,6 +13,9 @@ from .connections import media_kind
 
 
 def review(request,data,group,users,policy,access,remotes,api):
+    if data.get('review_only')=='on':
+        request.state.audit_action='permissions.review'
+        request.state.audit_detail='Group: '+group.name+'\nPermission review only; no changes applied. Accounts reviewed: '+', '.join(user.name for user in users)
     if not users:
         return JSONResponse({'required':False}) if data.get('review_only')=='on' else None
     from .permissions import encoded,normalize,label,READ_ONLY

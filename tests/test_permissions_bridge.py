@@ -108,6 +108,8 @@ def configure_bridge(monkeypatch):
     with SessionLocal() as db:
         for k,v in {'seerr_url':'http://seerr.test','seerr_api_key':encrypt('private-key'),'seerr_enabled':'true','seerr_public_url':'https://requests.test','seerr_portal_login':'true'}.items():main.set_config(db,k,v)
         db.commit()
+    with SessionLocal() as db:
+        user=db.scalar(select(User).where(User.emby_id=='user-1'));user.email='demo@example.com';user.email_verified=True;db.commit()
     return calls
 
 

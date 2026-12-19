@@ -160,7 +160,8 @@ def test_french_setup_is_default_reference_and_english_can_be_disabled(client):
     with SessionLocal() as db:
         assert i18n.languages(db)=={'en':'English','fr':'Français'}
         assert i18n.default_language(db)=='fr'
-        assert db.scalar(select(User).where(User.admin.is_(True))).locale=='fr'
+        owner=db.scalar(select(User).where(User.admin.is_(True)));assert owner.locale=='fr'
+        owner.email='owner@example.com';owner.email_verified=True;db.commit()
     assert 'language-switch' in client.get('/home').text
     assert post(client,'/admin/translations/languages/en',{'name':'English'},'/admin/translations').status_code==303
     assert 'language-switch' not in client.get('/home').text

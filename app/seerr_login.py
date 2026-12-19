@@ -117,6 +117,8 @@ async def redeem(request:Request):
             if not actor.admin or not assistance or assistance.expires<=now or assistance.source_digest!=ticket.session_digest or not row or assistance.target_id!=row.user_id:return PlainTextResponse('Assistance expired',status_code=403)
         user=db.get(User,row.user_id) if row else None
         if not row or not session or not user or not user.active or user.emby_missing or session.version!=user.version or min(row.expires,session.expires)<=now:return PlainTextResponse('Session expired',status_code=403)
+        from .email_requirement import enforced as email_required
+        if email_required(db,actor) or email_required(db,user):return PlainTextResponse('Verify your email address in Portello first.',status_code=403)
         from .group_access import seerr_allowed
         if not seerr_allowed(db,user):return PlainTextResponse('Seerr access revoked',status_code=403)
         payload=json.loads(decrypt(row.payload))

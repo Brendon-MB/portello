@@ -27,6 +27,7 @@ def setup(client,empty_journeys=False,locale="en",fresh_layout=False):
         assert result.status_code==303,result.text
         with SessionLocal() as db:
             owner=db.scalar(select(User).where(User.emby_id=='admin-1'))
+            owner.email_verified=True
             owner.email='owner@example.com'  # Fixture-only verified contact address.
             if empty_journeys:
                 from app.models import Guide,AccessService
@@ -47,7 +48,14 @@ def setup(client,empty_journeys=False,locale="en",fresh_layout=False):
         assert post(client,'/admin/setup/finish',{},'/admin/setup/finish').status_code==303
     return response
 
-def login_user(client):
+def login_user(client,*,verified=True):
+    # Regular-user scenarios represent an established, confirmed account.
+    # First-login and proof tests explicitly request an unverified fixture.
+    if verified:
+        with SessionLocal() as db:
+            user=db.scalar(select(User).where(User.emby_id=='user-1'))
+            if user:
+                user.email=user.email or 'demo@example.com';user.email_verified=True;db.commit()
     return post(client, '/login', {'name': 'demo', 'password': 'DemoPassword123!'})
 
 def logout(client):
@@ -68,7 +76,9 @@ def prepare_user(client):
     assert login_user(client).status_code == 303
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.emby_id == 'user-1'))
+        user.email_verified = True
         user.email = 'demo@example.com'
+        user.email_verified = True
         db.commit()
 
 def test_setup_once_and_admin_login(client):
@@ -108,6 +118,7 @@ def test_user_login_does_not_inherit_emby_admin_and_sync_preserves_email(client,
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.emby_id == 'user-1'))
         user.email = 'demo@example.com'
+        user.email_verified = True
         db.commit()
     post(client, '/admin/sync', {}, '/admin')
     with SessionLocal() as db:
@@ -133,9 +144,10 @@ def test_email_proof_and_hashed_tokens(client, sent):
     setup(client)
     smtp(client)
     logout(client)
-    login_user(client)
+    login_user(client,verified=False)
     response = post(client, '/account/email', {'email': 'new@example.com', 'current': 'DemoPassword123!'}, '/account')
-    assert response.status_code == 200
+    assert response.status_code == 303
+    assert response.headers['location']=='/account/verify-required'
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.emby_id == 'user-1'))
         assert user.email is None
@@ -226,6 +238,7 @@ def test_branding_menu_smtp_encryption_and_template_validation(client):
     assert '&lt;script&gt;' not in client.get('/login').text  # Identity no longer edits login content
     login_user(client)
     with SessionLocal() as db:
+        user=db.scalar(select(User).where(User.emby_id=='user-1'));user.email='demo@example.com';user.email_verified=True
         layout=__import__('app.portal',fromlist=['load']).load(db);row=next(b for b in layout['blocks'] if b['kind']=='applications');row['applications'].append('menu:'+str(db.scalar(select(MenuItem.id))));main.set_config(db,'portal_published',__import__('json').dumps(layout));db.commit()
     page = client.get('/home').text
     assert 'Usarr' in page and 'Seerr' in page and 'noopener noreferrer' in page
@@ -254,7 +267,7 @@ def test_linked_admin_uses_normal_email_recovery(client):
 def test_health_and_migration_schema(client):
     assert client.get('/healthz').json() == {'status': 'ok'}
     with SessionLocal() as db:
-        assert db.execute(main.text('SELECT version_num FROM alembic_version')).scalar() == '0038'
+        assert db.execute(main.text('SELECT version_num FROM alembic_version')).scalar() == '0039'
 
 
 def test_form_limits_and_null_origin(client):

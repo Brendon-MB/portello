@@ -27,13 +27,17 @@ def value(db,key,locale):
 
 def editor(request,purpose,locale,subject=None,html=None,notice='',notice_kind='success',retry_seconds=0):
     db=request.state.db
-    subject=value(db,purpose+'_subject',locale) if subject is None else subject
+    saved_subject=value(db,purpose+'_subject',locale)
+    saved_html=clean(value(db,purpose+'_html',locale))
+    subject=saved_subject if subject is None else subject
     if html is None:
-        html=value(db,purpose+'_html',locale)
+        html=saved_html
     html=clean(html)
     sample={'app_name':config(db,'app_name',settings.app_name),'username':'Alex','minutes':'30','title':'Fargo','season':'5','details':'Example scheduled maintenance update.','link':config(db,'public_url',settings.public_url)+('/reset?token=preview' if purpose=='reset' else '/library/open/preview' if purpose=='new_season' else '/maintenance' if purpose=='maintenance' else '/verify-email?token=preview')}
     preview=document(interpolate(html,sample))
-    return render(request,'mail_editor.html',edit_locale=locale,mail_languages=i18n.languages(db),purpose=purpose,purposes=purposes(db),subject=subject,html=html,mail_preview=preview,notice=notice,notice_kind=notice_kind,retry_seconds=retry_seconds,edit_language_name=i18n.languages(db)[locale],mail_link_required=__import__('app.rich_mail',fromlist=['requires_link']).requires_link(purpose),source_stamp=i18n.source_hash(config(db,purpose+'_subject',DEFAULTS[purpose+'_subject'])+'\n'+html_source(db,purpose)))
+    dirty=subject!=saved_subject or html!=saved_html
+    publication='error' if notice_kind=='error' else 'draft' if dirty else 'published'
+    return render(request,'mail_editor.html',edit_locale=locale,mail_languages=i18n.languages(db),purpose=purpose,purposes=purposes(db),subject=subject,html=html,mail_preview=preview,mail_publication_state=publication,mail_draft_dirty=dirty,notice=notice,notice_kind=notice_kind,retry_seconds=retry_seconds,edit_language_name=i18n.languages(db)[locale],mail_link_required=__import__('app.rich_mail',fromlist=['requires_link']).requires_link(purpose),source_stamp=i18n.source_hash(config(db,purpose+'_subject',DEFAULTS[purpose+'_subject'])+'\n'+html_source(db,purpose)))
 
 @router.get('/admin/mail-editor')
 def page(request:Request):
@@ -57,6 +61,8 @@ def save(request:Request,data=Depends(form)):
     if len(html)>50000:
         raise HTTPException(400,'Email template must contain at most 50,000 characters after formatting.')
     action=data.get('action','save')
+    request.state.audit_action={'save':'mail.template.save','preview':'mail.template.preview','test':'mail.template.test'}.get(action,'mail.template.action')
+    request.state.audit_detail='Template: '+purposes(request.state.db)[purpose]+' ('+purpose+')\nLanguage: '+locale+'\nAction: '+str(action)
     if action=='preview':return editor(request,purpose,locale,subject,html)
     if action=='test':
         try:

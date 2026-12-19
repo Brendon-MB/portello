@@ -47,7 +47,7 @@ def manage(request:Request,uid:int,data=Depends(form)):
         if not config(db,'smtp_host'):raise ValueError('Configure SMTP before changing account credentials')
         old=user.email
         for recipient in set(filter(None,(old,email))):notification(db,user,recipient,'email_changed')
-        user.email=email;user.preferences_version+=1
+        user.email=email;user.email_verified=user.email_verified and old==email;user.preferences_version+=1
         db.commit();invalidate(db,user);queue_user(db,user,force=True)
         if request.state.user.id==uid:return redirect('/login')
     elif action=='password':

@@ -16,6 +16,7 @@
  function guideOptions(){return boot.guides.map(g=>[String(g.id),g.title+' · '+stateLabel(guideState(g))]);}
  function guideLink(ident,label='Edit guide'){const a=el('a',label,'button secondary');a.href='/admin/design/home/guide/'+Number(ident);a.dataset.guideNavigation='';return a;}
  function renderPublication(){
+  const title=root.querySelector('[data-guide-title]');if(title&&isGuide)title.textContent=state.title||boot.name;
   publication.replaceChildren();publication.classList.toggle('publication-needed',publicationFailure);publication.setAttribute('role',publicationFailure?'alert':'region');
   if(isGuide){const current=dirty?'changes':boot.publication_state||(boot.published?'published':'unpublished');
    const line=el('div',undefined,'guide-publication-line'),badge=el('span',publicationFailure?'Publishing Error':current==='published'?'Guide Published':'Unpublished Draft','sync-indicator sync-'+(publicationFailure?'red':current==='published'?'green':'orange'));
@@ -28,7 +29,7 @@
   const entries=refs.map(n=>{const guide=guides.get(Number(n.guide_id));if(!guide)return null;const path=[n.title],seen=new Set();let parent=n.parent;while(parent&&!seen.has(parent)){seen.add(parent);const owner=indexed.get(parent);if(!owner)break;path.unshift(owner.title);parent=owner.parent;}return {guide,path:[boot.name,...path].join(' / ')};}).filter(Boolean);
   const published=!dirty&&boot.publication_state==='published'&&entries.every(entry=>guideState(entry.guide)==='published');
   const line=el('div',undefined,'guide-publication-line'),badge=el('span',publicationFailure?'Publishing Error':published?'Menus Published':'Unpublished Draft','sync-indicator sync-'+(publicationFailure?'red':published?'green':'orange'));
-  badge.setAttribute('role',publicationFailure?'alert':'status');line.append(el('p','Publishes all device menus and linked guides.'),badge);publication.append(line);
+  badge.setAttribute('role',publicationFailure?'alert':'status');line.append(el('p','Publish all device menus and linked guides.'),badge);publication.append(line);
   if(publicationFailure&&status.textContent){badge.title=status.textContent;publication.append(el('p',status.textContent,'guide-publication-error'));}
   for(const [value,message]of[['unpublished','These linked guides will be published with the device menu. Each guide needs at least one step.'],['changes','Publish All includes the saved changes in these linked guides.']]){
    const matches=entries.filter(e=>guideState(e.guide)===value);if(!matches.length)continue;

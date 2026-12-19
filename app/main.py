@@ -41,6 +41,7 @@ def now():
 
 def set_config(db, key, value):
     row = db.get(Config, key)
+    db.info.setdefault('audit_config_before',{}).setdefault(key,row.value if row else None)
     if row:
         row.value = value
     else:
@@ -280,9 +281,24 @@ async def context(request: Request, call_next):
         request.state.csp_nonce=secrets.token_urlsafe(24)
         request.state.rotated = False
         request.state.cookie_secure = settings.secure_cookie or urlsplit(config(db,"public_url",settings.public_url)).scheme=="https"
-        response = await call_next(request)
+        db.info.pop('audit_config_before',None)
+        from .email_requirement import enforced as email_required,permitted,PATH as email_path
+        if (email_required(db,request.state.actor) or email_required(db,request.state.user)) and not permitted(request):
+            if request.url.path.startswith('/admin') and (not request.state.user.admin or not request.state.user.emby_id):
+                response=Response('Administrator access required',status_code=403)
+            else:
+                request.state.audit_action='auth.email_required'
+                from .audit import request_action
+                request.state.audit_detail='Email verification required before '+request_action(request)[:200]
+                response=redirect(email_path) if request.method in ('GET','HEAD') else Response('Verify your email address before using the portal.',status_code=403)
+        else:
+            response = await call_next(request)
         # Failed forms may have staged writes. Release their transaction before independent audit I/O.
         db.rollback()
+        from .audit import config_changes
+        if request.method not in ('GET','HEAD','OPTIONS') and user and user.admin and response.status_code<400:
+            changes=config_changes(db)
+            if changes:request.state.audit_detail='\n'.join(filter(None,[getattr(request.state,'audit_detail',''), 'Settings changed:\n'+changes]))
         if fresh and not request.state.rotated:
             cookie(response, raw,request.state.cookie_secure)
         response.headers["Cache-Control"] = "no-store"
@@ -326,11 +342,13 @@ async def context(request: Request, call_next):
                 policy += "; frame-src 'self' https://www.youtube-nocookie.com"
             response.headers['Content-Security-Policy'] = policy + "; media-src 'self' https: http:"
         if not request.url.path.startswith('/static/'):
-            from .audit import record
+            from .audit import record,request_action
             actor=getattr(request.state,'audit_actor',None) or getattr(request.state,'actor',None) or user
             effective=request.state.user
+            context_detail=getattr(request.state,'audit_context','')
+            if context_detail:request.state.audit_detail='\n'.join(filter(None,[context_detail,getattr(request.state,'audit_detail','')]))
             if request.url.path!='/theme.css' and not request.url.path.startswith('/media/icons/'):
-                await run_in_threadpool(record,actor.id if actor else None,getattr(request.state,'audit_subject',effective.id if effective else None),getattr(request.state,'audit_action',request.method+' '+request.url.path),response.status_code,getattr(request.state,'audit_detail',''))
+                await run_in_threadpool(record,actor.id if actor else None,getattr(request.state,'audit_subject',effective.id if effective else None),getattr(request.state,'audit_action',request_action(request)),response.status_code,getattr(request.state,'audit_detail',''))
         return response
 
 async def form(request: Request):
@@ -636,7 +654,8 @@ def rotate(request, user, destination=None, *, remember=None):
     db.add(Session(digest=digest(raw), user_id=user.id, csrf=secrets.token_urlsafe(32), expires=now()+ttl, version=user.version))
     db.commit()
     pending=user.admin and config(db,"onboarding_required")=="true"
-    response = redirect(destination or ("/admin/setup" if pending else "/home"))
+    from .email_requirement import enforced as email_required,PATH as email_path
+    response = redirect(destination or ("/admin/setup" if pending else email_path if email_required(db,user) else "/home"))
     cookie(response, raw,settings.secure_cookie or urlsplit(config(db,"public_url",settings.public_url)).scheme=="https", max_age=max_age)
     request.state.rotated = True
     request.state.new_session_digest = digest(raw)
@@ -798,6 +817,13 @@ def account(request: Request):
     from .bazarr_subtitles import account_context
     return render(request, "account.html", items=items,bazarr_subtitles=account_context(request.state.db,user))
 
+@app.get('/account/verify-required')
+def verify_required(request: Request):
+    user=require_user(request)
+    from .email_requirement import enforced,pending
+    if not enforced(request.state.db,user):return redirect('/home')
+    return render(request,'verify_required.html',pending_email=pending(request.state.db,user),mail_ready=bool(config(request.state.db,'smtp_host')))
+
 @app.post("/account/password")
 def change_password(request: Request, data=Depends(form)):
     user = require_user(request)
@@ -837,12 +863,21 @@ def change_email(request: Request, data=Depends(form)):
     result = emby.authenticate(user.name, data["current"])
     if result["User"]["Id"] != user.emby_id:
         raise HTTPException(403, 'Emby identity mismatch')
+    if request.state.db.scalar(select(User.id).where(User.email==email,User.id!=user.id)):
+        raise HTTPException(409,'This address is already linked to another account')
+    if not config(request.state.db,'smtp_host'):raise HTTPException(503,'Email delivery is not configured. Contact the administrator.')
     raw = issue_token(request.state.db, user, "verify", email)
     try:
         enqueue_mail(request.state.db, "verify", raw, email)
     except Exception:
+        request.state.db.rollback()
+        token=request.state.db.get(Token,digest(raw))
+        if token:token.used=True
+        request.state.db.commit()
         log.warning("Verification email delivery failed user_id=%s", user.id)
         raise HTTPException(503, 'The email could not be queued. Contact the administrator.')
+    from .email_requirement import enforced as email_required,PATH as email_path
+    if email_required(request.state.db,user):return redirect(email_path)
     return render(request, "message.html", message='Check your inbox and confirm the new address. Your previous address remains active until confirmation.')
 
 def valid_token(db, raw, purpose):
@@ -867,9 +902,11 @@ def verify_page(request: Request, token: str = ""):
 def verify_email(request: Request, data=Depends(form)):
     db = request.state.db
     token, user = valid_token(db, data.get("token", ""), "verify")
+    request.state.audit_subject=user.id
     consume(db, token)
     user.preferences_version += 1
-    user.email = token.email
+    user.email = email_ok(token.email or "")
+    user.email_verified = True
     try:
         db.commit()
     except IntegrityError:
@@ -912,6 +949,7 @@ def reset_password(request: Request, data=Depends(form)):
     limit(request, "reset_use", maximum=10)
     db = request.state.db
     token, user = valid_token(db, data.get("token", ""), "reset")
+    request.state.audit_subject=user.id
     password_ok(data["password"],request.state.db)
     if data["password"] != data.get("confirm"):
         raise ValueError('Passwords do not match')
@@ -995,6 +1033,16 @@ def admin_settings(request: Request, data=Depends(form)):
     configure_timezone(chosen_timezone)
     return redirect("/admin/branding")
 
+@app.post('/admin/email-settings')
+def email_settings(request: Request,data=Depends(form)):
+    require_admin(request)
+    enabled=data.get('force_email_verification')=='on'
+    set_config(request.state.db,'force_email_verification','true' if enabled else 'false')
+    request.state.db.commit()
+    request.state.audit_action='settings.email'
+    request.state.audit_detail='Force email verification: '+('On' if enabled else 'Off')
+    return redirect('/admin/emails?tab=templates#general-email-settings')
+
 @app.post("/admin/smtp")
 def admin_smtp(request: Request, data=Depends(form)):
     require_admin(request)
@@ -1071,6 +1119,8 @@ def menu_save(request: Request, data=Depends(form)):
     item = db.get(MenuItem, int(data["id"])) if data.get("id") else MenuItem()
     if not item:
         raise HTTPException(404, 'Link not found')
+    audited_fields=('label','url','icon','icon_url','position','new_tab','monitor_status','menu_key','access_service')
+    audit_previous={key:getattr(item,key) for key in audited_fields}
     item.label = str(data.get("label_en") or data["label"]).strip()[:100]
     if not item.label:
         raise ValueError('Label required')
@@ -1106,6 +1156,8 @@ def menu_save(request: Request, data=Depends(form)):
     db.flush()
     if data.get("label_en") and data["label"]!=item.label:i18n.store_content(db,"menu:"+str(item.id)+":label",item.label,"fr",str(data["label"])[:100])
     db.commit()
+    changed=[key.replace('_',' ') for key in audited_fields if audit_previous[key]!=getattr(item,key)]
+    request.state.audit_detail='Application: '+item.label+' (#'+str(item.id)+')\nChanged settings: '+(', '.join(changed) or 'none')
     return redirect('/admin/design/home/howto/'+service_key if data.get('access_mode')=='howto' else '/admin/integrations/custom')
 
 @app.post("/admin/menu/delete")

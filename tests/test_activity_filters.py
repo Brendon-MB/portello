@@ -22,7 +22,7 @@ def test_activity_tabs_filter_before_pagination_and_preserve_filter_links(client
     maintenance=client.get('/admin/activity?filter=maintenance').text
     assert 'maintenance-filter-marker' in maintenance and 'legacy-maintenance-marker' in maintenance
     assert 'admin-filter-marker' not in maintenance and 'user-filter-marker' not in maintenance
-    assert '<th>Admin</th>' in maintenance
+    assert '<th>Initiating account</th>' in maintenance
     assert 'filter=maintenance&amp;all=' in maintenance
     assert 'filter=maintenance' in maintenance.split('Older')[0]
     assert 'General' in maintenance and 'User' in maintenance and 'Admin' in maintenance and 'Email' in maintenance and 'Maintenance' in maintenance

@@ -110,4 +110,7 @@ def claim(request,data):
     set_config(db,'onboarding_step','applications')
     db.delete(db.get(Config,'setup_owner_digest'))
     db.commit()
+    request.state.audit_actor=user
+    request.state.audit_subject=user.id
+    request.state.audit_action='setup.admin'
     return rotate(request,user)

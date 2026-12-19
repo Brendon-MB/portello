@@ -3,12 +3,11 @@
 <div class="admin-directory-grid">
 {% for title,description,icon,entries in [
 ('Personalize','Portal identity and experience','palette',[
-('/admin/branding','gem','Identity and logo','Portal name, logo and header'),
-('/admin/pages','table-columns','Page builder','Pages and application blocks'),
-('/admin/branding/themes','swatchbook','Themes and colors','Palettes, light and dark appearance'),
-('/admin/design/home/howto/emby','book-open','Access guides','Instructions for each device'),
-('/admin/footer','window-maximize','Footer','Additional links and content'),
-('/admin/translations','language','Languages and labels','Translations and language policy')]),
+('/admin/branding','gem','Identity and Logo','Portal name, logo and time zone'),
+('/admin/pages','table-columns','Page Builder','Create and edit pages'),
+('/admin/branding/themes','swatchbook','Themes and Colors','Palettes, light and dark appearance'),
+('/admin/design/home/howto/emby','book-open','Access Guides','Create and edit guides'),
+('/admin/translations','language','Languages and Labels','Translations and language policy')]),
 ('Manage access','Accounts and connected services','users',[
 ('/admin/users','user','Users','Accounts and individual permissions'),
 ('/admin/groups','users','Groups','Members and shared rules'),
@@ -16,12 +15,12 @@
 ('/admin/security','shield-halved','Security','Sign-in and access protection'),
 ('/admin/integrations','plug','Applications & API','Service configuration and connections')])
 ] %}
-<section class="card admin-directory-panel"><div class="admin-directory-panel-heading"><span class="admin-directory-icon"><i class="fa-solid fa-{{ icon }}" aria-hidden="true"></i></span><div><h2>{{ _(title) }}</h2><p>{{ _(description) }}</p></div></div><div class="admin-directory-links">{% for href,item_icon,label,detail in entries %}<a class="admin-directory-link" href="{{ href }}"><i class="fa-solid fa-{{ item_icon }}" aria-hidden="true"></i><span><strong>{{ _(label) }}</strong><small>{{ _(detail) }}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endfor %}{% if title=='Manage access' %}<div class="admin-directory-link admin-directory-placeholder" aria-hidden="true"><span></span><span><strong>&nbsp;</strong><small>&nbsp;</small></span><span></span></div>{% endif %}</div></section>
+<section class="card admin-directory-panel"><div class="admin-directory-panel-heading"><span class="admin-directory-icon"><i class="fa-solid fa-{{ icon }}" aria-hidden="true"></i></span><div><h2>{{ _(title) }}</h2><p>{{ _(description) }}</p></div></div><div class="admin-directory-links">{% for href,item_icon,label,detail in entries %}<a class="admin-directory-link" href="{{ href }}"><i class="fa-solid fa-{{ item_icon }}" aria-hidden="true"></i><span><strong>{{ _(label) }}</strong><small>{{ _(detail) }}</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>{% endfor %}</div></section>
 {% endfor %}
 </div>
 <h2 class="admin-directory-section-label">{{ _('Communicate and monitor') }}</h2>
 <div class="admin-directory-utilities"><section class="card"><a class="admin-directory-utility-title" href="/admin/emails"><i class="fa-solid fa-envelope" aria-hidden="true"></i><strong>{{ _('Email Settings') }}</strong><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><p>{{ _('Email delivery and message templates.') }}</p><div class="admin-directory-shortcuts"><a href="/admin/emails?tab=smtp">{{ _('SMTP server') }}</a><a href="/admin/emails?tab=templates">{{ _('Email templates') }}</a></div></section>
 <section class="card"><a class="admin-directory-utility-title" href="/admin/activity"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><strong>{{ _('Activity Logs') }}</strong><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><p>{{ _('Actions and results') }}</p></section>
-<section class="card"><a class="admin-directory-utility-title" href="/admin/maintenance"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i><strong>{{ _('Maintenance') }}</strong><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><p>{{ _('Schedule maintenance and manage service notices.') }}</p></section>
+<section class="card"><a class="admin-directory-utility-title" href="/admin/maintenance"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i><strong>{{ _('Maintenance') }}</strong><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><p>{{ _('Schedule maintenance and manage service notices.') }}</p><div class="admin-directory-shortcuts"><a href="/admin/maintenance/schedule">{{ _('Schedule') }}</a><a href="/admin/maintenance#add-notice">{{ _('Add Notice') }}</a></div></section>
 <section class="card"><a class="admin-directory-utility-title" href="/admin/updates"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><strong>{{ _('Portal Updates') }}</strong><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><p>{{ _('Installed version and new releases') }}</p></section></div>
 {% endblock %}

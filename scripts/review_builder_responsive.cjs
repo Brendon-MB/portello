@@ -32,6 +32,16 @@ const checkLayout=require('./builder_layout_checks.cjs');
    for(const device of ['390px','768px','100%']){
     await page.locator(`[data-width="${device}"]`).click();await page.waitForTimeout(350);
     assert.deepEqual(await page.evaluate(checkLayout),[],`${width}/${device}`);
+    const preview=await page.locator('#studio-preview').evaluate(frame=>({width:frame.contentWindow.innerWidth,scale:frame.getBoundingClientRect().width/frame.clientWidth,wrapHeight:frame.parentElement.clientHeight,height:frame.clientHeight}));
+    assert.equal(preview.width,device==='100%'?1200:parseInt(device,10),`Preview breakpoint ${width}/${device}`);
+    assert(Math.abs(preview.wrapHeight-preview.height*preview.scale)<2,`Preview height ${width}/${device}`);
+    const block=page.frameLocator('#studio-preview').locator('.portal-main [data-block-id]').first();
+    if(await block.count()){
+     const id=await block.getAttribute('data-block-id'),box=await block.boundingBox();
+     await page.mouse.click(box.x+box.width/2,box.y+Math.min(20,box.height/2));
+     assert(await block.evaluate(el=>el.dataset.selected==='true'),`Scaled selection ${id} at ${width}/${device}`);
+    }
+
    }
   }
   await page.setViewportSize({width:640,height:1000});

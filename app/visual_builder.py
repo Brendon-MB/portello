@@ -210,9 +210,12 @@ def edit(request:Request,page:str,action:str,data=Depends(form)):
             from .bazarr_subtitles import account_context
             return render(request,'account.html',layout=value,visual_preview=True,bazarr_subtitles=account_context(db,request.state.user))
         return render(request,'system_page.html' if page in SYSTEM_FORMS else 'home.html',layout=value,visual_preview=True,anonymous_preview=page in ('login','forgot','reset'),token='preview' if page=='reset' else '')
+    before=load(db,page,True)
+    from .audit import layout_changes
+    changes=layout_changes(before,value)
     save(db,page,value,int(data.get('version','-1')),action=='publish')
     request.state.audit_action='POST /admin/design/'+page+'/'+action
-    request.state.audit_detail={'login':'Login screen','home':'Home','footer':'Footer'}.get(page,'Page')+' · '+str(len(value['blocks']))+' blocks'
+    request.state.audit_detail=page+' · '+str(len(value['blocks']))+' blocks\n'+changes
 
     return {'version':version(db,page),'layout':value,'publication_state':publication_state(db,page),**({'header_missing':__import__('app.header',fromlist=['missing']).missing(value)} if page=='header' else {}),**({'account_missing':__import__('app.account_blocks',fromlist=['missing_required']).missing_required(db,value)} if page=='account' else {})}
 
