@@ -1,3 +1,5 @@
+> Archived development/release notes. These describe the original build and are not current deployment instructions. See [UPGRADING.md](../../UPGRADING.md).
+
 # Deploy Portello 0.8.6
 
 This is the consolidated release source. It includes the original 0.8.6 changes and all subsequent changes requested in this conversation. The complete patch targets the uploaded 0.8.5 source. Do not apply the older individual 0.8.6 patches on top of this package.

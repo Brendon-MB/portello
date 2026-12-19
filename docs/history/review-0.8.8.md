@@ -1,3 +1,5 @@
+> Archived development/release notes. These describe the original build and are not current deployment instructions. See [UPGRADING.md](../../UPGRADING.md).
+
 # Portello 0.8.8 Public Beta — Review Notes
 
 This beta packages the changes reviewed after 0.8.7. The main review priority is the reorganised newsletter builder. Newsletter block functions have **not yet been fully reviewed by the user** after these editor changes.

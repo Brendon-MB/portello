@@ -38,3 +38,19 @@ deployment/private/
 **/repository.git/
 *.patch
 *.bundle
+
+# Development/release material is not part of the runtime image.
+docs
+*.md
+!THIRD_PARTY_NOTICES.md
+*.ps1
+requirements-dev.txt
+compose*.yaml
+deployment
+.env.example
+.env.windows.example
+.gitattributes
+.gitignore
+VALIDATION.md
+scripts/*
+!scripts/smoke.py

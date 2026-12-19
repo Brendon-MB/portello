@@ -113,3 +113,7 @@ body :is(.tabs,.admin-tabs,.studio-pages,.user-tabs,.admin-navigation) a:focus-v
 @media(max-width:1000px){.mail-studio .mail-template-selector{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto}.mail-studio .mail-template-selector>.button{grid-column:1/-1;justify-self:start}.mail-studio .mail-heading{align-items:flex-start;flex-wrap:wrap}}
 @media(max-width:800px){.updates-overview{grid-template-columns:minmax(0,1fr)}.permission-category-libraries .policy-choices{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.mail-studio .mail-template-selector{grid-template-columns:minmax(0,1fr)}.mail-studio .mail-template-selector>.button{grid-column:auto}.mail-studio .mail-template-selector>button{justify-self:start}.mail-studio .studio-toolbar>div{flex-basis:100%}.mail-studio .studio-toolbar button{height:auto;min-height:40px;padding:8px 12px;white-space:normal}.release-entry>summary{flex-wrap:wrap;gap:8px 12px}.release-entry>summary>.hint{font-size:11px}.is-admin .updates-overview>.card{padding:18px}.release-entry-content{padding-inline:12px}.installed-version{font-size:11px}}
+
+/* Destructive feedback retains the site's danger palette, including success. */
+button.danger.is-deleting,button.is-deleting{background:transparent!important;border-color:color-mix(in srgb,var(--status-bad,#eea5b1) 60%,var(--surface))!important;color:var(--status-bad,#eea5b1)!important}
+button.is-deleting .button-feedback.is-success{color:inherit;background:none;border:0;box-shadow:none}

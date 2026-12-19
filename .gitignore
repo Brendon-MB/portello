@@ -20,17 +20,11 @@ bootstrap.json
 *.pem
 *.key
 
-screenshots/*
-!screenshots/*-refined.png
+# Local visual-review captures are not source files.
+screenshots/
 
-!screenshots/*-v032.png
-
-!screenshots/*-v040.png
-
-!screenshots/*-v041.jpg
-
-# Personal deployment files must remain outside published project history.
-deployment/private/
+# One reusable build helper; do not accumulate per-release scripts.
+Build-*.ps1
 
 # Private deployment and history-cleanup material must not be published.
 deployment/private/

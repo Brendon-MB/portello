@@ -1,3 +1,5 @@
+> Archived development/release notes. These describe the original build and are not current deployment instructions. See [UPGRADING.md](../../UPGRADING.md).
+
 # Portello 0.8.3 Public Beta review
 
 This release refines the 0.8.2 maintenance feature and centralizes date formatting. It retains existing pages, branding, user accounts and notices.

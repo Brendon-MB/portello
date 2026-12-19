@@ -144,5 +144,6 @@
  document.addEventListener('submit',()=>close(),true);
  document.addEventListener('scroll',e=>{if(opened&&!opened.menu.contains(e.target))close()},true);
  window.addEventListener('resize',()=>close());
+ window.PortelloSelect={refresh(select){const item=widgets.get(select);if(item)update(item);}};
  scan();
 })();

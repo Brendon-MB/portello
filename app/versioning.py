@@ -17,6 +17,17 @@ def number(value):
     if not match: raise ValueError('Invalid release version')
     return tuple(map(int, match.groups()))
 
+# Retired private-beta labels must not appear newer after the Portello reset.
+RETIRED_BETAS = {f'0.8.{n}': (0, 1, n) for n in range(7)} | {'0.8.7': (0, 2, 0), '0.8.8': (0, 2, 1)}
+RETIRED_FORK_TAGS = {f'0.6.{n}' for n in range(5)} | {f'0.7.{n}' for n in range(7)}
+
+def release_number(value):
+    parsed = number(value)
+    tag = value.removeprefix('v')
+    if tag in RETIRED_FORK_TAGS:
+        return (0, 0, 0)
+    return RETIRED_BETAS.get(tag, parsed)
+
 def status(db):
     try: result = json.loads(config(db, 'release_check', '{}'))
     except (ValueError, TypeError): result = {}
@@ -24,8 +35,8 @@ def status(db):
     result.setdefault('state', 'unchecked')
     # Availability belongs to this installed version, not the process that cached it.
     try:
-        remote=number(result.get('version',''))
-        result['available']=remote>number(VERSION)
+        remote=release_number(result.get('version',''))
+        result['available']=remote>release_number(VERSION)
         result['url']=RELEASES+'/tag/v'+result['version'].lstrip('v')
     except (ValueError,TypeError):result['available']=False
     result['enabled'] = config(db, 'release_checks_enabled', 'true') == 'true'
@@ -46,9 +57,9 @@ def check(db, force=False):
     if not force and (not previous['enabled'] or (previous.get('checked_version')==VERSION and now - previous.get('checked_at', 0) < delay)): return previous
     try:
         with httpx.Client(timeout=5, trust_env=False, follow_redirects=False, headers={'Accept':'application/vnd.github+json', 'User-Agent':'Portello/'+VERSION}) as client:
-            release = read_json(client, '/releases/latest'); tag = release['tag_name']; remote = number(tag)
+            release = read_json(client, '/releases/latest'); tag = release['tag_name']; remote = release_number(tag)
             if release.get('draft') or release.get('prerelease'): raise ValueError('Not a stable release')
-            available = remote > number(VERSION)
+            available = remote > release_number(VERSION)
             result = {'state':'success', 'available':available, 'checked_at':now, 'checked_version':VERSION, 'version':tag.lstrip('v'), 'url':RELEASES+'/tag/'+tag}
         log.info('Release check complete update_available=%s', available)
     except (httpx.HTTPError, ValueError, KeyError, TypeError):

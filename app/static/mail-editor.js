@@ -29,7 +29,7 @@
  function select(b){
   selected=b;for(const x of canvas.children)x.toggleAttribute('data-selected',x===b);props.replaceChildren(make('h2','Block settings'));
   const tools=make('div');tools.className='studio-buttons';tools.append(button('Move up ↑',()=>{if(b.previousElementSibling)canvas.insertBefore(b,b.previousElementSibling);sync();}),button('Move down ↓',()=>{if(b.nextElementSibling)canvas.insertBefore(b.nextElementSibling,b);sync();}),button('Duplicate',()=>{const c=b.cloneNode(true);b.after(c);wire();select(c);sync();}),button('Delete',()=>{const next=b.nextElementSibling||b.previousElementSibling;b.remove();selected=null;wire();if(next)select(next);else props.replaceChildren(make('h2','Block settings'),make('p','Select a block to configure it.'));sync();}));props.append(tools);
-  const type=kind(b);
+  const type=kind(b);let formattingEditor;
   if(type==='image'){
    field('Image description',b.alt,v=>b.alt=v);
    const width=field('Image width (px)',b.getAttribute('width')||parseInt(b.style.width,10)||600,(v,i)=>{const n=Number(v),ok=Number.isInteger(n)&&n>=1&&n<=1200;i.setCustomValidity(ok?'':t('Image width (px)'));if(ok){b.width=n;b.style.width=n+'px';b.style.height='auto';b.removeAttribute('height');b.style.maxWidth='100%';}},'number');width.min='1';width.max='1200';
@@ -38,15 +38,15 @@
   else if(type==='spacer'){const i=field('Spacing (px)',parseInt(b.style.lineHeight,10)||24,(v,input)=>{const n=Number(v),ok=Number.isInteger(n)&&n>=4&&n<=120;input.setCustomValidity(ok?'':t('Spacing (px)'));if(ok)b.style.lineHeight=n+'px';},'number');i.min='4';i.max='120';}
   else if(type==='button'){field('Button label',b.textContent,v=>b.textContent=v);field('Link URL',b.getAttribute('href'),(v,i)=>{const ok=v==='{link}'||valid(v);i.setCustomValidity(ok?'':form.dataset.invalidUrl);if(ok)b.setAttribute('href',v);});}
   else{
-   const l=make('div'),box=make('div');box.className='mail-text-edit';box.contentEditable='true';box.setAttribute('role','textbox');box.setAttribute('aria-label',t('Text'));box.innerHTML=b.innerHTML;box.oninput=()=>{b.innerHTML=box.innerHTML;sync();};
+   const l=make('div'),box=make('div');box.className='mail-text-edit';box.contentEditable='true';box.setAttribute('role','textbox');box.setAttribute('aria-label',t('Text'));box.innerHTML=b.innerHTML;box.style.fontWeight=getComputedStyle(b).fontWeight;box.oninput=()=>{b.innerHTML=box.innerHTML;sync();};
    box.onclick=e=>{if(e.target.closest('a'))e.preventDefault();};
-   const formatting=make('div');formatting.className='editor-tools';const editor=window.PortelloFormatting.mount(box,formatting,t,value=>{b.innerHTML=value;sync();});l.append(formatting,box);props.append(l);
+   const formatting=make('div');formatting.className='editor-tools';const editor=window.PortelloFormatting.mount(box,formatting,t,value=>{b.innerHTML=value;sync();},{defaultColor:()=>b.style.color||'#222222',defaultAlign:()=>b.style.textAlign||'left'});formattingEditor=editor;l.append(formatting,box);props.append(l);
    const variables=make('div');variables.className='preset-variables';variables.setAttribute('aria-label',t('Variables'));
    for(const key of ['app_name','username','link','minutes','series_title','season','maintenance_title','maintenance_reason']){const control=button('{'+key+'}',()=>editor.insertText('{'+key+'}'));control.onmousedown=e=>e.preventDefault();variables.append(control);}props.append(variables);
   }
   if(type==='button')field('Background color',b.style.backgroundColor||'#167cdb',v=>b.style.backgroundColor=v,'color');
-  if(!['image','divider','spacer'].includes(type))field('Text color',b.style.color||'#222222',v=>b.style.color=v,'color');
-  const l=make('label','Alignment'),align=make('select');for(const key of ['left','center','right']){const o=make('option',key);o.value=key;o.selected=key===(b.style.textAlign||'left');align.append(o);}align.onchange=()=>{b.style.textAlign=align.value;if(type==='image'||type==='button'){b.style.display=type==='image'?'block':'table';b.style.marginLeft=align.value==='left'?'0':'auto';b.style.marginRight=align.value==='right'?'0':'auto';}sync();};l.append(align);props.append(l);
+  if(!['image','divider','spacer'].includes(type))field('Block Text Colour',b.style.color||'#222222',v=>{b.style.color=v;formattingEditor?.refresh();},'color');
+  const l=make('label','Alignment'),align=make('select');for(const key of ['left','center','right']){const o=make('option',key);o.value=key;o.selected=key===(b.style.textAlign||'left');align.append(o);}align.onchange=()=>{b.style.textAlign=align.value;formattingEditor?.refresh();if(type==='image'||type==='button'){b.style.display=type==='image'?'block':'table';b.style.marginLeft=align.value==='left'?'0':'auto';b.style.marginRight=align.value==='right'?'0':'auto';}sync();};l.append(align);props.append(l);
  }
  function add(type,before=null){
   setView('edit');let b;if(type==='image'||type==='logo'){b=make('img');b.alt=type==='logo'?form.dataset.appName:t('Image');if(type==='logo'&&form.dataset.logo)b.setAttribute('src',form.dataset.logo);b.width=type==='logo'?200:600;b.style.maxWidth='100%';}

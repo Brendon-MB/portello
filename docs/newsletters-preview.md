@@ -4,9 +4,9 @@ Included in 0.8.8 Public Beta. Newsletter delivery and scheduling are outside th
 
 ## Newsletter editor
 
-Newsletters is between Email and Maintenance in the admin sidebar. The landing page groups saved template buttons into Admin News Templates and Media News Templates. The Admin News and Media News submenu links show their matching panel. Choose a saved template button to open its editor, or create a reusable template. The builder supports drag-and-drop ordering, move buttons, duplication, deletion, undo/redo and saving. Concurrent stale saves are rejected.
+Newsletters is between Email and Maintenance in the admin sidebar. The landing page groups saved template buttons into Admin News Templates and Media News Templates. The Admin News and Media News submenu links show their matching panel. Choose a saved template button to open its editor, or create a reusable template. The edit view is a white, rendered email canvas with selectable message blocks, using the same renderer as Message Preview. Text and headings use the email editor’s shared rich-text toolbar, with variable insertion, colours and alignment. Data blocks display labelled sample content while editing; live statistics load only on an explicit Message Preview request. The builder supports drag-and-drop ordering, move buttons in Block Settings, duplication, deletion, undo/redo and saving. Concurrent stale saves are rejected.
 
-Admin News supports headings, sanitised HTML text, uploaded images/logos, link buttons, dividers and spacing. Media News adds viewing summaries, movies, series, Recently Added Albums and Most Played Artists. Data blocks offer personal/overall scope, last 7/30 days and top/latest 5/10 entries.
+Admin News supports headings, sanitised HTML text, separate uploaded Image and automatic site Logo blocks, link buttons, dividers and spacing. Media News adds viewing summaries, movies, series, Recently Added Albums and Most Played Artists. Data blocks offer personal/overall scope, last 7/30 days and top/latest 5/10 entries.
 
 Choose Sample data to try the layout without Tracearr. Samples and their illustrative cover cards are explicitly marked. Choose Live Tracearr data and a recipient to check configured integrations. Movie/show covers are portrait; album/artist artwork is square. Missing or inaccessible artwork shows a placeholder while retaining the title and ranking. Live failures never substitute sample data.
 
@@ -60,3 +60,7 @@ This preview saves drafts and renders previews only: no campaign recipients, sch
 ## Validation
 
 The final 0.8.7 suite passed: **976 passed, 1 skipped**. Isolated HTTP/SMTP smoke, migration preservation, source syntax, template parsing and release safety checks passed. See `VALIDATION.md` for details. Browser and Outlook rendering checks remain outstanding.
+
+## Live-preview resilience
+
+Successful live block aggregates are cached for 60 seconds, scoped to the current connections, selected user, native permissions and statistics preference. During a brief transport outage, a successful result less than ten minutes old can be shown with an explicit timestamped warning. Authentication, identity, consent and unsupported-response failures do not use that fallback; live failures never turn into sample data. Covers load in a bounded four-worker pool with independent database sessions and per-item limits. A failed cover retains its title/ranking and does not discard other blocks. Canonical overall artwork resolves active copies only on the selected server, and uses the supported Emby `/Items?Ids=...` lookup.

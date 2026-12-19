@@ -350,7 +350,7 @@ async def context(request: Request, call_next):
             effective=request.state.user
             context_detail=getattr(request.state,'audit_context','')
             if context_detail:request.state.audit_detail='\n'.join(filter(None,[context_detail,getattr(request.state,'audit_detail','')]))
-            if request.url.path!='/theme.css' and not request.url.path.startswith('/media/icons/'):
+            if request.url.path!='/theme.css' and not request.url.path.startswith('/media/icons/') and not (getattr(request.state,'audit_transient_preview',False) and response.status_code<400):
                 await run_in_threadpool(record,actor.id if actor else None,getattr(request.state,'audit_subject',effective.id if effective else None),getattr(request.state,'audit_action',request_action(request)),response.status_code,getattr(request.state,'audit_detail',''),request_ip(request))
         return response
 

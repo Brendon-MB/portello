@@ -1,3 +1,5 @@
+> Archived development/release notes. These describe the original build and are not current deployment instructions. See [UPGRADING.md](../../UPGRADING.md).
+
 # Portello 0.8.7 — testing checklist
 
 This release combines the 0.8.6 review fixes with the initial newsletter builder and music activity options. Apply the complete patch once to the matching 0.8.6 checkout. Back up test data before migration 0040.

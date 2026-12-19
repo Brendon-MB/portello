@@ -4,8 +4,8 @@ const path=require('path');
 const http=require('http');
 const {once}=require('events');
 const checkBuilderLayout=require('./builder_layout_checks.cjs');
-const widths=process.env.GATEARR_REVIEW_WIDTHS?.split(',').map(Number)||[1440,390];
-const screens=process.env.GATEARR_REVIEW_SCREENS?.split(',')||['users','account','group','home','admin','themes','widgets','integrations','mail','builder','guides','translations','mail-log','bazarr','subtitle-account','subtitle-locked','subtitle-permanent'];
+const widths=process.env.PORTELLO_REVIEW_WIDTHS?.split(',').map(Number)||[1440,390];
+const screens=process.env.PORTELLO_REVIEW_SCREENS?.split(',')||['users','account','group','home','admin','themes','widgets','integrations','mail','builder','guides','translations','mail-log','bazarr','subtitle-account','subtitle-locked','subtitle-permanent'];
 const dest=path.resolve(process.argv[2]||'theme-review');
 const assets=path.resolve(__dirname,'../app/static');
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
@@ -29,7 +29,7 @@ const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.png'
  server.listen(0,'127.0.0.1');await once(server,'listening');
  let browser;
  try{
- browser=await chromium.launch({headless:true,...(process.env.GATEARR_CHROME_PATH?{executablePath:process.env.GATEARR_CHROME_PATH}:{})});
+ browser=await chromium.launch({headless:true,...(process.env.PORTELLO_CHROME_PATH?{executablePath:process.env.PORTELLO_CHROME_PATH}:{})});
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));const results=[];
  for(const preset of ['boreal','electric-lime','neon-rose'])for(const mode of ['dark','light'])for(const width of widths)for(const screen of screens){
   const name=preset+'-'+mode+'-'+screen;
@@ -87,12 +87,12 @@ const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.png'
    }
    const overflow=[...document.querySelectorAll('main .card,main .structured-account,.portal-widget,.users-toolbar,.account-section,.group-language-panel,.builder-surface,.integration-overview,.admin-directory-panel,.admin-directory-utilities>.card,.mail-log-table')].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.right>document.documentElement.clientWidth+2;}).map(el=>el.className);
    const inspectorLayout=[...document.querySelectorAll('.application-choice-fields:not([hidden]) label.check')].filter(e=>e.getBoundingClientRect().width).map(e=>{
-    const text=e.querySelector('.check-label')?.getBoundingClientRect(),control=e.querySelector('.gatearr-switch')?.getBoundingClientRect();
+    const text=e.querySelector('.check-label')?.getBoundingClientRect(),control=e.querySelector('.portello-switch')?.getBoundingClientRect();
     return !text||!control||Math.abs((text.top+text.bottom-control.top-control.bottom)/2)>2||text.right>control.left+1;
    }).some(Boolean);
    const inspector=document.querySelector('.studio-inspector');
    const inspectorOverflow=!!inspector&&inspector.scrollWidth>inspector.clientWidth+2;
-   return {inspectorLayout,inspectorOverflow,viewport:document.documentElement.clientWidth,pageWidth:document.documentElement.scrollWidth,overflow,failures,switches:document.querySelectorAll('.gatearr-switch').length,rawChecks:document.querySelectorAll('input[type=checkbox]:not(.gatearr-switch input)').length};
+   return {inspectorLayout,inspectorOverflow,viewport:document.documentElement.clientWidth,pageWidth:document.documentElement.scrollWidth,overflow,failures,switches:document.querySelectorAll('.portello-switch').length,rawChecks:document.querySelectorAll('input[type=checkbox]:not(.portello-switch input)').length};
   });
   const builderIssues=await page.evaluate(checkBuilderLayout);
   results.push({preset,mode,width,screen,...check,builderIssues});

@@ -1,13 +1,13 @@
 // This fixture publishes test blocks: run ONLY against a disposable local review copy.
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
 (async()=>{
- const base=process.env.GATEARR_REVIEW_URL,session=process.env.GATEARR_REVIEW_SESSION;
- assert(base&&session,'Set GATEARR_REVIEW_URL and GATEARR_REVIEW_SESSION for a disposable review copy.');
+ const base=process.env.PORTELLO_REVIEW_URL,session=process.env.PORTELLO_REVIEW_SESSION;
+ assert(base&&session,'Set PORTELLO_REVIEW_URL and PORTELLO_REVIEW_SESSION for a disposable review copy.');
  const target=new URL(base);assert(['localhost','127.0.0.1'].includes(target.hostname)&&target.port!=='8855','Do not run against the main demo or a production installation.');
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{})});
  try{
   const ctx=await browser.newContext({viewport:{width:1440,height:1000}});
-  await ctx.addCookies([{name:'gatearr_session',value:JSON.parse(fs.readFileSync(session)).cookie,url:base}]);
+  await ctx.addCookies([{name:'portello_session',value:JSON.parse(fs.readFileSync(session)).cookie,url:base}]);
   const page=await ctx.newPage();await page.goto(base+'/admin/design/home');
   const csrf=await page.locator('#studio-csrf').inputValue();
   const upload=await ctx.request.post(base+'/admin/assets',{headers:{Origin:base,Accept:'application/json'},multipart:{csrf,icon_file:{name:'alignment.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="0 0 80 40"><rect width="80" height="40" fill="#159eff"/></svg>')}}});

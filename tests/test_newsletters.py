@@ -66,8 +66,8 @@ def test_popular_rank_uses_tracearr_plays_viewers_watchtime_and_complete_ties(mo
     calls=[]
     def row(ident,title,plays,viewers,watch):return dict(media_id=ident,title=title,plays=plays,unique_users=viewers,watch_time_ms=watch)
     pages=[{'data':[row('a','More plays',20,1,1),row('b','Shorter tie',10,2,3)],'meta':{'nextCursor':'next'}},{'data':[row('c','More viewers',10,4,1),row('d','Longer tie',10,2,10)],'meta':{}}]
-    def request(client,method,path,params):
-        calls.append(dict(params));assert path=='api/v2/public/top-media';return pages.pop(0)
+    def request(client,method,path,params,timeout):
+        calls.append(dict(params));assert path=='api/v2/public/top-media' and timeout==15;return pages.pop(0)
     monkeypatch.setattr(newsletters,'api_request',request)
     result=newsletters.top_media(None,'server-1','movie',30,3)
     assert [r['title'] for r in result]==['More plays','More viewers','Longer tie']
@@ -90,6 +90,10 @@ def test_live_data_uses_selected_recipient_and_rejects_unmapped_identity(client,
     monkeypatch.setattr(newsletters.tracearr,'history',history)
     result=post(client,path+'/preview',{'payload':json.dumps(value),'mode':'live','user_id':uid},path).json()
     assert seen==[uid] and 'Personal show' in result['html']
+    # Simulate a new fetch after the short-lived live snapshot expires.
+    with SessionLocal() as db:
+        from app.models import PortalCache
+        db.query(PortalCache).update({'checked_at':0});db.commit()
     def reject(*args,**kwargs):raise newsletters.SyncError('identity_mismatch')
     monkeypatch.setattr(newsletters.tracearr,'history',reject)
     result=post(client,path+'/preview',{'payload':json.dumps(value),'mode':'live','user_id':uid},path).json()

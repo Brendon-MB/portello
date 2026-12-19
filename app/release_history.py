@@ -2,14 +2,8 @@
 import re
 
 TITLES = {
-    '0.8': 'Portello Public Beta',
-    '0.7': 'Portal improvements',
-    '0.6': 'Gatearr fork development',
-    '0.5': 'Page builder',
-    '0.4': 'Personalization and user experience',
-    '0.3': 'Visual studio and administration',
-    '0.2': 'Administration, assistance and integrations',
-    '0.1': 'First public release',
+    '0.2': 'Newsletters and Email Editing',
+    '0.1': 'Portello Public Beta',
 }
 
 
@@ -53,8 +47,4 @@ def grouped(entries, installed):
                 item['items'].append(feature)
         group['features'] = list(merged.values())
     result = list(groups.values())
-    installed_date = unique.get(ceiling, {}).get('date') or ''
-    archives = [entry for entry in entries if entry.get('archive') and re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(entry.get('date', ''))) and entry['date'] <= installed_date]
-    if archives:
-        result.append({'version': 'Before 0.1', 'title': 'Gatearr origins', 'current': False, 'first': min(entry['date'] for entry in archives), 'last': max(entry['date'] for entry in archives), 'patches': [], 'features': [{'title': feature['title'], 'items': [{'text': feature['text'], 'version': entry['date']}]} for entry in archives for feature in entry.get('features', []) if isinstance(feature, dict) and isinstance(feature.get('title'), str) and feature['title'].strip() and isinstance(feature.get('text'), str) and feature['text'].strip()]})
     return result

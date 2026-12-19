@@ -2467,5 +2467,10 @@
   "Templates and previews only. No newsletter is sent from this editor.": "Templates and previews only. No newsletter is sent from this editor.",
   "Newsletter template deleted": "Newsletter template deleted",
   "Newsletter template created": "Newsletter template created",
-  "Newsletter template saved": "Newsletter template saved"
+  "Newsletter template saved": "Newsletter template saved",
+  "Block Text Colour": "Block Text Colour",
+  "Mixed colors": "Mixed Colours",
+  "Deleting…": "Deleting…",
+  "Deleted": "Deleted",
+  "Newsletters and Email Editing": "Newsletters and Email Editing"
 }

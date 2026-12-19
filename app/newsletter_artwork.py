@@ -6,11 +6,10 @@ raster images; the MIME helper converts these to CID attachments for email.
 import base64
 import hashlib
 import re
-import time
 import httpx
 from pathlib import Path
 from urllib.parse import quote
-from .emby import EmbyError, _ADMIN
+from .emby import EmbyError, EmbyUnavailable, _ADMIN
 from .integrations import SyncError, request as api_request
 from .widget_artwork import fetch_primary
 
@@ -33,14 +32,10 @@ class Artwork:
         self.db = db
         self.cache = {}
         self.used = 0
-        self.deadline = None
+        self.failure = None
 
     def cover(self, item, kind, user=None):
         """Return a private snapshot, or an explicit empty cover if unavailable."""
-        if self.deadline is None:
-            self.deadline = time.monotonic() + 20
-        if time.monotonic() > self.deadline:
-            return ''
         key = (kind, item.get('media_id'), item.get('item_id'), item['title'],
                item.get('server_id'), user.id if user else None)
         if key in self.cache:
@@ -48,22 +43,74 @@ class Artwork:
         value = ''
         try:
             native = self.resolve(item, kind, user)
-            if native and time.monotonic() <= self.deadline:
+            if native:
                 content, mime = fetch_primary(self.db, native, width=120,
                                               height=120 if kind in ('albums','artists') else 180,
                                               max_bytes=MAX_IMAGE_BYTES)
                 if self.used + len(content) <= MAX_TOTAL_BYTES:
                     self.used += len(content)
                     value = data_url(content, mime)
-        except (EmbyError, SyncError, ValueError, TypeError, KeyError, httpx.HTTPError):
+        except EmbyUnavailable:
+            self.failure='media_unavailable'
+        except SyncError as exc:
+            if exc.code in ('unavailable','authentication'):self.failure='tracearr_unavailable'
+        except (httpx.TimeoutException,httpx.NetworkError):
+            self.failure='media_unavailable'
+        except (EmbyError,ValueError,TypeError,KeyError,httpx.HTTPError):
             pass
         self.cache[key] = value
         return value
 
+
+    def populate(self, blocks, user=None):
+        """Fetch independent covers concurrently, without sharing ORM sessions.
+
+        Keep rankings when a cover fails. Stop queued calls after repeated failures from a
+        provider, while allowing the other provider's independent work to finish.
+        """
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Lock
+        from .db import SessionLocal
+        from .models import User
+        guard=Lock();failures={'media':0,'tracearr':0};jobs={}
+        for block in blocks:
+            for item in block.get('items',[]):
+                personal=user if block.get('scope')=='user' else None
+                key=(block['kind'],item.get('media_id'),item.get('item_id'),item['title'],item.get('year'),item.get('server_id'),personal.id if personal else None)
+                if key not in jobs:jobs[key]=(dict(item),block['kind'],personal.id if personal else None)
+        def load(job):
+            item,kind,uid=job
+            with guard:
+                if failures['media']>=4 or (item.get('media_id') and failures['tracearr']>=4):return '',0
+            with SessionLocal() as db:
+                personal=db.get(User,uid) if uid is not None else None
+                if uid is not None and (not personal or not personal.active or personal.emby_missing or not personal.emby_id):return '',0
+                worker=Artwork(db);cover=worker.cover(item,kind,personal)
+                with guard:
+                    if worker.failure=='media_unavailable':failures['media']+=1
+                    elif worker.failure=='tracearr_unavailable':failures['tracearr']+=1
+                    else:
+                        failures['media']=0
+                        if item.get('media_id'):failures['tracearr']=0
+                return cover,worker.used
+        with ThreadPoolExecutor(max_workers=4,thread_name_prefix='newsletter-cover') as pool:
+            results=dict(zip(jobs,pool.map(load,jobs.values())))
+        for key,(cover,size) in results.items():
+            if self.used+size<=MAX_TOTAL_BYTES:self.used+=size;self.cache[key]=cover
+            else:self.cache[key]=''
+        missing=False
+        for block in blocks:
+            for item in block.get('items',[]):
+                personal=user if block.get('scope')=='user' else None
+                key=(block['kind'],item.get('media_id'),item.get('item_id'),item['title'],item.get('year'),item.get('server_id'),personal.id if personal else None)
+                item['cover']=self.cache.get(key,'');missing=missing or not item['cover']
+        return missing
+
+
     def resolve(self, item, kind, user):
         from .main import emby
         expected = {'movies': 'Movie', 'series': 'Series', 'albums': 'MusicAlbum', 'artists': 'MusicArtist'}[kind]
-        ident = item.get('item_id')
+        ident = item.get('item_id');canonical=False
         if item.get('media_id'):
             # Overall ranks identify canonical Tracearr media. Resolve only an
             # active copy on the already selected media server, never another server.
@@ -74,8 +121,10 @@ class Artwork:
                 return None
             with tracearr.connection(self.db) as client:
                 result = api_request(client, 'GET', 'api/v2/public/media/' + quote(media_id, safe=''))
-            if not isinstance(result, dict) or result.get('id') != media_id:
-                return None
+            if not isinstance(result,dict) or not ID.fullmatch(str(result.get('id',''))):return None
+            aliases=result.get('merged_ids',[])
+            if result['id']!=media_id and (not isinstance(aliases,list) or media_id not in aliases):return None
+            canonical=True
             copies = result.get('availability')
             if not isinstance(copies, list):
                 return None
@@ -90,8 +139,14 @@ class Artwork:
             return None
         prefix = '/Users/' + quote(user.emby_id, safe='') + '/Items' if user and user.emby_id else '/Items'
         if ident:
-            result = emby.request('GET', prefix + '/' + quote(str(ident), safe=''), token=_ADMIN, timeout=4)
-            matches = [result] if isinstance(result, dict) and str(result.get('Id')) == str(ident) else []
+            if user and user.emby_id:
+                result=emby.request('GET',prefix+'/'+quote(str(ident),safe=''),token=_ADMIN,timeout=4)
+                matches=[result] if isinstance(result,dict) and str(result.get('Id'))==str(ident) else []
+            else:
+                # Emby exposes /Items?Ids=... for an unscoped item lookup,
+                # not GET /Items/{id}. Personal lookups remain user-scoped.
+                result=emby.request('GET','/Items',token=_ADMIN,timeout=4,params={'Ids':str(ident),'IncludeItemTypes':expected,'Limit':2})
+                matches=[m for m in result.get('Items',[]) if isinstance(m,dict) and str(m.get('Id'))==str(ident)] if isinstance(result,dict) else []
         elif user and user.emby_id:
             result = emby.request('GET', prefix, token=_ADMIN, timeout=4, params={
                 'SearchTerm': item['title'], 'IncludeItemTypes': expected,
@@ -101,8 +156,8 @@ class Artwork:
         else:
             return None
         matches = [m for m in matches if isinstance(m, dict) and m.get('Type') == expected
-                   and str(m.get('Name', '')).casefold() == item['title'].casefold()
-                   and (not item.get('year') or m.get('ProductionYear') == item['year'])
+                   and (canonical or str(m.get('Name','')).casefold()==item['title'].casefold())
+                   and (canonical or not item.get('year') or m.get('ProductionYear')==item['year'])
                    and ID.fullmatch(str(m.get('Id', '')))]
         return str(matches[0]['Id']) if len(matches) == 1 else None
 

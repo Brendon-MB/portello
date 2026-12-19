@@ -635,7 +635,7 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
 .group-media-permissions>.hint{margin:0 0 18px}
 
 /* Newsletter prototype shares the visual editors' card/palette vocabulary. */
-.newsletter-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.newsletter-toolbar button{margin:0}.newsletter-block{margin:0 0 14px;padding:20px;cursor:grab}.newsletter-block.is-selected{outline:2px solid var(--accent)}.newsletter-block-heading{display:flex;justify-content:space-between;gap:14px}.newsletter-block small,.newsletter-block p{color:var(--muted);font-size:12px}.newsletter-palette>button>i,.newsletter-palette>button>img{width:16px;height:16px;flex:0 0 16px;object-fit:contain;text-align:center}.newsletter-block-controls{margin:0 0 18px}.newsletter-block-controls button{font-size:12px}.newsletter-data-label{font-size:12px;text-align:center;color:var(--accent-label,var(--accent))}#newsletter-frame{display:block;border:0;width:640px;max-width:100%;height:950px;margin:0 auto;background:white;border-radius:12px}
+.newsletter-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.newsletter-toolbar button{margin:0}.newsletter-palette>button>i,.newsletter-palette>button>img{width:16px;height:16px;flex:0 0 16px;object-fit:contain;text-align:center}.newsletter-block-controls{margin:0 0 18px}.newsletter-block-controls button{font-size:12px}.newsletter-data-label{font-size:12px;text-align:center;color:var(--accent-label,var(--accent))}#newsletter-frame{display:block;border:0;width:640px;max-width:100%;height:950px;margin:0 auto;background:white;border-radius:12px}
 
 #users td,#users th{padding-top:10px;padding-bottom:10px}#users .user-name-avatar{margin:0}#users .sync-indicators{max-width:180px;flex-wrap:wrap}
 
@@ -646,9 +646,9 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
 #users thead th{text-align:center;text-transform:uppercase}
 #users .user-email-verified{white-space:nowrap}
 
-.newsletter-template-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:14px;align-items:end;margin:0 0 24px}.newsletter-template-fields label{margin:0;min-width:0}.newsletter-template-fields .button{margin:0}.newsletter-studio .newsletter-subject{display:block;margin:0 0 24px}.newsletter-editor-workspace .newsletter-palette>h2{text-align:center}.newsletter-editor-workspace .newsletter-palette>button{font-size:12px}.newsletter-stage{min-width:0}.newsletter-studio .newsletter-editor-message{max-width:none;margin:0 0 14px}.newsletter-editor-message:empty{display:none}.newsletter-editor-note{text-align:center;font-size:12px}.newsletter-inspector p{font-size:12px;overflow-wrap:anywhere}.newsletter-save-controls{justify-content:flex-end}
+.newsletter-template-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;margin:0 0 24px}.newsletter-template-fields label{margin:0;min-width:0}.newsletter-studio .newsletter-subject{display:block;margin:0 0 24px}.newsletter-editor-workspace .newsletter-palette>h2{text-align:center}.newsletter-editor-workspace .newsletter-palette>button{font-size:12px}.newsletter-stage{min-width:0}.newsletter-studio .newsletter-editor-message{max-width:none;margin:0 0 14px}.newsletter-editor-message:empty{display:none}.newsletter-editor-note{text-align:center;font-size:12px}.newsletter-inspector p{font-size:12px;overflow-wrap:anywhere}.newsletter-save-controls{justify-content:flex-end}
 @media(min-width:1000px){.newsletter-studio .newsletter-editor-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}}
-@media(max-width:900px){.newsletter-template-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.newsletter-template-fields .button{justify-self:start}}
+@media(max-width:900px){.newsletter-template-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.newsletter-template-fields{grid-template-columns:minmax(0,1fr)}}
 
 
@@ -664,3 +664,7 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
 /* Artist artwork keeps its name; label and play context share one caption row. */
 .widget-activity-metrics>.widget-artist{grid-template-rows:auto auto;align-self:stretch}.widget-artist>.widget-activity-value{display:flex;flex-direction:column;align-items:center;gap:8px}.widget-artist-caption{min-width:0;align-self:start}.widget-artist-caption>span{display:block;margin:0;line-height:1.4}.widget-artist-caption>.widget-quota-context{margin:4px 0 0;line-height:1.5;overflow-wrap:anywhere}
 .widget-artist>.widget-activity-value>.widget-series-title{max-width:100%}
+
+.newsletter-canvas-wrap{min-width:0}.newsletter-stage #newsletter-canvas{display:block;width:640px;max-width:100%;min-height:600px;height:600px;margin:0 auto;border:0;border-radius:8px;background:#fff}.newsletter-inspector .mail-text-edit{min-height:160px;overflow-wrap:anywhere;font-size:14px;line-height:1.6}.newsletter-inspector .editor-tools{margin-top:8px}.newsletter-inspector .preset-variables{margin:14px 0}
+
+.newsletter-template-fields>label>:is(input,select,.guided-select-trigger){height:40px;min-height:40px;box-sizing:border-box;margin:8px 0 0!important}

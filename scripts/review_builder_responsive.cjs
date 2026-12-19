@@ -3,10 +3,10 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
 const checkLayout=require('./builder_layout_checks.cjs');
 (async()=>{
  const base=process.argv[2],session=JSON.parse(fs.readFileSync(process.argv[3]));
- const browser=await chromium.launch({headless:true,...(process.env.GATEARR_CHROME_PATH?{executablePath:process.env.GATEARR_CHROME_PATH}:{})});
+ const browser=await chromium.launch({headless:true,...(process.env.PORTELLO_CHROME_PATH?{executablePath:process.env.PORTELLO_CHROME_PATH}:{})});
  try{
   const page=await browser.newPage(),errors=[],results=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.context().addCookies([{name:'gatearr_session',value:session.cookie,url:base}]);
+  await page.context().addCookies([{name:'portello_session',value:session.cookie,url:base}]);
   const ready=async()=>{await page.locator('#studio-palette button').first().waitFor();await page.frameLocator('#studio-preview').locator('.portal-main').waitFor();await page.waitForTimeout(250)};
   const geometry=()=>page.evaluate(()=>({columns:getComputedStyle(document.querySelector('.studio-workspace')).gridTemplateColumns,palette:getComputedStyle(document.querySelector('#studio-palette')).gridTemplateColumns,styles:[...document.querySelectorAll('head link[rel=stylesheet]')].map(e=>new URL(e.href).pathname)}));
   // Include both sides of legacy viewport breakpoints and the admin-sidebar collapse.

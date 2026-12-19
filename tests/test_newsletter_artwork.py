@@ -59,15 +59,15 @@ def test_overall_cover_only_resolves_active_copy_on_matching_server(client,fake,
         {'server_id':'server-1','server_type':'emby','rating_key':'correct','removed_at':None}]})
     calls=[]
     def metadata(method,path,**kw):
-        calls.append(path);return {'Id':'correct','Name':'Series','Type':'Series'}
+        calls.append((path,kw.get('params')));return {'Items':[{'Id':'correct','Name':'Series','Type':'Series'}]}
     monkeypatch.setattr(fake,'request',metadata,raising=False)
     monkeypatch.setattr(artwork,'fetch_primary',lambda *a,**kw:(png(),'image/png'))
     with SessionLocal() as db:
         helper=artwork.Artwork(db)
         assert helper.cover({'title':'Series','media_id':'canonical-1','server_id':'server-1'},'series')
-        assert calls==['/Items/correct']
+        assert calls==[('/Items',{'Ids':'correct','IncludeItemTypes':'Series','Limit':2})]
         assert helper.cover({'title':'Series','media_id':'canonical-1','server_id':'missing'},'series')==''
-        assert calls==['/Items/correct']
+        assert calls==[('/Items',{'Ids':'correct','IncludeItemTypes':'Series','Limit':2})]
 
 
 def test_missing_or_ambiguous_artwork_never_uses_another_title(client,fake,monkeypatch):

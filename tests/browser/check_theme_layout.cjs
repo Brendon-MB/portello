@@ -1,17 +1,17 @@
 // Read-only browser regression: run against an authenticated local review instance.
-// GATEARR_REVIEW_URL=http://localhost:8870 GATEARR_REVIEW_SESSION=/path/session.json node tests/browser/check_theme_layout.cjs
+// PORTELLO_REVIEW_URL=http://localhost:8870 PORTELLO_REVIEW_SESSION=/path/session.json node tests/browser/check_theme_layout.cjs
 const {chromium}=require('playwright');
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 (async()=>{
- const base=process.env.GATEARR_REVIEW_URL;
- const session=process.env.GATEARR_REVIEW_SESSION;
- assert(base&&session,'Set GATEARR_REVIEW_URL and GATEARR_REVIEW_SESSION for a local review instance.');
+ const base=process.env.PORTELLO_REVIEW_URL;
+ const session=process.env.PORTELLO_REVIEW_SESSION;
+ assert(base&&session,'Set PORTELLO_REVIEW_URL and PORTELLO_REVIEW_SESSION for a local review instance.');
  assert(['localhost','127.0.0.1'].includes(new URL(base).hostname),'Use an isolated local review instance.');
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{})});
  try{
   const context=await browser.newContext();
-  await context.addCookies([{name:'gatearr_session',value:JSON.parse(fs.readFileSync(session)).cookie,url:base}]);
+  await context.addCookies([{name:'portello_session',value:JSON.parse(fs.readFileSync(session)).cookie,url:base}]);
   const page=await context.newPage();
   for(const width of [320,390,640,900,1440]){
    await page.setViewportSize({width,height:1000});

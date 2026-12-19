@@ -1,3 +1,5 @@
+> Archived development/release notes. These describe the original build and are not current deployment instructions. See [UPGRADING.md](../../UPGRADING.md).
+
 # Portello 0.8.5 Public Beta Review
 
 ## Administration and Identity

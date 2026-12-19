@@ -1,3 +1,5 @@
+> Archived development/release notes. These describe the original build and are not current deployment instructions. See [UPGRADING.md](../../UPGRADING.md).
+
 # Portello 0.8.8 Public Beta — PowerShell Commands
 
 The complete patch targets the corrected **0.8.7 Public Beta** source. Apply it in the development Git checkout. Do not reapply older patches. These commands publish a commit with the consistent title **Release Portello 0.8.8 Public Beta**; the existing workflow uses that commit title for its run.

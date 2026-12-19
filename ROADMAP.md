@@ -1,4 +1,4 @@
-## 0.8.8 Public Beta evaluation
+## 0.2.2 Public Beta Evaluation
 
 Evaluate the revised reusable newsletter builder and all block functions. Next newsletter stages: manually composed/logged Admin News sends, routine Media News delivery, recipient selection, preferences/unsubscribe handling, scheduling and delivery feedback. Save/preview is the current capability. Cosmetic email-template design will be revisited separately; classic Outlook logo/button rendering has been confirmed by the tester.
 

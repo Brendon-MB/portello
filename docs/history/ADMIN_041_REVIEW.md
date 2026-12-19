@@ -1,3 +1,5 @@
+> Archived development/release notes. These describe the original build and are not current deployment instructions. See [UPGRADING.md](../../UPGRADING.md).
+
 # Gatearr 0.4.1 implementation and review
 
 The user approved the sidebar, capsule tabs and structured profile. This document records implementation details and validation boundaries for 0.4.1.

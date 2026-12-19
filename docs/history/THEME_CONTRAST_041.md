@@ -1,3 +1,5 @@
+> Archived development/release notes. These describe the original build and are not current deployment instructions. See [UPGRADING.md](../../UPGRADING.md).
+
 # Theme readability review — 0.4.1
 
 The approved capsule navigation remains the reference. The measurements below were made during the readability review. The approved Structured profile layout was subsequently integrated into the local functional demo; see ADMIN_041_REVIEW.md.

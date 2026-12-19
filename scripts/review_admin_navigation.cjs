@@ -3,10 +3,10 @@
 const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict');
 (async()=>{
  const base=process.argv[2],session=JSON.parse(fs.readFileSync(process.argv[3]));
- const browser=await chromium.launch({headless:true,...(process.env.GATEARR_CHROME_PATH?{executablePath:process.env.GATEARR_CHROME_PATH}:{})});
+ const browser=await chromium.launch({headless:true,...(process.env.PORTELLO_CHROME_PATH?{executablePath:process.env.PORTELLO_CHROME_PATH}:{})});
  try{
   const page=await browser.newPage(),errors=[],results=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.context().addCookies([{name:'gatearr_session',value:session.cookie,url:base}]);
+  await page.context().addCookies([{name:'portello_session',value:session.cookie,url:base}]);
   for(const width of [1440,780,390]){
    await page.setViewportSize({width,height:1000});await page.goto(base+'/admin');
    await page.evaluate(()=>window.originalNav=document.querySelector('.admin-navigation'));

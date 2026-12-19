@@ -1,3 +1,5 @@
+> Archived development/release notes. These describe the original build and are not current deployment instructions. See [UPGRADING.md](../../UPGRADING.md).
+
 # Prepare Portello 0.8.7 for testing
 
 The patch targets the deployed 0.8.6 source (the release applied and committed as `68aabff` on GitHub). Apply it in the existing development checkout, not the demo deployment folder. It contains all pending changes and the newsletter preview. Do not reapply the 0.8.6 patch.

@@ -1,12 +1,12 @@
 // Read-only interaction check on an authenticated local guide-builder review.
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
 (async()=>{
- const base=process.env.GATEARR_REVIEW_URL,session=process.env.GATEARR_REVIEW_SESSION;
- assert(base&&session,'Set GATEARR_REVIEW_URL and GATEARR_REVIEW_SESSION.');
+ const base=process.env.PORTELLO_REVIEW_URL,session=process.env.PORTELLO_REVIEW_SESSION;
+ assert(base&&session,'Set PORTELLO_REVIEW_URL and PORTELLO_REVIEW_SESSION.');
  assert(['localhost','127.0.0.1'].includes(new URL(base).hostname),'Use a local review instance.');
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{})});
  try{
-  const ctx=await browser.newContext();await ctx.addCookies([{name:'gatearr_session',value:JSON.parse(fs.readFileSync(session)).cookie,url:base}]);
+  const ctx=await browser.newContext();await ctx.addCookies([{name:'portello_session',value:JSON.parse(fs.readFileSync(session)).cookie,url:base}]);
   const page=await ctx.newPage();await page.goto(base+'/admin/design/home/howto/emby');
   const cards=page.locator('.journey-card');assert(await cards.count()>0,'Review requires published Emby choices.');
   for(const width of [320,390,640,900,1440]){

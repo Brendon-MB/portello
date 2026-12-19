@@ -1,51 +1,25 @@
-# Upgrading to 0.8.8 Public Beta
+# Upgrading to Portello 0.2.2 Public Beta
 
-Upgrade from the corrected 0.8.7 Public Beta using the complete 0.8.8 patch. Migration 0041 standardises editable placeholders to `{variable_name}` across email templates, newsletter templates and portal text. It converts supported dollar-style placeholders in saved content and translations automatically, preserving current translation source associations. `/admin/variables` and editor hints use the same syntax. Variables remain specific to the contexts documented there.
+This release follows the private betas formerly labelled 0.8.7 and 0.8.8. They are recorded as 0.2.0 and 0.2.1 in Portello's corrected history. The lower release number is an intentional version reset, not a database downgrade. See [version mapping](docs/history/version-reset.md).
 
-The earlier variable-name changes still apply: use `{series_title}`, `{maintenance_title}` and `{maintenance_reason}` for their respective notifications. This migration changes syntax, not unsupported old names such as `title` or `details`.
+Back up the **complete existing data volume**, Compose/environment files and running image digest before replacing the container. Preserve the existing secret key, `/data/bootstrap.json`, database filename, volume/bind mount, public URL and trusted proxies. Never run `docker compose down -v` on an existing deployment.
 
-Back up the persistent volume before upgrading. If rolling back to an earlier image, restore the matching pre-upgrade database backup as well; older email renderers expect dollar-style placeholders.
+The provided patch targets the former **0.8.8** source tree and includes the complete final 0.2.2 source changes. This final build contains every change since 0.8.7. Do not reapply the 0.8.8 patch. Review the patch in the development checkout before committing and pushing.
 
-Newsletter configurations are retained as reusable templates. Previously completed verification restoration and newsletter-test cleanup are not repeated by this release.
+- From former **0.8.8 / corrected 0.2.1**: migration head remains **0041**; no new migration is needed for this build.
+- From former **0.8.7 / corrected 0.2.0**: migration **0041** converts supported saved `${variable_name}` placeholders to `{variable_name}`, including associated translations. Use a source checkout at 0.8.8 before applying this patch, or install the published 0.2.2 image directly after backing up. Migrations apply automatically at container start.
+- Earlier saved `title` / `details` variables still need explicit names: `{series_title}`, `{maintenance_title}` and `{maintenance_reason}`. Migration 0041 changes supported syntax; it does not guess old variable meanings.
 
-See [0.8.8 review checklist](docs/review-0.8.8.md) and [deployment steps](docs/deploy-0.8.8.md).
+Newsletter templates, users, verification flags and existing issued token lifetimes are retained. Completed one-time verification restoration and test-template deletion are not repeated. Production verification policy still applies to administrators; the isolated demo default does not change a saved production policy.
 
----
+The old running 0.8.8 updater uses the former numeric sequence and may not advertise the lower-numbered replacement. Use the explicit image upgrade below; the 0.2.2 updater handles retired beta cache values.
 
-# Upgrading to 0.8.7
+After the workflow succeeds, pull **ghcr.io/brendon-mb/portello:0.2.2** and recreate only the Portello service using the existing deployment configuration. Do not replace the live Compose file with a fresh example. Verify health, the displayed version, sign-in, saved pages, email templates and newsletter previews before cleaning historical GitHub releases/runs.
 
-Upgrade from the deployed 0.8.6 source using the matching patch. Back up the complete persistent data volume before starting the new image. Migration 0040 preserves existing email verification flags and adds portal-use tracking plus per-token link lifetimes. Keep your current secret key, volume, public URL, trusted proxies and deployment configuration.
+Rollback requires restoring the previous image **and** its matching pre-upgrade data backup; do not assume an older image can interpret migrated content. Retain old image digests for rollback even after removing obsolete GitHub release labels.
 
-Saved email templates must replace `${title}` with `${series_title}` for series emails or `${maintenance_title}` for maintenance. Replace `${details}` with `${maintenance_reason}`; this is the Reason / Description field only. There are no legacy aliases. The editor remains accessible for correcting old placeholders, but sends/tests require the new names.
+## Existing Gatearr Data
 
-Forced verification still applies to administrators in production. An unverified administrator lands on verification; the directly accessible `/admin/emails` route allows SMTP/policy repair. The isolated demo now defaults to verification off through `PORTELLO_DEMO=true`; an explicitly saved policy is preserved. Do not set the demo flag on production.
+If explicitly migrating a Gatearr installation, preserve its database path (for example `sqlite:////data/gatearr.db`), volume, secret key and bootstrap file. Stop the old application first; do not run two applications against the same SQLite database. Identity/content migrations remain available and their revision identifiers have not been renamed. New Portello installations use `portello.db`.
 
-Existing confirmed 0.8.6 flags remain confirmed. Pre-0.8.6 confirmation cannot be safely recovered from a stored address or a used token, since used includes revoked tokens. Such accounts still need confirmation if they have not already reverified. This upgrade does not silently trust them or repeat migration 0039.
-
-See [review checklist](docs/review-0.8.7.md) and [deployment steps](docs/deploy-0.8.7.md). Restore the old image together with the pre-upgrade data backup if rollback is necessary.
-
----
-
-# Upgrading Portello
-
-## Upgrading to 0.8.6
-
-This release runs migration 0039 to track confirmed mailbox ownership. Force email verification defaults to On. Existing accounts without recorded proof need to confirm once; the email address itself is retained. Administrators can still open Email settings to configure SMTP or disable enforcement. The switch takes effect on the next request and does not mark addresses as verified.
-
-Stop Portello and back up the complete data volume before its first 0.8.6 start. Keep the existing `.env`, volume name, secret key, public URL and proxy settings. For rollback, restore the pre-upgrade volume together with the old image; do not point an older image at the migrated production data.
-
-## Migrating from Gatearr to Portello
-
-Back up the entire existing data volume and keep your current Compose file, environment file and image digest. Never use `docker compose down -v` on the existing installation.
-
-Stop Gatearr before starting Portello against its data. Never run both applications against one SQLite database. Preserve the existing `SECRET_KEY` and `/data/bootstrap.json`; do not generate a replacement key for an existing database.
-
-For an existing deployment set `PORTELLO_DATA_VOLUME` to the actual existing Docker volume name and `DATABASE_URL=sqlite:////data/gatearr.db`. The old database filename is intentionally retained for this explicit migration. New installations use portello.db. Preserve any bind mounts instead if your installation uses those.
-
-Set `PORTELLO_IMAGE=ghcr.io/brendon-mb/portello:0.8.6`, `PUBLIC_URL=https://portal.example.com` and the correct trusted proxy addresses. Check the stored public URL in administration after starting; saved configuration may override environment defaults. Custom network branding, uploaded logos, accounts, groups and page designs should remain intact.
-
-Pull the new image before stopping the old container. Start Portello, verify health, sign-in, administration, uploads, integrations, email links and saved pages, then retire the old stopped container. Keep the backup and old image until verification is complete. A hostname or cookie-name change requires users to sign in again.
-
-For rollback stop Portello and restore the pre-upgrade volume backup before restarting the previous image. Database migrations may make the live database incompatible with older versions.
-
-Update DNS, reverse-proxy hostnames, bookmarks, callback URLs and saved email links for your own deployment. Review and validate your reverse-proxy configuration before reloading it.
+See [review and deployment commands](docs/review-0.2.2.md).

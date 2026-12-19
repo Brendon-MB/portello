@@ -13,12 +13,12 @@ from test_release_footer import remote
 def test_update_cache_is_reinterpreted_after_upgrade_without_network(client):
     setup(client)
     with SessionLocal() as db:
-        main.set_config(db,'release_check',json.dumps({'available':True,'state':'success','version':VERSION,'checked_at':int(time.time()),'checked_version':'0.3.3'}));db.commit()
+        main.set_config(db,'release_check',json.dumps({'available':True,'state':'success','version':VERSION,'checked_at':int(time.time()),'checked_version':'0.2.1'}));db.commit()
         assert not versioning.status(db)['available']
     assert 'class="update-notice"' not in client.get('/account').text
     assert 'class="update-banner"' not in client.get('/admin/updates').text
     with SessionLocal() as db:
-        main.set_config(db,'release_check',json.dumps({'available':True,'state':'error','version':'0.3.3'}));db.commit()
+        main.set_config(db,'release_check',json.dumps({'available':True,'state':'error','version':'0.2.1'}));db.commit()
         assert not versioning.status(db)['available']
         main.set_config(db,'release_check','[]');db.commit()
         assert versioning.status(db)['state']=='unchecked'
@@ -28,7 +28,7 @@ def test_upgrade_invalidates_check_interval_but_identical_rebuild_is_not_an_upda
     setup(client);calls=remote(monkeypatch,version=VERSION)
     monkeypatch.setattr(versioning,'BUILD_REVISION','a'*40)
     with SessionLocal() as db:
-        main.set_config(db,'release_check',json.dumps({'available':True,'state':'success','version':VERSION,'checked_at':int(time.time()),'checked_version':'0.3.3'}));db.commit()
+        main.set_config(db,'release_check',json.dumps({'available':True,'state':'success','version':VERSION,'checked_at':int(time.time()),'checked_version':'0.2.1'}));db.commit()
         state=versioning.check(db)
         assert state['checked_version']==VERSION and not state['available']
         assert len(calls)==1 # No commit/tag comparison for an identical version.
@@ -44,11 +44,11 @@ class ReleaseDetails(HTMLParser):
 
 def test_updates_only_expand_installed_release_and_do_not_duplicate_github_notes(client,monkeypatch):
     setup(client);entry={'version':VERSION,'date':'2026-10-22','changes':['Current changes']}
-    monkeypatch.setattr(versioning,'CHANGELOG',[entry,entry,{'version':'0.3.3','date':'2026-10-22','changes':['Older changes']}])
+    monkeypatch.setattr(versioning,'CHANGELOG',[entry,entry,{'version':'0.2.1','date':'2026-10-22','changes':['Older changes']}])
     with SessionLocal() as db:
-        main.set_config(db,'release_check',json.dumps({'state':'success','version':'0.3.5','available':True,'notes':'Duplicated GitHub notes'}));db.commit()
+        main.set_config(db,'release_check',json.dumps({'state':'success','version':'0.2.3','available':True,'notes':'Duplicated GitHub notes'}));db.commit()
     page=client.get('/admin/updates').text;parser=ReleaseDetails();parser.feed(page)
-    assert parser.entries==[(VERSION,True),('0.3.3',False)]
+    assert parser.entries==[(VERSION,True),('0.2.1',False)]
     assert 'Duplicated GitHub notes' not in page
     assert 'updates-overview' in page and 'update-feedback' in page and 'update-reset' in page
     assert 'sync-green">● Current Version' in page

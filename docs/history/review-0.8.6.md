@@ -1,3 +1,5 @@
+> Archived development/release notes. These describe the original build and are not current deployment instructions. See [UPGRADING.md](../../UPGRADING.md).
+
 # Portello 0.8.6 Public Beta Review
 
 Based on the revised 0.8.5 source (`fe8bf9f`). Apply this patch after the revised 0.8.5 changes.
