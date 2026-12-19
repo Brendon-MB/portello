@@ -12,12 +12,12 @@ DEFAULTS.update({
     'email_changed_body':'Hello ${username},\n\nAn administrator changed the email address on your account. If you did not expect this change, contact your administrator.\n${link}',
     'password_changed_subject':'${app_name} — password changed',
     'password_changed_body':'Hello ${username},\n\nAn administrator changed your account password. If you did not expect this change, contact your administrator.\n${link}'})
-DEFAULTS.update({'new_season_subject':'${app_name} — ${title}: a new season is available','new_season_body':'Hello ${username},\n\nSeason ${season} of ${title} is now available. Some episodes may still be arriving.\n${link}\n\n${app_name}'})
+DEFAULTS.update({'new_season_subject':'${app_name} — ${series_title}: a new season is available','new_season_body':'Hello ${username},\n\nSeason ${season} of ${series_title} is now available. Some episodes may still be arriving.\n${link}\n\n${app_name}'})
 INVITE_BODY_V040 = 'Hello ${username},\n\nWelcome to ${app_name}. Confirm your email to access your account:\n${link}\n\nThis link expires in ${minutes} minutes.\n\n${app_name}'
 DEFAULTS['invite_body'] = 'Hello ${username},\n\nWelcome to ${app_name}. Confirm your email to access your account:\n${link}\n\nThis link expires in ${minutes} minutes.\n\nOne portal, all your services.\nUse your existing Emby/Jellyfin password to sign in, change it yourself or recover access by email.\nFind guides to connect your media account on your phone, TV and other devices.\n\n${app_name}'
 DEFAULTS_BY_LOCALE = {"en": DEFAULTS}
 
-DEFAULTS.update({'maintenance_subject':'${app_name} — ${title}','maintenance_body':'Hello ${username},\n\n${title}\n\n${details}\n\nView the latest status:\n${link}\n\n${app_name}'})
+DEFAULTS.update({'maintenance_subject':'${app_name} — ${maintenance_title}','maintenance_body':'Hello ${username},\n\n${maintenance_title}\n\n${maintenance_reason}\n\nView the latest status:\n${link}\n\n${app_name}'})
 
 def config(db, key, default=""):
     row = db.get(Config, key)
@@ -25,7 +25,7 @@ def config(db, key, default=""):
     return row.value if row else default
 
 def compose(db, recipient, purpose, values):
-    values={"details":"",**values}
+    values=dict(values)
     from .i18n import default_language
     locale = values.get("_locale", default_language(db))
     def template(key):

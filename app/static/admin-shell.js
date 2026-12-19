@@ -114,7 +114,12 @@ document.addEventListener('invalid',event=>{
 })();
 
 // Delegate confirmation so forms also work after in-place navigation.
+
+setInterval(()=>{for(const b of document.querySelectorAll("[data-pending-expires]")){if(Number(b.dataset.pendingExpires)*1000<=Date.now()){b.disabled=false;b.textContent=b.dataset.readyLabel;delete b.dataset.pendingExpires;}}},1000);
+
 document.addEventListener('submit',event=>{
  const form=event.target.closest('form[data-confirm-delete]');
- if(form?.action.includes('/admin/maintenance/')&&!window.confirm(form.dataset.confirmDelete)){event.preventDefault();event.stopImmediatePropagation();}
+ const deletingUsers=form?.querySelector?.('[data-delete-mode]')?.value==='users';
+ const message=(deletingUsers&&form?.dataset?.confirmDeleteUsers)||form?.dataset?.confirmDelete;
+ if(message&&!window.confirm(message)){event.preventDefault();event.stopImmediatePropagation();}
 },true);

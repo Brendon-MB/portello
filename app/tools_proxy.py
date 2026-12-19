@@ -204,8 +204,8 @@ async def handle(request,tool):
             await upstream.aclose();await client.aclose();return Response('External redirect refused or upstream URL Base is incorrect',502)
         output['location']=portal.rstrip('/')+(prefix(tool) if tool=='tdarr' else '')+parsed.path+('?' + parsed.query if parsed.query else '')
     output.update({'Cache-Control':'no-store','Referrer-Policy':'same-origin','X-Content-Type-Options':'nosniff','Content-Security-Policy':"frame-ancestors "+"'self'"})
-    from .audit import record
-    record(actor,subject,'tool.'+tool+'.'+request.method,upstream.status_code)
+    from .audit import record,request_ip
+    record(actor,subject,'tool.'+tool+'.'+request.method,upstream.status_code,client_ip=request_ip(request))
     content_type=upstream.headers.get('content-type','')
     if tool=='tdarr' and any(kind in content_type for kind in ('text/html','text/css')) and request.method=='GET':
         import re

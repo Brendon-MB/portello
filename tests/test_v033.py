@@ -10,11 +10,12 @@ from test_portal import setup,post
 
 
 def test_invitation_pending_and_verified(client,monkeypatch):
-    setup(client);monkeypatch.setattr(main,'enqueue_mail',lambda *args:None)
+    from test_portal import smtp
+    setup(client);smtp(client);monkeypatch.setattr(main,'enqueue_mail',lambda *args:None)
     with SessionLocal() as db:uid=db.scalar(select(User.id).where(User.emby_id=='user-1'))
     assert post(client,'/admin/user-email',{'id':uid,'email':'pending@example.com','locale':'en'},'/admin/users').status_code==200
     page=client.get('/admin/users').text
-    assert 'value="pending@example.com"' in page and 'Resend Invitation' in page
+    assert 'value="pending@example.com"' in page and 'Invite Pending' in page
     with SessionLocal() as db:db.get(User,uid).email='pending@example.com';db.get(User,uid).email_verified=True;db.commit()
     page=client.get('/admin/users').text
     assert f'name="id" value="{uid}"' not in page and 'Resend Invitation' not in page

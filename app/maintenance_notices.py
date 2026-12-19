@@ -73,8 +73,7 @@ def notify(db, notice):
         key=digest(user.email.strip().casefold())
         added=db.execute(insert(MaintenanceMail).values(notice_id=notice.id,revision=notice.revision,recipient_hash=key).on_conflict_do_nothing()).rowcount
         if not added:continue
-        details='\n'.join(part for part in [STATUSES[state(notice)],notice.reason,('Affected services: '+notice.services) if notice.services else '', 'Starts: '+server_time.portal_datetime(notice.starts,config(db,'date_format','yyyy-mm-dd')),('Expected end: '+server_time.portal_datetime(notice.ends,config(db,'date_format','yyyy-mm-dd'))) if notice.ends else '',notice.update_text] if part)
-        values={'app_name':config(db,'app_name','Portello'),'username':user.name,'title':notice.title,'details':details,'link':config(db,'public_url').rstrip('/')+'/maintenance','minutes':'30','season':'','_locale':i18n.user_language(db,user)}
+        values={'app_name':config(db,'app_name','Portello'),'username':user.name,'maintenance_title':notice.title,'maintenance_reason':notice.reason,'link':config(db,'public_url').rstrip('/')+'/maintenance','minutes':'30','season':'','_locale':i18n.user_language(db,user)}
         payload={'notification':True,'maintenance_notice':notice.id,'revision':notice.revision,'user_id':user.id,'recipient':user.email,'purpose':'maintenance','values':values}
         db.add(MailJob(payload=encrypt(json.dumps(payload)),attempts=0,next_attempt=int(time.time()),expires=int(time.time())+86400))
         count+=1

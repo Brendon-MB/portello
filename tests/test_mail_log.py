@@ -29,7 +29,7 @@ def transport(monkeypatch):
     return state
 
 
-def values(**extra):return dict(app_name='Portello',username='Alex',link='https://example.com/reset?token=private-recovery-token',minutes='30',title='Series',season='2',**extra)
+def values(**extra):return dict(app_name='Portello',username='Alex',link='https://example.com/reset?token=private-recovery-token',minutes='30',series_title='Series',season='2',maintenance_title='Scheduled maintenance',maintenance_reason='Maintenance details',**extra)
 
 
 def records():
@@ -193,7 +193,7 @@ def test_season_template_test_sends_regardless_of_personal_notification_preferen
         admin=db.scalar(select(User).where(User.emby_id=='admin-1'))
         recipient=admin.email
         db.merge(LibraryPreference(user_id=admin.id,seasons=seasons,email=email,statistics=True));db.commit()
-    response=edit(client,purpose='new_season',action='test',subject='${title}: season ${season}',html='<p>Season ${season} of ${title}</p>')
+    response=edit(client,purpose='new_season',action='test',subject='${series_title}: season ${season}',html='<p>Season ${season} of ${series_title}</p>')
     assert response.status_code==200
     assert len(transport.messages)==1
     assert transport.messages[0]['To']==recipient

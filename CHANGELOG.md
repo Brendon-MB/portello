@@ -1,3 +1,14 @@
+# Portello 0.8.7 Public Beta
+
+- Add draft newsletter builders for administrator news and viewing round-ups, with sample/live Tracearr previews, automatic movie/series/album/artist artwork and no bulk sending controls.
+- Add recently added albums, album-artist rankings, configurable compilation exclusions and an optional artist image in Your Activity.
+- Render email logos and buttons with presentation tables for classic Outlook; use explicit series and maintenance variables and centre the editor variable reference.
+- Add configurable account-link expiry, persisted invitation/confirmation pending states, compact user rows with role and API SYNCH columns, and demo-only verification defaults.
+- Tidy account verification, password and email panels; align group cards and permission sections; confirm custom-application/group deletion and warn about inherited permissions.
+- Centre activity logs, capture user/admin IP addresses, restore email-log retention guidance and add an unlinked administrator variable reference.
+
+Upgrade: migration 0040 preserves existing verification flags and adds first-use tracking and immutable link lifetimes. Update saved email templates to the explicit variable names; see docs/review-0.8.7.md.
+
 # Portello 0.8.6 Public Beta
 
 - Use consistent desktop, tablet and phone preview viewports, scaled to the builder canvas, with matching block selection and drag coordinates and content-based preview height.

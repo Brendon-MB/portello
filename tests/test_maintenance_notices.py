@@ -136,11 +136,11 @@ def test_email_confirmation_and_current_revision_are_required(client,transport):
 def test_maintenance_template_can_be_tested_without_notifying_members(client,transport):
     from test_rich_mail import edit
     setup(client);smtp(client)
-    response=edit(client,purpose='maintenance',action='test',subject='${app_name} — maintenance preview',html='<p>${details}</p><a href="${link}">Status</a>')
+    response=edit(client,purpose='maintenance',action='test',subject='${app_name} — maintenance preview',html='<p>${maintenance_reason}</p><a href="${link}">Status</a>')
     assert response.status_code==200,response.text
     assert len(transport.messages)==1
     assert transport.messages[0]['To']=='owner@example.com'
-    assert 'Example scheduled maintenance update.' in transport.messages[0].get_body(preferencelist=('html',)).get_content()
+    assert 'Example maintenance reason.' in transport.messages[0].get_body(preferencelist=('html',)).get_content()
     with SessionLocal() as db:assert db.scalar(select(func.count()).select_from(MailJob))==0
 
 

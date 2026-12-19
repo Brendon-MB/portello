@@ -178,6 +178,10 @@
  if(b.kind==='widget_media'){select(inspector,'Count display',b.count_mode||'exact',[['exact','Exact counts'],['promotion','Promotion']],v=>{change(()=>b.count_mode=v);settings();});if(b.count_mode==='promotion')select(inspector,'Round down to',String(b.round_to||100),[['10','Nearest lower ten'],['100','Nearest lower hundred']],v=>change(()=>b.round_to=Number(v)));}
  if(b.kind==='widget_tracearr'){
   check(inspector,'Show poster',b.show_poster!==false,v=>change(()=>b.show_poster=v));
+  check(inspector,'Show artist image',b.show_artist_image!==false,v=>change(()=>b.show_artist_image=v));
+  check(inspector,'Exclude compilation artists',b.exclude_compilations!==false,v=>change(()=>b.exclude_compilations=v));
+  field(inspector,'Excluded album-artist names (one per line)',(b.excluded_artists||['Various Artists']).join('\n'),v=>change(()=>b.excluded_artists=v.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)),'textarea');
+  inspector.append(el('p','Artist rankings use album artist, not track artist.','hint'));
  }
  if(b.kind==='widget_tracearr')select(inspector,'Period',b.period||'week',[['week','This week'],['month','This month'],['30days','Last 30 days']],v=>change(()=>b.period=v));
  if(b.kind==='widget_tracearr')inspector.append(el('p','Dates use the Date Format selected under Portal Appearance.','hint'));

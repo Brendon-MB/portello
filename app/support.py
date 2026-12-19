@@ -35,16 +35,16 @@ def start(request:Request,uid:int,data=Depends(form)):
     limit(request,'assistance',str(uid),maximum=20)
     live=db.scalar(select(Session).where(Session.user_id==uid,Session.version==target.version,Session.expires>int(time.time())).order_by(Session.expires.desc()))
     db.merge(SupportSession(session_digest=request.state.session.digest,source_digest=live.digest if live else request.state.session.digest,target_id=uid,target_version=target.version,expires=min(request.state.session.expires,int(time.time())+1800)));db.commit()
-    from .audit import record
-    record(actor.id,uid,'assistance.start',200)
+    from .audit import record,request_ip
+    record(actor.id,uid,'assistance.start',200,client_ip=request_ip(request))
     return redirect('/home')
 
 @router.post('/support/stop')
 def stop(request:Request,data=Depends(form)):
     db=request.state.db;row=db.get(SupportSession,request.state.session.digest)
     if row:
-        from .audit import record
-        record(request.state.actor.id,row.target_id,'assistance.stop',200)
+        from .audit import record,request_ip
+        record(request.state.actor.id,row.target_id,'assistance.stop',200,client_ip=request_ip(request))
         db.delete(row);db.execute(delete(ToolGrant).where(ToolGrant.session_digest==request.state.session.digest));db.commit()
     return redirect('/home')
 

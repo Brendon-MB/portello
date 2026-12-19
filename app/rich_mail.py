@@ -56,12 +56,11 @@ def requires_link(purpose):
 def validate(value,html=False,subject=False,purpose=None):
     if len(value)>(50000 if html else 10000) or (subject and (not value.strip() or len(value)>300 or '\r' in value or '\n' in value)):
         raise ValueError('Template too long or invalid subject')
-    try:Template(value).substitute(app_name='Portello',username='Member',link='https://example.com/verify-email?token=example',minutes='30',title='Series',season='5',details='Example maintenance update')
-    except (ValueError,KeyError):raise ValueError('Allowed variables: ${app_name}, ${username}, ${link}, ${minutes}, ${title}, ${season}, ${details}')
+    try:Template(value).substitute(app_name='Portello',username='Member',link='https://example.com/verify-email?token=example',minutes='30',series_title='Series',season='5',maintenance_title='Scheduled maintenance',maintenance_reason='Example maintenance reason')
+    except (ValueError,KeyError):raise ValueError('Allowed variables: ${app_name}, ${username}, ${link}, ${minutes}, ${series_title}, ${season}, ${maintenance_title}, ${maintenance_reason}')
     value=clean(value) if html else value
     if not subject and (purpose is None or requires_link(purpose)) and '${link}' not in (plain(value) if html else value):raise ValueError('The message body must contain ${link}')
     return value
 
 
-def document(fragment):
-    return '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:16px;background:#ffffff;color:#222222;font-family:Arial,sans-serif;line-height:1.6"><div style="max-width:640px;margin:0 auto">'+fragment+'</div></body></html>'
+from .email_layout import document

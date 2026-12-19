@@ -1,3 +1,7 @@
+## 0.8.7 testing preview
+
+Newsletter draft building and personal/overall Tracearr previews are ready for testing. Subsequent newsletter work: campaign recipients, preferences/unsubscribe handling, scheduling, delivery and feedback. Continue real Outlook/mobile rendering review and installed Tracearr API compatibility checks before broad use.
+
 # Portello roadmap
 
 Portello is in public beta. These are planned directions, not features included in the current release. The list is non-exhaustive, and priorities may evolve with community feedback.

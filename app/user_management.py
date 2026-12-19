@@ -37,7 +37,11 @@ def manage(request:Request,uid:int,data=Depends(form)):
         invalidate(db,user)
         if request.state.user.id==uid:return redirect('/login')
     elif action=='invite':
-        raw=issue_token(db,user,'verify',email_ok(data['email']));enqueue_mail(db,'invite',raw,email_ok(data['email']))
+        if not config(db,'smtp_host'):raise ValueError('SMTP not configured')
+        from .models import Token
+        pending=db.scalar(select(Token).where(Token.user_id==user.id,Token.purpose=='verify',Token.used.is_(False),Token.expires>int(time.time()),Token.version==user.version))
+        if pending:raise HTTPException(409,'A confirmation or invitation is already pending. Wait until it expires.')
+        raw=issue_token(db,user,'verify',email_ok(data['email']));enqueue_mail(db,'verify' if user.first_login_at else 'invite',raw,email_ok(data['email']))
     elif action=='reset':
         if not user.email:raise ValueError('The user needs an email address')
         raw=issue_token(db,user,'reset');enqueue_mail(db,'reset',raw,user.email)

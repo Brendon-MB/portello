@@ -11,7 +11,7 @@ from .emby import emby,_ADMIN,EmbyError
 from .integrations import SyncError,request
 from . import tracearr
 TYPES=('widget_media','widget_seerr','widget_tracearr','widget_library')
-METRICS={'widget_media':{'movies':'Movies','series':'Series','episodes':'Episodes'},'widget_seerr':{'movies_left':'Movies left','series_left':'Seasons left','pending':'Awaiting approval','processing':'Processing','available':'Available','approved':'Approved','renewal':'Quota window (days)'},'widget_tracearr':{'watch_time':'Watch time','plays':'Sessions','favorite':'Most watched series','direct':'Direct play','transcoded':'Transcoded','bandwidth':'Estimated traffic','activity':'Daily activity','comparison':'Change from previous period'},'widget_library':{}}
+METRICS={'widget_media':{'movies':'Movies','series':'Series','episodes':'Episodes'},'widget_seerr':{'movies_left':'Movies left','series_left':'Seasons left','pending':'Awaiting approval','processing':'Processing','available':'Available','approved':'Approved','renewal':'Quota window (days)'},'widget_tracearr':{'watch_time':'Watch time','plays':'Sessions','favorite':'Most watched series','artist':'Most played artist','direct':'Direct play','transcoded':'Transcoded','bandwidth':'Estimated traffic','activity':'Daily activity','comparison':'Change from previous period'},'widget_library':{}}
 
 def preference(db,user):
     row=db.get(LibraryPreference,user.id)
@@ -31,7 +31,12 @@ def validate(block):
     if not isinstance(groups,list) or len(groups)>100 or any(type(g) is not int or g<=0 for g in groups):raise ValueError('Invalid widget audience')
     if type(block.get('show_logo',False)) is not bool:raise ValueError('Invalid widget logo setting')
     if kind == 'widget_tracearr' and block.get('date_format','yyyy-mm-dd') not in DATE_FORMATS:raise ValueError('Invalid activity date format')
-    if kind == 'widget_tracearr' and type(block.get('show_poster', True)) is not bool:raise ValueError('Invalid poster setting')
+    if kind == 'widget_tracearr':
+        if type(block.get('show_poster', True)) is not bool:raise ValueError('Invalid poster setting')
+        if type(block.get('show_artist_image', True)) is not bool:raise ValueError('Invalid artist image setting')
+        if type(block.get('exclude_compilations', True)) is not bool:raise ValueError('Invalid compilation exclusion')
+        from .music_activity import validate_exclusions,DEFAULT_EXCLUSIONS
+        validate_exclusions(block.get('excluded_artists',DEFAULT_EXCLUSIONS))
     if block.get('count_mode','exact') not in ('exact','promotion'):raise ValueError('Invalid count display')
     if type(block.get('round_to',100)) is not int or block.get('round_to',100) not in (10,100):raise ValueError('Invalid rounding step')
     if block.get('period','week') not in ('week','month','30days'):raise ValueError('Invalid widget period')
@@ -139,7 +144,16 @@ def tracearr_period(period,current=None):
 def tracearr_metrics(db,user,block):
     if not preference(db,user).statistics:return None
     period=block.get('period','week');start,current=tracearr_period(period)
+    artist=None;artist_failed=False
     with tracearr.connection(db) as c:
+        if 'artist' in block.get('metrics',[]):
+            from .music_activity import artist_history,filter_artists
+            try:
+                ranked=artist_history(db,user,c,start)
+                candidates=filter_artists(ranked['items'],block.get('exclude_compilations',True),block.get('excluded_artists'))
+                artist=candidates[0] if candidates else None
+                artist_failed=bool(ranked.get('mapping_missing'))
+            except SyncError:artist_failed=True
         history=tracearr.history(db,user,c,{'since':start.isoformat()})
         previous=[]
         if 'comparison' in block.get('metrics',[]):
@@ -151,7 +165,7 @@ def tracearr_metrics(db,user,block):
         if r.get('show_title'):shows[r['show_title']]+=max(0,r.get('duration_ms') or 0)
     favorite=shows.most_common(1)
     bandwidth=sum((r.get('bitrate') or 0)*max(0,r.get('duration_ms') or 0)/8 for r in history)
-    values={'watch_time':f'{minutes//60} h {minutes%60:02d}','plays':len(history),'favorite':favorite[0][0] if favorite else '—','direct':sum(not bool(r.get('is_transcode')) for r in history),'transcoded':sum(bool(r.get('is_transcode')) for r in history),'bandwidth':f'{bandwidth/1e9:.2f} GB','comparison':f"{(watch-sum(max(0,r.get('duration_ms') or 0) for r in previous))/3600000:+.1f} h"}
+    values={'artist':artist['title'] if artist else '—','watch_time':f'{minutes//60} h {minutes%60:02d}','plays':len(history),'favorite':favorite[0][0] if favorite else '—','direct':sum(not bool(r.get('is_transcode')) for r in history),'transcoded':sum(bool(r.get('is_transcode')) for r in history),'bandwidth':f'{bandwidth/1e9:.2f} GB','comparison':f"{(watch-sum(max(0,r.get('duration_ms') or 0) for r in previous))/3600000:+.1f} h"}
     daily=Counter()
     for r in history:daily[str(r.get('started_at',''))[:10]]+=max(0,r.get('duration_ms') or 0)/3600000
     chart=[{'day':k,'hours':round(v,2)} for k,v in sorted(daily.items())] if 'activity' in block.get('metrics',[]) else []
@@ -168,8 +182,13 @@ def tracearr_metrics(db,user,block):
         for metric in metrics:
             if metric['key'] == 'favorite':
                 metric['cover_url'] = '/widgets/series-cover?' + urlencode(params)
+    for metric in metrics:
+        if metric['key']=='artist':
+            metric.update(context='Album artist · {plays} track plays' if artist else 'Album artist',context_values={'plays':artist['plays']} if artist else {})
+            if artist and block.get('show_artist_image',True):
+                metric['cover_url']='/widgets/artist-cover?'+urlencode({'title':artist['title'],'item_id':artist['item_id']})
     return {'period_start': start.date().isoformat(), 'period_end': current.date().isoformat(),
-            'chart': chart, 'metrics': metrics}
+            'chart': chart, 'metrics': metrics,'message':'Some music activity could not be mapped to an active album artist.' if artist_failed else ''}
 
 def library_events(db,user,block):
     from .library_updates import source_fingerprint,event_accessible
@@ -195,8 +214,12 @@ def display(db,user,block,editor=False):
         if block['kind']=='widget_seerr':metrics=[quota_metric(k,{'limit':7 if k=='movies_left' else 3,'remaining':5 if k=='movies_left' else 2,'days':7}) if k in ('movies_left','series_left') else {'label':METRICS['widget_seerr'][k],'value':7} for k in block.get('metrics',['movies_left','series_left'])]
         chart=[]
         if block['kind']=='widget_tracearr':
-            values={'watch_time':'12 h 40','plays':8,'favorite':'Severance','direct':6,'transcoded':2,'bandwidth':'4.20 GB','comparison':'+2.5 h'}
+            values={'artist':'Daft Punk','watch_time':'12 h 40','plays':8,'favorite':'Severance','direct':6,'transcoded':2,'bandwidth':'4.20 GB','comparison':'+2.5 h'}
             metrics=[{'key':k,'label':METRICS['widget_tracearr'][k],'value':values[k]} for k in block.get('metrics',['watch_time','favorite']) if k!='activity']
+            for metric in metrics:
+                if metric['key']=='artist':
+                    metric['context']='Album artist'
+                    if block.get('show_artist_image',True):metric['cover_url']='/static/newsletter-samples/artists-0.png'
             if 'activity' in block.get('metrics',[]):chart=[{'day':start.date().isoformat(),'hours':2.5}]
         return {'period_start':start.date().isoformat(),'period_end':end.date().isoformat(),'chart':chart,'metrics':metrics,'events':[{'title':'The Batman','detail':'Your request is now available.','href':'#','kind':'request'}] if block['kind']=='widget_library' else [],'preview':True}
     if not user or not user.active or user.emby_missing:return None

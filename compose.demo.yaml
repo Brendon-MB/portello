@@ -6,6 +6,7 @@ services:
     ports: ["127.0.0.1:8000:8000"]
     environment:
       APP_NAME: Portello
+      PORTELLO_DEMO: "true"
       SECRET_KEY: demo-only-secret-change-before-production-123456789
       PUBLIC_URL: http://localhost:8000
       COOKIE_SECURE: "false"

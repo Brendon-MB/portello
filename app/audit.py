@@ -7,18 +7,19 @@ from .db import SessionLocal
 from .mailer import config
 log=logging.getLogger('portello.audit')
 router=APIRouter()
-def record(actor,subject,action,outcome,detail=''):
+def record(actor,subject,action,outcome,detail='',client_ip=None):
+    client_ip=normalise_ip(client_ip)
     with SessionLocal() as db:
         actor_name=actor_label(actor,db.get(User,actor).name if actor and db.get(User,actor) else None)
         subject_name=db.get(User,subject).name if subject and db.get(User,subject) else ''
         category='maintenance' if '/admin/maintenance' in action else 'admin' if '/admin/' in action or (actor and db.get(User,actor) and db.get(User,actor).admin) else 'user'
-        payload=json.dumps({'category':category,'actor':actor_name,'user':subject_name,'changes':detail[:8000]},ensure_ascii=False)
+        payload=json.dumps({'category':category,'actor':actor_name,'user':subject_name,'changes':detail[:8000],'ip':client_ip},ensure_ascii=False)
         db.add(AuditEvent(at=int(time.time()),actor_id=actor,subject_id=subject,action=action.replace('\n',' ').replace('\r',' ')[:200],outcome=outcome,detail=payload))
         db.execute(delete(AuditEvent).where(AuditEvent.at<int(time.time())-90*86400))
         cutoff=db.scalar(select(AuditEvent.id).order_by(AuditEvent.id.desc()).offset(99999).limit(1))
         if cutoff:db.execute(delete(AuditEvent).where(AuditEvent.id<cutoff))
         db.commit()
-    log.info('action=%s actor=%s user=%s status=%s changes=%s',action.replace('\n',' ').replace('\r',' '),actor_name,subject_name,outcome,detail.replace('\n',' ')[:1000])
+    log.info('action=%s actor=%s user=%s status=%s ip=%s changes=%s',action.replace('\n',' ').replace('\r',' '),actor_name,subject_name,outcome,client_ip or '—',detail.replace('\n',' ')[:1000])
 
 @router.get('/admin/activity')
 def activity(request:Request,before:int=Query(default=2147483647,ge=1)):
@@ -51,12 +52,12 @@ def activity(request:Request,before:int=Query(default=2147483647,ge=1)):
             detail=json.loads(event.detail)
             if not isinstance(detail,dict):detail={'changes':event.detail}
         except (ValueError,TypeError):detail={'changes':event.detail}
-        entries.append({'id':event.id,'at':event.at,'actor':(detail.get('actor') if detail.get('actor') not in (None,'','Guest') else actor_label(event.actor_id,names.get(event.actor_id))),'user':detail.get('user') or names.get(event.subject_id,'—'),'action':('Attempted · ' if event.outcome>=400 else '')+' · '.join(tr(part) for part in action_label(event.action).split(' · ')),'changes':friendly_changes(detail.get('changes',''),tr),'outcome':event.outcome})
+        entries.append({'id':event.id,'at':event.at,'actor':(detail.get('actor') if detail.get('actor') not in (None,'','Guest') else actor_label(event.actor_id,names.get(event.actor_id))),'user':detail.get('user') or names.get(event.subject_id,'—'),'action':('Attempted · ' if event.outcome>=400 else '')+' · '.join(tr(part) for part in action_label(event.action).split(' · ')),'changes':friendly_changes(detail.get('changes',''),tr),'outcome':event.outcome,'ip':normalise_ip(detail.get('ip')) or '—'})
     return render(request,'activity.html',events=entries,activity_filter=activity_filter,log_days=log_days,log_search=log_search,log_link=log_link)
 
 
 def action_label(action):
-    direct={'settings.email':'General email settings updated','auth.email_required':'Email verification required','permissions.review':'Group permission changes previewed','setup.admin':'Initial administrator verified','mail.template.save':'Email template saved','mail.template.preview':'Email template previewed','mail.template.test':'Email template test requested','account.username':'Username updated','account.deactivate':'Account deactivated and passwords rotated','account.reactivate':'Account reactivated; recovery allowed','permissions.seerr':'Seerr permissions updated','seerr.quotas':'Request quotas updated','content.reset':'Customized content reset','auth.login':'Signed in','assistance.start':'Started user assistance','assistance.stop':'Ended user assistance','account.email':'Updated account email','account.password':'Changed account password','account.invite':'Sent verification invitation','account.reset':'Sent password reset link'}
+    direct={'newsletter.create':'Newsletter draft created','newsletter.save':'Newsletter draft saved','settings.email':'General email settings updated','auth.email_required':'Email verification required','permissions.review':'Group permission changes previewed','setup.admin':'Initial administrator verified','mail.template.save':'Email template saved','mail.template.preview':'Email template previewed','mail.template.test':'Email template test requested','account.username':'Username updated','account.deactivate':'Account deactivated and passwords rotated','account.reactivate':'Account reactivated; recovery allowed','permissions.seerr':'Seerr permissions updated','seerr.quotas':'Request quotas updated','content.reset':'Customized content reset','auth.login':'Signed in','assistance.start':'Started user assistance','assistance.stop':'Ended user assistance','account.email':'Updated account email','account.password':'Changed account password','account.invite':'Sent verification invitation','account.reset':'Sent password reset link'}
     if action in direct:return direct[action]
     if action.startswith('tool.'):return 'Tool request · '+action[5:].replace('.',' · ')
     method,_,path=action.partition(' ')
@@ -212,3 +213,16 @@ def request_action(request):
     path=request.url.path
     if path.startswith('/library/open/'):path='/library/open/[hidden]'
     return request.method+' '+path
+
+
+def normalise_ip(value):
+    from ipaddress import ip_address
+    try:return str(ip_address(str(value).split('%',1)[0]))
+    except ValueError:return None
+
+
+def request_ip(request):
+    # Uvicorn resolves forwarded addresses only from TRUSTED_PROXY_IPS.
+    # Never read Forwarded/X-Forwarded-For here: direct clients can forge them.
+    peer=getattr(request,'client',None)
+    return normalise_ip(peer.host) if peer else None

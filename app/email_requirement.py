@@ -6,7 +6,8 @@ PATH='/account/verify-required'
 
 def enforced(db,user):
     from .mailer import config
-    return config(db,'force_email_verification','true')=='true' and required(user)
+    from .email_policy import verification_default
+    return config(db,'force_email_verification',verification_default())=='true' and required(user)
 
 
 def required(user):

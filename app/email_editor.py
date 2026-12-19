@@ -33,8 +33,9 @@ def editor(request,purpose,locale,subject=None,html=None,notice='',notice_kind='
     if html is None:
         html=saved_html
     html=clean(html)
-    sample={'app_name':config(db,'app_name',settings.app_name),'username':'Alex','minutes':'30','title':'Fargo','season':'5','details':'Example scheduled maintenance update.','link':config(db,'public_url',settings.public_url)+('/reset?token=preview' if purpose=='reset' else '/library/open/preview' if purpose=='new_season' else '/maintenance' if purpose=='maintenance' else '/verify-email?token=preview')}
-    preview=document(interpolate(html,sample))
+    sample={'app_name':config(db,'app_name',settings.app_name),'username':'Alex','minutes':str(__import__('app.email_policy',fromlist=['link_minutes']).link_minutes(db)),'series_title':'Fargo','season':'5','maintenance_title':'Scheduled maintenance','maintenance_reason':'Example maintenance reason.','link':config(db,'public_url',settings.public_url)+('/reset?token=preview' if purpose=='reset' else '/library/open/preview' if purpose=='new_season' else '/maintenance' if purpose=='maintenance' else '/verify-email?token=preview')}
+    try:preview=document(interpolate(html,sample))
+    except (KeyError,ValueError):preview=document('<p>Update unsupported template variables before previewing or sending.</p>')
     dirty=subject!=saved_subject or html!=saved_html
     publication='error' if notice_kind=='error' else 'draft' if dirty else 'published'
     return render(request,'mail_editor.html',edit_locale=locale,mail_languages=i18n.languages(db),purpose=purpose,purposes=purposes(db),subject=subject,html=html,mail_preview=preview,mail_publication_state=publication,mail_draft_dirty=dirty,notice=notice,notice_kind=notice_kind,retry_seconds=retry_seconds,edit_language_name=i18n.languages(db)[locale],mail_link_required=__import__('app.rich_mail',fromlist=['requires_link']).requires_link(purpose),source_stamp=i18n.source_hash(config(db,purpose+'_subject',DEFAULTS[purpose+'_subject'])+'\n'+html_source(db,purpose)))
@@ -87,7 +88,7 @@ def save(request:Request,data=Depends(form)):
                 i18n.store_content(db,'mail:'+purpose+':subject',config(db,purpose+'_subject',DEFAULTS[purpose+'_subject']),locale,subject)
                 i18n.store_content(db,'mail:'+purpose+':html',html_source(db,purpose),locale,html)
             db.flush()
-            try:send(db,admin.email,purpose,{'app_name':config(db,'app_name',settings.app_name),'username':admin.name,'link':config(db,'public_url',settings.public_url)+('/reset?token=preview' if purpose=='reset' else '/library/open/preview' if purpose=='new_season' else '/maintenance' if purpose=='maintenance' else '/verify-email?token=preview'),'minutes':'30','title':'Fargo','season':'5','details':'Example scheduled maintenance update.','_locale':locale,'_allow_disabled':True,'_mail_context':'template_test'})
+            try:send(db,admin.email,purpose,{'app_name':config(db,'app_name',settings.app_name),'username':admin.name,'link':config(db,'public_url',settings.public_url)+('/reset?token=preview' if purpose=='reset' else '/library/open/preview' if purpose=='new_season' else '/maintenance' if purpose=='maintenance' else '/verify-email?token=preview'),'minutes':str(__import__('app.email_policy',fromlist=['link_minutes']).link_minutes(db)),'series_title':'Fargo','season':'5','maintenance_title':'Scheduled maintenance','maintenance_reason':'Example maintenance reason.','_locale':locale,'_allow_disabled':True,'_mail_context':'template_test'})
             except Exception:
                 send_failed=True
             finally:

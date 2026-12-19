@@ -1,3 +1,17 @@
+# Upgrading to 0.8.7
+
+Upgrade from the deployed 0.8.6 source using the matching patch. Back up the complete persistent data volume before starting the new image. Migration 0040 preserves existing email verification flags and adds portal-use tracking plus per-token link lifetimes. Keep your current secret key, volume, public URL, trusted proxies and deployment configuration.
+
+Saved email templates must replace `${title}` with `${series_title}` for series emails or `${maintenance_title}` for maintenance. Replace `${details}` with `${maintenance_reason}`; this is the Reason / Description field only. There are no legacy aliases. The editor remains accessible for correcting old placeholders, but sends/tests require the new names.
+
+Forced verification still applies to administrators in production. An unverified administrator lands on verification; the directly accessible `/admin/emails` route allows SMTP/policy repair. The isolated demo now defaults to verification off through `PORTELLO_DEMO=true`; an explicitly saved policy is preserved. Do not set the demo flag on production.
+
+Existing confirmed 0.8.6 flags remain confirmed. Pre-0.8.6 confirmation cannot be safely recovered from a stored address or a used token, since used includes revoked tokens. Such accounts still need confirmation if they have not already reverified. This upgrade does not silently trust them or repeat migration 0039.
+
+See [review checklist](docs/review-0.8.7.md) and [deployment steps](docs/deploy-0.8.7.md). Restore the old image together with the pre-upgrade data backup if rollback is necessary.
+
+---
+
 # Upgrading Portello
 
 ## Upgrading to 0.8.6

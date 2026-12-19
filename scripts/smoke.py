@@ -19,6 +19,13 @@ def submit(client, path, data, page):
     assert response.status_code in (200, 303), f'{path}: {response.status_code}'
     return response
 
+def configure_verification_checks(client):
+    # The isolated demo intentionally defaults verification off. These account
+    # journeys explicitly opt in instead of depending on that environment default.
+    submit(client, '/admin/email-settings', {'force_email_verification':'on',
+           'email_link_minutes':'30'}, '/admin/emails?tab=templates')
+
+
 def wait_mail(mailpit, purpose,seen=None):
     deadline = time.monotonic() + 40
     with httpx.Client(base_url=mailpit, timeout=5, trust_env=False) as mail:
@@ -66,6 +73,7 @@ def run(base='http://localhost:8000', mailpit='http://localhost:8025', smtp_host
         for step in ('applications','smtp'):
             submit(client,'/admin/setup/'+step,{'action':'skip'},'/admin/setup/'+step)
         submit(client,'/admin/setup/finish',{},'/admin/setup/finish')
+        configure_verification_checks(client)
         # This HTTP/SMTP suite exercises account flows without a browser solver.
         # The actual widget and replay checks have their own browser/security tests.
         submit(client, '/admin/smtp', {'smtp_host': smtp_host, 'smtp_port': smtp_port, 'smtp_mode': 'plain', 'smtp_from': 'portal@example.com', 'smtp_username': '', 'smtp_password': ''}, '/admin/emails?tab=smtp')

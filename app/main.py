@@ -158,7 +158,8 @@ def enqueue_mail(db, purpose, raw, recipient):
     if not config(db, "smtp_host"):
         raise ValueError('SMTP not configured')
     payload = encrypt(json.dumps({"purpose": purpose, "token": raw, "recipient": recipient}))
-    db.add(MailJob(payload=payload, attempts=0, next_attempt=now(), expires=now()+1800))
+    token=db.get(Token,digest(raw))
+    db.add(MailJob(payload=payload, attempts=0, next_attempt=now(), expires=token.expires if token else now()))
     db.commit()
 
 async def mail_worker():
@@ -312,6 +313,8 @@ async def context(request: Request, call_next):
             response.headers['Content-Security-Policy']=response.headers['Content-Security-Policy'].replace("script-src 'none'","script-src 'self'")
         if request.url.path.startswith(('/setup','/admin/setup')):
             response.headers['Content-Security-Policy']=response.headers['Content-Security-Policy'].replace("img-src 'self'","img-src 'self' blob:")
+        if request.url.path.startswith('/admin/newsletters'):
+            response.headers['Content-Security-Policy']=response.headers['Content-Security-Policy'].replace("img-src 'self'","img-src 'self' data:")
         if request.url.path in ('/login','/forgot'):
             response.headers['Content-Security-Policy']=response.headers['Content-Security-Policy'].replace("img-src 'self'","img-src 'self' data:")
             response.headers['Content-Security-Policy']=response.headers['Content-Security-Policy'].replace("script-src 'none'","script-src 'self'").replace("script-src 'self'","script-src 'self' 'wasm-unsafe-eval' 'nonce-"+request.state.csp_nonce+"'")+"; worker-src 'self' blob:; frame-src 'self'"
@@ -330,7 +333,7 @@ async def context(request: Request, call_next):
             target=public_url(db)
             if target:
                 response.headers["Content-Security-Policy"]=response.headers["Content-Security-Policy"].replace("script-src 'none'","script-src 'self'").replace("form-action 'self'","form-action 'self' "+target)
-        if request.url.path in ("/admin/branding/themes","/admin/mail-editor","/admin/footer","/admin/integrations","/admin/integrations/custom","/admin/services","/admin/guides","/admin/portal") or request.url.path.startswith(("/admin/access/","/admin/design/","/admin/guides/","/admin/visual-howto/","/admin/visual-guide/","/tools/")):
+        if request.url.path in ("/admin/branding/themes","/admin/mail-editor","/admin/footer","/admin/integrations","/admin/integrations/custom","/admin/services","/admin/guides","/admin/portal") or request.url.path.startswith(("/admin/access/","/admin/design/","/admin/guides/","/admin/visual-howto/","/admin/visual-guide/","/admin/newsletters","/tools/")):
             response.headers["Content-Security-Policy"]=response.headers["Content-Security-Policy"].replace("script-src 'none'","script-src 'self'")
         if request.url.path in ('/admin/portal','/admin/footer') or request.url.path.startswith(('/admin/design/','/admin/access/','/admin/guides/')):
             response.headers['Content-Security-Policy']+="; frame-src 'self'"
@@ -342,13 +345,13 @@ async def context(request: Request, call_next):
                 policy += "; frame-src 'self' https://www.youtube-nocookie.com"
             response.headers['Content-Security-Policy'] = policy + "; media-src 'self' https: http:"
         if not request.url.path.startswith('/static/'):
-            from .audit import record,request_action
+            from .audit import record,request_action,request_ip
             actor=getattr(request.state,'audit_actor',None) or getattr(request.state,'actor',None) or user
             effective=request.state.user
             context_detail=getattr(request.state,'audit_context','')
             if context_detail:request.state.audit_detail='\n'.join(filter(None,[context_detail,getattr(request.state,'audit_detail','')]))
             if request.url.path!='/theme.css' and not request.url.path.startswith('/media/icons/'):
-                await run_in_threadpool(record,actor.id if actor else None,getattr(request.state,'audit_subject',effective.id if effective else None),getattr(request.state,'audit_action',request_action(request)),response.status_code,getattr(request.state,'audit_detail',''))
+                await run_in_threadpool(record,actor.id if actor else None,getattr(request.state,'audit_subject',effective.id if effective else None),getattr(request.state,'audit_action',request_action(request)),response.status_code,getattr(request.state,'audit_detail',''),request_ip(request))
         return response
 
 async def form(request: Request):
@@ -357,7 +360,7 @@ async def form(request: Request):
     chunks, length = [], 0
     async for chunk in request.stream():
         length += len(chunk)
-        if length > (10*1024*1024+65536 if request.url.path=='/admin/settings' else 5*1024*1024+65536 if accepts_icon else 786432 if request.url.path=='/admin/mail-editor' else 262144 if request.url.path.startswith(('/admin/design/','/admin/visual-howto/','/admin/visual-guide/','/admin/groups/')) or request.url.path.endswith('/permissions/category') else 65536):
+        if length > (10*1024*1024+65536 if request.url.path=='/admin/settings' else 5*1024*1024+65536 if accepts_icon else 786432 if request.url.path=='/admin/mail-editor' else 262144 if request.url.path.startswith(('/admin/design/','/admin/visual-howto/','/admin/visual-guide/','/admin/groups/','/admin/newsletters/')) or request.url.path.endswith('/permissions/category') else 65536):
             raise HTTPException(413, 'Form too large')
         chunks.append(chunk)
     # Preserve the bounded body for Starlette's form parser after streaming it once.
@@ -404,7 +407,7 @@ async def form(request: Request):
             if not isinstance(value, str) or len(value) > 50000:
                 raise HTTPException(400, 'Email template must contain at most 50,000 characters.')
         else:
-            limit = 240000 if key == 'payload' and request.url.path.startswith(('/admin/design/','/admin/visual-howto/','/admin/visual-guide/')) else 10000
+            limit = 240000 if key == 'payload' and request.url.path.startswith(('/admin/design/','/admin/visual-howto/','/admin/visual-guide/','/admin/newsletters/')) else 10000
             if not isinstance(value, str) or len(value) > limit:
                 raise HTTPException(400, 'Invalid or oversized field')
     if any(len(str(data.get(key, ""))) > 256 for key in ("current", "password", "confirm", "smtp_password")):
@@ -577,7 +580,7 @@ def render(request, template, **kwargs):
                             "state": public_status(db, "emby")}]
     return templates.TemplateResponse(request=request, name=template, context={
         "service_notices": service_notices,
-        "captcha_assets":template in ("login.html","forgot.html","system_page.html") and __import__("app.captcha",fromlist=["enabled"]).enabled(db,"forgot" if layout.get("page")=="forgot" else "login"),"tracearr_available":tracearr_configured(db),"library_preference":lambda target:library_preference(db,target),"csp_nonce":getattr(request.state,"csp_nonce",""),"captcha_enabled":lambda purpose:__import__("app.captcha",fromlist=["enabled"]).enabled(db,purpose),"default_language":source_locale,"setup_languages":{code:name for code,name in i18n.languages(db,all=True).items() if code in i18n.CATALOGS},"password_policy":password_policy(db),"clean_accordion_answer":__import__("app.accordion",fromlist=["clean_answer"]).clean_answer,"clean_content_html":footer.clean_html,"is_page_view":template in ("home.html","login.html","footer_preview.html","system_page.html","account.html"),"style_css":__import__("app.page_design",fromlist=["style_css"]).style_css,"mail_purposes":__import__("app.email_editor",fromlist=["purposes"]).purposes(db),"theme_policy":load_themes(db)['mode'],"guest_appearance":request.cookies.get("portello_appearance") if request.cookies.get("portello_appearance") in ("light","dark","auto") else "auto","allowed_tools":allowed_tools(db,request.state.user),"support_active":bool(getattr(request.state,'support',None)),
+        "captcha_assets":template in ("login.html","forgot.html","system_page.html") and __import__("app.captcha",fromlist=["enabled"]).enabled(db,"forgot" if layout.get("page")=="forgot" else "login"),"tracearr_available":tracearr_configured(db),"library_preference":lambda target:library_preference(db,target),"csp_nonce":getattr(request.state,"csp_nonce",""),"captcha_enabled":lambda purpose:__import__("app.captcha",fromlist=["enabled"]).enabled(db,purpose),"default_language":source_locale,"setup_languages":{code:name for code,name in i18n.languages(db,all=True).items() if code in i18n.CATALOGS},"password_policy":password_policy(db),"clean_accordion_answer":__import__("app.accordion",fromlist=["clean_answer"]).clean_answer,"clean_content_html":footer.clean_html,"is_page_view":template in ("home.html","login.html","footer_preview.html","system_page.html","account.html"),"style_css":__import__("app.page_design",fromlist=["style_css"]).style_css,"pending_email_link":lambda user:__import__("app.email_policy",fromlist=["pending_link"]).pending_link(db,user),"verification_default":__import__("app.email_policy",fromlist=["verification_default"]).verification_default(),"email_link_minutes":__import__("app.email_policy",fromlist=["link_minutes"]).link_minutes(db),"mail_purposes":__import__("app.email_editor",fromlist=["purposes"]).purposes(db),"theme_policy":load_themes(db)['mode'],"guest_appearance":request.cookies.get("portello_appearance") if request.cookies.get("portello_appearance") in ("light","dark","auto") else "auto","allowed_tools":allowed_tools(db,request.state.user),"support_active":bool(getattr(request.state,'support',None)),
         "setup_error":kwargs.pop("setup_error",getattr(request.state,"setup_error","")),"setup_values":setup_values,"subtitle_admin_locks":lambda target:__import__("app.bazarr_subtitles",fromlist=["admin_lock_context"]).admin_lock_context(db,target),"editable_tools":__import__("app.tools_proxy",fromlist=["editable_tools"]).editable_tools(db),"tool_names":("radarr","sonarr","bazarr","tracearr","tdarr"),"app_version":VERSION,"build_revision":BUILD_REVISION,"update_status":release_status,
         "maintenance_overview":lambda:__import__("app.maintenance_notices",fromlist=["overview"]).overview(db),"maintenance_schedule":lambda:__import__("app.maintenance_notices",fromlist=["published"]).published(db),"maintenance_state":__import__("app.maintenance_notices",fromlist=["state"]).state,"date_formats":{key:key.upper() for key in __import__("app.server_time",fromlist=["DATE_FORMATS"]).DATE_FORMATS},"portal_datetime":lambda value:__import__("app.server_time",fromlist=["portal_datetime"]).portal_datetime(value,values.get("date_format","yyyy-mm-dd")),"server_timezones":__import__("app.server_time",fromlist=["timezone_choices"]).timezone_choices() if request.url.path=="/admin/branding" else [],"last_sync_local":__import__("app.server_time",fromlist=["sync_time"]).sync_time(values.get("last_sync",""),values.get("date_format","yyyy-mm-dd")),"release_checked_at":datetime.fromtimestamp(release_status.get("checked_at",0),timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "language_flag":i18n.language_flag,"language_policy":i18n.language_policy(db),"effective_language":lambda target:i18n.user_language(db,target),"default_brand_logo_url":default_brand_logo_url,"theme_logo_url":theme_logo_url,"custom_logo_dark":custom_dark,"custom_logo_light":custom_light,"browser_title":browser_title,"favicon_url":custom_dark or default_brand_logo_url,"brand_logo_url":logo_url,"brand_show_logo":bool(logo_url) and brand_display!='name',"brand_show_name":(brand_display!='logo' or not logo_url) and (brand_display in ('name','both') or bool(custom_dark) or not logo_url),
@@ -649,6 +652,7 @@ def rotate(request, user, destination=None, *, remember=None):
     ttl = REMEMBERED_SESSION_TTL if remember else SESSION_TTL
     max_age = None if remember is False else ttl
     db = request.state.db
+    if user.first_login_at is None:user.first_login_at=now()
     db.delete(request.state.session)
     raw = secrets.token_urlsafe(32)
     db.add(Session(digest=digest(raw), user_id=user.id, csrf=secrets.token_urlsafe(32), expires=now()+ttl, version=user.version))
@@ -844,7 +848,9 @@ def issue_token(db, user, purpose, email=None):
     if user.portal_disabled or not user.active:raise HTTPException(403,"Account disabled")
     db.execute(update(Token).where(Token.user_id == user.id, Token.purpose == purpose).values(used=True))
     raw = secrets.token_urlsafe(32)
-    db.add(Token(digest=digest(raw), user_id=user.id, purpose=purpose, email=email, expires=now()+1800, used=False, version=user.version))
+    from .email_policy import link_minutes
+    minutes=link_minutes(db)
+    db.add(Token(digest=digest(raw), user_id=user.id, purpose=purpose, email=email, expires=now()+minutes*60, minutes=minutes, used=False, version=user.version))
     db.commit()
     return raw
 
@@ -852,7 +858,7 @@ def mail_token(db, user, purpose, raw, recipient):
     base = config(db, "public_url", settings.public_url)
     link = base + ("/reset?" if purpose == "reset" else "/verify-email?") + urlencode({"token": raw})
     mail_language=i18n.user_language(db,user)
-    send(db, recipient, purpose, {"app_name": i18n.content(db,"branding:app_name",config(db,"app_name",settings.app_name),mail_language), "username": user.name, "link": link, "minutes": "30", "_locale": mail_language})
+    send(db, recipient, purpose, {"app_name": i18n.content(db,"branding:app_name",config(db,"app_name",settings.app_name),mail_language), "username": user.name, "link": link, "minutes": str(db.get(Token,digest(raw)).minutes if db.get(Token,digest(raw)) else __import__("app.email_policy",fromlist=["link_minutes"]).link_minutes(db)), "_locale": mail_language})
 
 @app.post("/account/email")
 def change_email(request: Request, data=Depends(form)):
@@ -968,6 +974,13 @@ def reset_password(request: Request, data=Depends(form)):
 
 ADMIN_SECTIONS={'branding':'Branding','emails':'Emails','services':'Services','users':'Users'}
 
+@app.get('/admin/variables')
+def variables_reference(request:Request):
+    require_admin(request)
+    from .variable_catalog import GROUPS
+    return render(request,'variables.html',variable_groups=GROUPS)
+
+
 @app.get('/admin')
 def admin(request:Request):
     require_admin(request)
@@ -982,7 +995,7 @@ def admin_section(request:Request,section:str):
     from .sync_status import user_statuses
     from .connection_health import read_diagnostics
     db=request.state.db
-    return render(request,'applications.html' if section=='services' else 'admin.html',section=section,section_title=ADMIN_SECTIONS[section],smtp_check=read_diagnostics(db,'smtp_connection_diagnostics'),pending_invites={t.user_id:t.email for t in db.scalars(select(Token).where(Token.purpose=='verify',Token.used.is_(False)).order_by(Token.expires))},sync_statuses=user_statuses(db,request.state.locale),users=list(db.scalars(select(User).where(User.emby_id.is_not(None)).order_by(User.id))),items=list(db.scalars(select(MenuItem).order_by(MenuItem.position,MenuItem.id))),mail_defaults=DEFAULTS)
+    return render(request,'applications.html' if section=='services' else 'admin.html',section=section,section_title=ADMIN_SECTIONS[section],smtp_check=read_diagnostics(db,'smtp_connection_diagnostics'),pending_tokens={t.user_id:t for t in db.scalars(select(Token).join(User,User.id==Token.user_id).where(Token.purpose=='verify',Token.used.is_(False),Token.expires>now(),Token.version==User.version).order_by(Token.expires))},pending_invites={t.user_id:t.email for t in db.scalars(select(Token).where(Token.purpose=='verify',Token.used.is_(False),Token.expires>now(),Token.version==User.version).join(User,User.id==Token.user_id).order_by(Token.expires))},sync_statuses=user_statuses(db,request.state.locale),users=list(db.scalars(select(User).where(User.emby_id.is_not(None)).order_by(User.id))),items=list(db.scalars(select(MenuItem).order_by(MenuItem.position,MenuItem.id))),mail_defaults=DEFAULTS)
 
 
 def section_handler(section):
@@ -1037,10 +1050,13 @@ def admin_settings(request: Request, data=Depends(form)):
 def email_settings(request: Request,data=Depends(form)):
     require_admin(request)
     enabled=data.get('force_email_verification')=='on'
+    minutes=int(data.get('email_link_minutes',__import__('app.email_policy',fromlist=['link_minutes']).link_minutes(request.state.db)))
+    if not 5<=minutes<=1440:raise ValueError('Email link validity must be 5–1440 minutes')
+    set_config(request.state.db,'email_link_minutes',str(minutes))
     set_config(request.state.db,'force_email_verification','true' if enabled else 'false')
     request.state.db.commit()
     request.state.audit_action='settings.email'
-    request.state.audit_detail='Force email verification: '+('On' if enabled else 'Off')
+    request.state.audit_detail='Force email verification: '+('On' if enabled else 'Off')+'; email link validity: '+str(minutes)+' minutes'
     return redirect('/admin/emails?tab=templates#general-email-settings')
 
 @app.post("/admin/smtp")
@@ -1067,7 +1083,7 @@ def admin_smtp(request: Request, data=Depends(form)):
 @app.post("/admin/mail-templates")
 def mail_templates(request: Request, data=Depends(form)):
     require_admin(request)
-    values = {"app_name": "Portello", "username": 'User', "link": "https://example.com/reset", "minutes": "30", "title":"Series", "season":"5", "details":"Example maintenance update."}
+    values = {"app_name": "Portello", "username": 'User', "link": "https://example.com/reset", "minutes": "30", "series_title":"Series", "season":"5", "maintenance_title":"Scheduled maintenance", "maintenance_reason":"Example maintenance reason."}
     mail_locale = data.get("mail_locale", request.state.locale)
     if mail_locale not in i18n.languages(request.state.db):
         raise ValueError('Invalid language')
@@ -1080,7 +1096,7 @@ def mail_templates(request: Request, data=Depends(form)):
         try:
             Template(value).substitute(values)
         except (ValueError, KeyError):
-            raise ValueError('Allowed variables: ${app_name}, ${username}, ${link}, ${minutes}')
+            raise ValueError('Allowed variables: ${app_name}, ${username}, ${link}, ${minutes}, ${series_title}, ${season}, ${maintenance_title}, ${maintenance_reason}')
         if key.endswith("body") and rich_mail.requires_link(key.removesuffix('_body')) and "${link}" not in value:
             raise ValueError('The message body must contain ${link}')
         if mail_locale=='en' and i18n.default_language(request.state.db)=='en':
@@ -1181,14 +1197,17 @@ def admin_email(request: Request, data=Depends(form)):
     language=data.get("locale",user.locale) if i18n.language_policy(db)=="user" else i18n.user_language(db,user)
     if language not in i18n.languages(db):raise ValueError('Invalid language')
     if not user.active:raise ValueError('Account disabled')
+    if not config(db,'smtp_host'):raise ValueError('SMTP not configured')
     admin_mail_limit(request, email)
     if i18n.language_policy(db)=="user":user.locale=language
     user.preferences_version+=1
     db.commit()
     queue_user(db,user,force=True)
+    pending=db.scalar(select(Token).where(Token.user_id==user.id,Token.purpose=="verify",Token.used.is_(False),Token.expires>now(),Token.version==user.version))
+    if pending:raise HTTPException(409,"A confirmation or invitation is already pending. Wait until it expires.")
     raw = issue_token(db, user, "verify", email)
     try:
-        enqueue_mail(db, "invite", raw, email)
+        enqueue_mail(db, "verify" if user.first_login_at else "invite", raw, email)
     except Exception:
         log.warning("Administrator verification delivery failed user_id=%s", user.id)
         raise HTTPException(503, 'Unable to send address confirmation')
@@ -1309,3 +1328,6 @@ app.include_router(application_status_router)
 
 from .maintenance_notices import router as maintenance_notices_router
 app.include_router(maintenance_notices_router)
+
+from .newsletters import router as newsletters_router
+app.include_router(newsletters_router)

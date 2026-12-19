@@ -119,7 +119,7 @@ button.is-saved{background:#123c32!important;color:#aff3ce!important;border-colo
 
 /* Lift the cover beside the date range when all four metrics fit on one row. */
 @container (min-width:462px){
- .widget-activity-metrics>.widget-series:last-child:nth-child(4) .widget-series-cover:not([hidden]){margin-top:-36px}
+ .widget-activity-metrics>.widget-series:not(.widget-artist):last-child:nth-child(4) .widget-series-cover:not([hidden]){margin-top:-36px}
 }
 
 /* Keep rate-limit feedback compact beside user email actions. */
@@ -147,3 +147,5 @@ body .identity-locale-grid button.guided-select-trigger{margin-bottom:0}
 
 /* Maintenance badges use regular weight, including inside service descriptions. */
 .maintenance-tile .sync-indicator,.maintenance-notice .sync-indicator{font-weight:400}
+
+.widget-metrics .widget-artist .widget-series-cover{aspect-ratio:1/1}

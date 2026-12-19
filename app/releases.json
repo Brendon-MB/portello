@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.8.7",
+    "date": "2026-12-19",
+    "changes": [
+      "Add draft newsletter builders for administrator news and viewing round-ups, with sample/live Tracearr previews, automatic movie/series/album/artist artwork and no bulk sending controls.",
+      "Add recently added albums, album-artist rankings, configurable compilation exclusions and an optional artist image in Your Activity.",
+      "Render email logos and buttons with presentation tables for classic Outlook; use explicit series and maintenance variables and centre the editor variable reference.",
+      "Add configurable account-link expiry, persisted invitation/confirmation pending states, compact user rows with role and API SYNCH columns, and demo-only verification defaults.",
+      "Tidy account verification, password and email panels; align group cards and permission sections; confirm custom-application/group deletion and warn about inherited permissions.",
+      "Centre activity logs, capture user/admin IP addresses, restore email-log retention guidance and add an unlinked administrator variable reference."
+    ],
+    "features": [
+      {
+        "title": "Newsletter Builder",
+        "text": "Add draft newsletter builders for administrator news and viewing round-ups, with sample/live Tracearr previews, automatic movie/series/album/artist artwork and no bulk sending controls."
+      },
+      {
+        "title": "Music Activity",
+        "text": "Add recently added albums, album-artist rankings, configurable compilation exclusions and an optional artist image in Your Activity."
+      }
+    ],
+    "fixes": [
+      "Render email logos and buttons with presentation tables for classic Outlook; use explicit series and maintenance variables and centre the editor variable reference.",
+      "Add configurable account-link expiry, persisted invitation/confirmation pending states, compact user rows with role and API SYNCH columns, and demo-only verification defaults.",
+      "Tidy account verification, password and email panels; align group cards and permission sections; confirm custom-application/group deletion and warn about inherited permissions.",
+      "Centre activity logs, capture user/admin IP addresses, restore email-log retention guidance and add an unlinked administrator variable reference."
+    ]
+  },
+  {
     "version": "0.8.6",
     "date": "2026-12-19",
     "changes": [
