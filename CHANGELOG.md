@@ -141,7 +141,7 @@ Existing data, accounts and page designs are retained.
 
 ---
 
-# Portello 0.1.0 Public Beta (Leaving the Gatearr fork to become an independant build)
+# Portello 0.1.0 Public Beta
 
 Portello continues the Gatearr 0.6.0 codebase with the improvements developed through 0.7.6 and a new identity. Original copyright and third-party notices are retained.
 
