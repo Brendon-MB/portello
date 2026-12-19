@@ -1,23 +1,23 @@
 import smtplib
 import ssl
 from email.message import EmailMessage
-from string import Template
+from .variables import substitute
 from .models import Config
 from .security import decrypt
 from .rich_mail import interpolate,plain,document
 
-DEFAULTS = {'invite_subject': '${app_name} — welcome!', 'invite_body': 'Hello ${username},\n\nWelcome to ${app_name}. Confirm your email to access your account:\n${link}\n\nThis link expires in ${minutes} minutes.\n\n${app_name}', 'reset_subject': '${app_name} — reset your password', 'reset_body': 'Hello ${username},\n\nChoose a new password:\n${link}\n\nThis link expires in ${minutes} minutes. If you did not request it, ignore this message.\n\n${app_name}', 'verify_subject': '${app_name} — verify your email address', 'verify_body': 'Hello ${username},\n\nConfirm your email address:\n${link}\n\nThis link expires in ${minutes} minutes.\n\n${app_name}'}
+DEFAULTS = {'invite_subject': '{app_name} — welcome!', 'invite_body': 'Hello {username},\n\nWelcome to {app_name}. Confirm your email to access your account:\n{link}\n\nThis link expires in {minutes} minutes.\n\n{app_name}', 'reset_subject': '{app_name} — reset your password', 'reset_body': 'Hello {username},\n\nChoose a new password:\n{link}\n\nThis link expires in {minutes} minutes. If you did not request it, ignore this message.\n\n{app_name}', 'verify_subject': '{app_name} — verify your email address', 'verify_body': 'Hello {username},\n\nConfirm your email address:\n{link}\n\nThis link expires in {minutes} minutes.\n\n{app_name}'}
 DEFAULTS.update({
-    'email_changed_subject':'${app_name} — email address changed',
-    'email_changed_body':'Hello ${username},\n\nAn administrator changed the email address on your account. If you did not expect this change, contact your administrator.\n${link}',
-    'password_changed_subject':'${app_name} — password changed',
-    'password_changed_body':'Hello ${username},\n\nAn administrator changed your account password. If you did not expect this change, contact your administrator.\n${link}'})
-DEFAULTS.update({'new_season_subject':'${app_name} — ${series_title}: a new season is available','new_season_body':'Hello ${username},\n\nSeason ${season} of ${series_title} is now available. Some episodes may still be arriving.\n${link}\n\n${app_name}'})
-INVITE_BODY_V040 = 'Hello ${username},\n\nWelcome to ${app_name}. Confirm your email to access your account:\n${link}\n\nThis link expires in ${minutes} minutes.\n\n${app_name}'
-DEFAULTS['invite_body'] = 'Hello ${username},\n\nWelcome to ${app_name}. Confirm your email to access your account:\n${link}\n\nThis link expires in ${minutes} minutes.\n\nOne portal, all your services.\nUse your existing Emby/Jellyfin password to sign in, change it yourself or recover access by email.\nFind guides to connect your media account on your phone, TV and other devices.\n\n${app_name}'
+    'email_changed_subject':'{app_name} — email address changed',
+    'email_changed_body':'Hello {username},\n\nAn administrator changed the email address on your account. If you did not expect this change, contact your administrator.\n{link}',
+    'password_changed_subject':'{app_name} — password changed',
+    'password_changed_body':'Hello {username},\n\nAn administrator changed your account password. If you did not expect this change, contact your administrator.\n{link}'})
+DEFAULTS.update({'new_season_subject':'{app_name} — {series_title}: a new season is available','new_season_body':'Hello {username},\n\nSeason {season} of {series_title} is now available. Some episodes may still be arriving.\n{link}\n\n{app_name}'})
+INVITE_BODY_V040 = 'Hello {username},\n\nWelcome to {app_name}. Confirm your email to access your account:\n{link}\n\nThis link expires in {minutes} minutes.\n\n{app_name}'
+DEFAULTS['invite_body'] = 'Hello {username},\n\nWelcome to {app_name}. Confirm your email to access your account:\n{link}\n\nThis link expires in {minutes} minutes.\n\nOne portal, all your services.\nUse your existing Emby/Jellyfin password to sign in, change it yourself or recover access by email.\nFind guides to connect your media account on your phone, TV and other devices.\n\n{app_name}'
 DEFAULTS_BY_LOCALE = {"en": DEFAULTS}
 
-DEFAULTS.update({'maintenance_subject':'${app_name} — ${maintenance_title}','maintenance_body':'Hello ${username},\n\n${maintenance_title}\n\n${maintenance_reason}\n\nView the latest status:\n${link}\n\n${app_name}'})
+DEFAULTS.update({'maintenance_subject':'{app_name} — {maintenance_title}','maintenance_body':'Hello {username},\n\n{maintenance_title}\n\n{maintenance_reason}\n\nView the latest status:\n{link}\n\n{app_name}'})
 
 def config(db, key, default=""):
     row = db.get(Config, key)
@@ -32,10 +32,10 @@ def compose(db, recipient, purpose, values):
         purpose,part=key.rsplit('_',1)
         return mail_template(db,purpose,part,locale,values.get("_allow_disabled",False))
     msg = EmailMessage()
-    msg["Subject"] = Template(template(purpose + "_subject")).substitute(values)
+    msg["Subject"] = substitute(template(purpose + "_subject"),values)
     msg["From"] = config(db, "smtp_from")
     msg["To"] = recipient
-    msg.set_content(Template(template(purpose + "_body")).substitute(values))
+    msg.set_content(substitute(template(purpose + "_body"),values))
     html = mail_template(db,purpose,"html",locale,values.get("_allow_disabled",False))
     if html:
         rendered=interpolate(html,values)

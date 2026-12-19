@@ -1,0 +1,1 @@
+{% set email_confirmed=member.email and member.email_verified %}<span class="sync-indicator sync-{{ 'green' if email_confirmed else 'red' }}">● {{ _('Email confirmed' if email_confirmed else 'Email not confirmed') }}</span>

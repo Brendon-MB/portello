@@ -48,9 +48,9 @@ def test_email_templates_english_and_locale_override(client, monkeypatch):
         main.set_config(db,'smtp_from','portal@example.com')
         main.set_config(db,'smtp_port','1025')
         main.set_config(db,'smtp_mode','plain')
-        main.set_config(db,'reset_subject','${app_name}: choose a password')
+        main.set_config(db,'reset_subject','{app_name}: choose a password')
         from app import i18n
-        i18n.store_content(db,'mail:reset:subject','${app_name}: choose a password','fr','Ancien sujet français')
+        i18n.store_content(db,'mail:reset:subject','{app_name}: choose a password','fr','Ancien sujet français')
         db.commit()
         send(db,'demo@example.com','reset',{'app_name':'Portello','username':'demo','minutes':'30','link':'http://testserver/reset?token=x','_locale':'en'})
     assert 'choose a password' in captured[0]['Subject']

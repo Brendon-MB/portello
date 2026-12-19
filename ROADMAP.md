@@ -1,6 +1,6 @@
-## 0.8.7 testing preview
+## 0.8.8 Public Beta evaluation
 
-Newsletter draft building and personal/overall Tracearr previews are ready for testing. Subsequent newsletter work: campaign recipients, preferences/unsubscribe handling, scheduling, delivery and feedback. Continue real Outlook/mobile rendering review and installed Tracearr API compatibility checks before broad use.
+Evaluate the revised reusable newsletter builder and all block functions. Next newsletter stages: manually composed/logged Admin News sends, routine Media News delivery, recipient selection, preferences/unsubscribe handling, scheduling and delivery feedback. Save/preview is the current capability. Cosmetic email-template design will be revisited separately; classic Outlook logo/button rendering has been confirmed by the tester.
 
 # Portello roadmap
 

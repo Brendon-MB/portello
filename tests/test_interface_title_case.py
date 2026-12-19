@@ -12,7 +12,7 @@ from app import i18n
  ('Sign In To Seerr','Sign In to Seerr'),
  ('Guide · In Progress','Guide · In Progress'),
  ('View Release On GitHub','View Release on GitHub'),
- ('Choose ${app_name} For API Access','Choose ${app_name} for API Access'),
+ ('Choose {app_name} For API Access','Choose {app_name} for API Access'),
 ])
 def test_conventional_interface_title_case(source,expected):
     assert title_case(source)==expected

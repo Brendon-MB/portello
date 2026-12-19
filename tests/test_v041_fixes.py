@@ -62,12 +62,12 @@ def test_email_editor_excludes_inactive_languages_without_deleting_translations(
     setup(client)
     with SessionLocal() as db:
         db.add(Language(code='de',name='Deutsch',enabled=False))
-        i18n.store_content(db,'mail:invite:subject',main.DEFAULTS['invite_subject'],'de','Willkommen ${app_name}');db.commit()
+        i18n.store_content(db,'mail:invite:subject',main.DEFAULTS['invite_subject'],'de','Willkommen {app_name}');db.commit()
     assert 'value="de"' not in client.get('/admin/mail-editor').text
     assert 'name="key" value="mail:invite:' not in client.get('/admin/translations?edit_locale=de&scope=all').text
     assert client.get('/admin/mail-editor?mail_locale=de',follow_redirects=False).status_code==303
     assert post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':'de','subject':'Hello','html':'<p>Hello</p>'},'/admin/mail-editor').status_code==400
-    with SessionLocal() as db:assert i18n.content(db,'mail:invite:subject',main.DEFAULTS['invite_subject'],'de')=='Willkommen ${app_name}'
+    with SessionLocal() as db:assert i18n.content(db,'mail:invite:subject',main.DEFAULTS['invite_subject'],'de')=='Willkommen {app_name}'
 
 
 def test_unconfigured_tool_grant_rejected_and_existing_grant_retained(client):
@@ -113,8 +113,8 @@ def test_invitation_default_changes_preserve_custom_body(client):
     with SessionLocal() as db:
         main.set_config(db,'invite_body',INVITE_BODY_V040);db.commit()
         assert 'One portal, all your services.' in config(db,'invite_body')
-        main.set_config(db,'invite_body','My custom ${link}');db.commit()
-        assert config(db,'invite_body')=='My custom ${link}'
+        main.set_config(db,'invite_body','My custom {link}');db.commit()
+        assert config(db,'invite_body')=='My custom {link}'
         assert 'Un seul portail' in i18n.content(db,'mail:invite:body',DEFAULTS['invite_body'],'fr')
 
 

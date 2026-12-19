@@ -186,11 +186,11 @@ def test_email_languages_remain_independent_when_french_is_reference(client):
     from app.mailer import mail_template
     setup(client)
     assert post(client,'/admin/translations/languages/fr',{'name':'Français','enabled':'on','default':'on'},'/admin/translations').status_code==303
-    for code,subject in [('fr','Bonjour ${username}'),('en','Hello ${username}')]:
-        assert post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':code,'subject':subject,'html':'<p>${username}</p><a href="${link}">Go</a>'},'/admin/mail-editor').status_code==303
+    for code,subject in [('fr','Bonjour {username}'),('en','Hello {username}')]:
+        assert post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':code,'subject':subject,'html':'<p>{username}</p><a href="{link}">Go</a>'},'/admin/mail-editor').status_code==303
     with SessionLocal() as db:
-        assert mail_template(db,'invite','subject','fr')=='Bonjour ${username}'
-        assert mail_template(db,'invite','subject','en')=='Hello ${username}'
+        assert mail_template(db,'invite','subject','fr')=='Bonjour {username}'
+        assert mail_template(db,'invite','subject','en')=='Hello {username}'
 
 
 def test_upgrade_multi_group_preserves_effective_rights_and_unique_ownership(tmp_path):

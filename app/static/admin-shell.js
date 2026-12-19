@@ -81,7 +81,7 @@ document.addEventListener('invalid',event=>{
   const parent=branding?'/admin/branding':people?'/admin/users':path;
   for(const menu of [nav,...nav.querySelectorAll('.admin-sidebar-children:not([data-side-closing])')]){
    const value=menu===nav?parent:branding&&!path.startsWith('/admin/branding')?'/admin/portal':path;
-   const match=links(menu).filter(a=>a.pathname===value||a.pathname!=='/admin'&&value.startsWith(a.pathname+'/')).sort((a,b)=>b.pathname.length-a.pathname.length)[0];
+   const match=links(menu).filter(a=>(a.pathname===value||a.pathname!=='/admin'&&value.startsWith(a.pathname+'/'))&&(menu===nav||!a.search||new URL(a.href).searchParams.get('kind')===url.searchParams.get('kind'))).sort((a,b)=>b.pathname.length-a.pathname.length)[0];
    for(const link of links(menu)){if(link===match)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}place(menu);
   }
  }
@@ -90,7 +90,7 @@ document.addEventListener('invalid',event=>{
   const nav=old.querySelector('.admin-navigation'),next=fresh.querySelector('.admin-navigation');if(!nav||!next)return;
   const oldLinks=links(nav),oldChildren=nav.querySelector('.admin-sidebar-children:not([data-side-closing])');
   const freshChildren=next.querySelector('.admin-sidebar-children');
-  const signature=menu=>menu&&links(menu).map(a=>a.pathname).join('|');
+  const signature=menu=>menu&&links(menu).map(a=>a.getAttribute('href')).join('|');
   const keepChildren=oldChildren&&signature(oldChildren)===signature(freshChildren);
   const departing=[...nav.querySelectorAll('[data-side-closing]')];
   if(oldChildren&&!keepChildren){oldChildren.dataset.sideOwner=oldChildren.previousElementSibling?.getAttribute('href')||'';departing.push(oldChildren);}
@@ -98,7 +98,7 @@ document.addEventListener('invalid',event=>{
   for(const el of [...next.children]){
    let keep=el;
    if(el.matches('a'))keep=oldLinks.find(a=>a.getAttribute('href')===el.getAttribute('href'))||el;
-   else if(keepChildren&&el===freshChildren){keep=oldChildren;for(const link of links(keep)){const replacement=links(el).find(a=>a.pathname===link.pathname);if(replacement?.hasAttribute('aria-current'))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}}
+   else if(keepChildren&&el===freshChildren){keep=oldChildren;for(const link of links(keep)){const replacement=links(el).find(a=>a.getAttribute('href')===link.getAttribute('href'));if(replacement?.hasAttribute('aria-current'))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}}
    if(el.matches('a')){if(el.hasAttribute('aria-current'))keep.setAttribute('aria-current','page');else keep.removeAttribute('aria-current');}
    wanted.push(keep);
    if(el.matches('a'))for(const child of departing)if(child.dataset.sideOwner===el.getAttribute('href'))wanted.push(child);

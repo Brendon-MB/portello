@@ -18,7 +18,7 @@ ERRORS={'authentication':'SMTP authentication failed','recipients':'Recipient re
 
 def safe_subject(subject,values):
     value=str(subject)
-    # Subjects may be customized with ${link}; never retain recovery/verification secrets.
+    # Subjects may be customized with {link}; never retain recovery/verification secrets.
     for key,secret in values.items():
         if not isinstance(secret,str) or not secret:continue
         if key=='link' or re.search(r'password|token|secret|api_key',key,re.I):value=value.replace(secret,'[private]')

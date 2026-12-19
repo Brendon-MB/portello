@@ -23,7 +23,7 @@ def test_header_default_and_shared_draft_publication(client):
     logo['slot']=1
     next(b for b in value['blocks'] if b['kind']=='header_navigation')['slot']=0
     next(b for b in value['blocks'] if b['kind']=='columns')['column_sizes']=[4,4,4]
-    value['browser_title']='${app_name} — Shared header'
+    value['browser_title']='{app_name} — Shared header'
     assert design(client,'header','save',value).status_code==200
     assert 'Our community' not in header_html(client.get('/home').text)
     preview=design(client,'header','preview',value)

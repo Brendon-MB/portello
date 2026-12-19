@@ -164,3 +164,45 @@ def test_artist_image_respects_statistics_opt_out(client,fake,monkeypatch):
     def forbidden(*a,**kw):raise AssertionError('No upstream image lookup after opt-out')
     monkeypatch.setattr(fake,'request',forbidden,raising=False)
     assert client.get('/widgets/artist-cover?title=Daft+Punk&item_id=artist-1').status_code==404
+
+
+def test_artist_caption_keeps_label_and_plays_in_one_layout_row():
+    from html.parser import HTMLParser
+    class Cell(HTMLParser):
+        def __init__(self):super().__init__();self.depth=0;self.artist_depth=None;self.children=[]
+        def handle_starttag(self,tag,attrs):
+            values=dict(attrs)
+            if self.artist_depth is not None and self.depth==self.artist_depth+1:self.children.append((tag,values.get('class')))
+            if 'widget-artist' in values.get('class','').split():self.artist_depth=self.depth
+            if tag not in ('img','br','input','hr','meta','link'):self.depth+=1
+        def handle_endtag(self,tag):
+            self.depth-=1
+            if self.depth==self.artist_depth:self.artist_depth=None
+    metric={'key':'artist','label':'Most played artist','value':'Daft Punk','cover_url':'/widgets/artist-cover?title=Daft+Punk','context':'Album artist · {plays} track plays','context_values':{'plays':3}}
+    template=main.templates.env.get_template('widget.html')
+    html=template.render(block={'kind':'widget_tracearr','widget':{'metrics':[metric]}},_=lambda text,**values:text.format(**values))
+    parsed=Cell();parsed.feed(html)
+    assert parsed.children==[('div','widget-activity-value'),('div','widget-artist-caption')]
+    assert '>Daft Punk</strong>' in html and 'Album artist · 3 track plays' in html
+
+
+def test_loaded_artist_artwork_keeps_name_visible_and_failed_covers_restore_fallback():
+    import shutil,subprocess
+    from pathlib import Path
+    node=shutil.which('node')
+    if not node:pytest.skip('Node is required for cover load/error behavior')
+    script=r"""
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+class Image {
+ constructor(artist){this.artist=artist;this.complete=true;this.naturalWidth=72;this.hidden=true;this.title={hidden:false};this.parentElement={querySelector:()=>this.title};}
+ matches(){return true;} closest(){return this.artist?{}:null;}
+}
+const artist=new Image(true),series=new Image(false),handlers={};
+const document={addEventListener:(name,fn)=>handlers[name]=fn,querySelectorAll:()=>[artist,series]};
+vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8'),{document,HTMLImageElement:Image});
+assert.equal(artist.hidden,false);assert.equal(artist.title.hidden,false);
+assert.equal(series.hidden,false);assert.equal(series.title.hidden,true);
+for(const image of [artist,series]){image.naturalWidth=0;handlers.error({target:image});assert.equal(image.hidden,true);assert.equal(image.title.hidden,false);}
+artist.naturalWidth=72;handlers.load({target:artist});assert.equal(artist.title.hidden,false);
+"""
+    subprocess.run([node,'-e',script,str(Path('app/static/widget-artwork.js'))],check=True,capture_output=True,text=True)

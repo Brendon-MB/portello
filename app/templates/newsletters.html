@@ -1,4 +1,21 @@
 {% extends 'base.html' %}{% block content %}{% include 'admin_eyebrow.html' %}
-<h1>{{ _('Newsletter Templates') }}</h1><p>{{ _('Create administrator news or a personalised viewing round-up. This initial preview saves drafts and renders previews; it does not send or schedule newsletters.') }}</p>
-<div class="newsletter-type-grid">{% for kind,label in newsletter_types.items() %}<section class="card"><h2>{{ _(label) }}</h2><p>{{ _('Build an announcement with headings, text, images and buttons.') if kind=='admin' else _('Combine news with Tracearr viewing summaries and ranked movie/show blocks.') }}</p><form method="post" action="/admin/newsletters/create"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="{{ kind }}"><button>{{ _('Create template') }}</button></form></section>{% endfor %}</div>
-<section class="card"><h2>{{ _('Saved Drafts') }}</h2>{% if newsletters %}<div class="page-directory">{% for draft in newsletters %}<a class="newsletter-draft" href="/admin/newsletters/{{ draft.id }}"><strong>{{ draft.title }}</strong><span>{{ newsletter_types[draft.kind] }} · {{ draft.blocks|length }} {{ _('blocks') }} · {{ _('Draft') }}</span><span aria-hidden="true">→</span></a>{% endfor %}</div>{% else %}<p>{{ _('No newsletter drafts yet. Choose a type above to start.') }}</p>{% endif %}</section>{% endblock %}
+<h1>{{ _(newsletter_types[newsletter_kind] if newsletter_kind else 'Newsletters') }}</h1>
+{% for kind,label in newsletter_types.items() %}{% if not newsletter_kind or kind==newsletter_kind %}
+<section class="card newsletter-template-panel">
+  <h2>{{ _('Admin News Templates' if kind=='admin' else 'Media News Templates') }}</h2>
+  <p>{{ _('Build reusable administrator news templates with text, images and buttons.') if kind=='admin' else _('Build reusable media round-ups with Tracearr viewing summaries and artwork.') }}</p>
+  <div class="mail-template-grid newsletter-template-grid">
+    {% for template in newsletters if template.kind==kind %}
+    <div class="newsletter-template-item">
+      <a class="button secondary" href="/admin/newsletters/{{ template.id }}">{{ template.title }}</a>
+      <form method="post" action="/admin/newsletters/{{ template.id }}/delete" data-confirm-delete="{{ _('Delete newsletter template "{name}"? This cannot be undone.',name=template.title) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ template.version }}">
+        <button class="danger" title="{{ _('Delete Template') }}" aria-label="{{ _('Delete newsletter template "{name}"',name=template.title) }}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+      </form>
+    </div>
+    {% else %}<p class="hint">{{ _('No templates yet.') }}</p>{% endfor %}
+  </div>
+  <form class="newsletter-template-create" method="post" action="/admin/newsletters/create"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="{{ kind }}"><button class="secondary"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{ _('Create Template') }}</button></form>
+</section>
+{% endif %}{% endfor %}
+{% endblock %}

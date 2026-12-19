@@ -8,10 +8,10 @@ from app.rich_mail import clean,interpolate,validate
 from app.security import decrypt
 from test_portal import setup,post,prepare_user,logout,smtp
 
-HTML='<h2>Welcome ${username}</h2><p><strong>Enjoy ${app_name}</strong></p><p><a href="${link}">Join us</a></p><img src="http://testserver/static/portello-logo.png" alt="Banner">'
+HTML='<h2>Welcome {username}</h2><p><strong>Enjoy {app_name}</strong></p><p><a href="{link}">Join us</a></p><img src="http://testserver/static/portello-logo.png" alt="Banner">'
 
 def edit(client,**overrides):
-    return post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':'en','subject':'Welcome ${username}','html':HTML,**overrides},'/admin/mail-editor')
+    return post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':'en','subject':'Welcome {username}','html':HTML,**overrides},'/admin/mail-editor')
 
 def test_single_language_controls_account_email_and_admin_preference(client,sent):
     prepare_user(client)
@@ -34,7 +34,7 @@ def test_single_language_controls_account_email_and_admin_preference(client,sent
 def test_editor_saves_bilingual_templates_and_multipart_with_escaped_values(client):
     setup(client)
     assert edit(client).status_code==303
-    assert edit(client,mail_locale='fr',subject='Bonjour ${username}',html='<p>Bonjour ${username}</p><a href="${link}">Confirmer</a>').status_code==303
+    assert edit(client,mail_locale='fr',subject='Bonjour {username}',html='<p>Bonjour {username}</p><a href="{link}">Confirmer</a>').status_code==303
     with SessionLocal() as db:
         en=compose(db,'member@example.com','invite',{'app_name':'Portello','username':'<img src=x onerror=bad>','link':'https://portal.test/verify-email?token=a&next=b','minutes':'30','_locale':'en'})
         fr=compose(db,'member@example.com','invite',{'app_name':'Portello','username':'Alex','link':'https://portal.test/verify-email?token=a','minutes':'30','_locale':'fr'})
@@ -48,11 +48,11 @@ def test_editor_saves_bilingual_templates_and_multipart_with_escaped_values(clie
 
 
 def test_rich_mail_removes_active_html_and_unsafe_urls():
-    raw='<p style="text-align:center;color:#123456;position:fixed">Safe</p><script>bad()</script><svg onload="bad()"></svg><form><input></form><a href="javascript:alert(1)">Bad</a><img src="data:image/svg+xml,bad" onerror="bad()"><img src="https://example.com/a.png" onload="bad()"><a href="${link}">Verify</a>'
+    raw='<p style="text-align:center;color:#123456;position:fixed">Safe</p><script>bad()</script><svg onload="bad()"></svg><form><input></form><a href="javascript:alert(1)">Bad</a><img src="data:image/svg+xml,bad" onerror="bad()"><img src="https://example.com/a.png" onload="bad()"><a href="{link}">Verify</a>'
     result=validate(raw,html=True)
     for value in ('<script','bad()','<svg','<form','onerror','onload','javascript:','data:image','position:'):assert value not in result
-    assert 'text-align:center' in result and 'https://example.com/a.png' not in result and '${link}' in result
-    final=interpolate('<a href="${link}">Go</a>',{'link':'javascript:alert(1)'})
+    assert 'text-align:center' in result and 'https://example.com/a.png' not in result and '{link}' in result
+    final=interpolate('<a href="{link}">Go</a>',{'link':'javascript:alert(1)'})
     assert 'javascript:' not in final
 
 
@@ -77,8 +77,8 @@ def test_editor_preview_and_test_do_not_save_draft_or_create_real_token(client,m
 def test_editor_rejects_missing_link_bad_variables_and_unauthorized_access(client):
     setup(client)
     assert edit(client,html='<p>No link</p>').status_code==400
-    assert edit(client,html='<script>${link}</script>').status_code==400
-    assert edit(client,html='<a title="${link}">No usable link</a>').status_code==400
+    assert edit(client,html='<script>{link}</script>').status_code==400
+    assert edit(client,html='<a title="{link}">No usable link</a>').status_code==400
     assert edit(client,subject='Hello ${secret}').status_code==400
     assert edit(client,subject='Hello\r\nBcc: bad@example.com').status_code==400
     assert edit(client,mail_locale='de').status_code==400

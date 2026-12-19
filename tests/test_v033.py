@@ -14,11 +14,11 @@ def test_invitation_pending_and_verified(client,monkeypatch):
     setup(client);smtp(client);monkeypatch.setattr(main,'enqueue_mail',lambda *args:None)
     with SessionLocal() as db:uid=db.scalar(select(User.id).where(User.emby_id=='user-1'))
     assert post(client,'/admin/user-email',{'id':uid,'email':'pending@example.com','locale':'en'},'/admin/users').status_code==200
-    page=client.get('/admin/users').text
+    from test_email_action_presence import email_form
+    page=email_form(client,uid)
     assert 'value="pending@example.com"' in page and 'Invite Pending' in page
     with SessionLocal() as db:db.get(User,uid).email='pending@example.com';db.get(User,uid).email_verified=True;db.commit()
-    page=client.get('/admin/users').text
-    assert f'name="id" value="{uid}"' not in page and 'Resend Invitation' not in page
+    assert 'Confirmation Pending' in email_form(client,uid)
 
 
 def test_permission_filter_reflows_and_subtitles_survive(client,monkeypatch):
@@ -73,7 +73,7 @@ def test_admin_email_change_returns_login(client,monkeypatch):
 def test_mail_blocks_roundtrip_and_require_link(client):
     setup(client)
     assert 'mail-builder-copy' in client.get('/admin/mail-editor').text
-    html='<h2>Hello ${username}</h2><hr><p>Instructions</p><a href="${link}">Start</a>'
+    html='<h2>Hello {username}</h2><hr><p>Instructions</p><a href="{link}">Start</a>'
     data={'purpose':'invite','mail_locale':'en','subject':'Welcome','html':html,'action':'save'}
     assert post(client,'/admin/mail-editor',data,'/admin/mail-editor').status_code==303
     assert '&lt;hr&gt;' in client.get('/admin/mail-editor').text

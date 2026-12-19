@@ -27,7 +27,7 @@ def test_email_template_actions_identify_template_locale_and_actor_without_body(
         row,detail=latest('mail.template.'+action)
         assert detail['actor']=='Owner' and row.actor_id is not None
         assert 'Invitation (invite)' in detail['changes'] and 'Language: en' in detail['changes']
-        assert '<h2>' not in detail['changes'] and '${link}' not in detail['changes']
+        assert '<h2>' not in detail['changes'] and '{link}' not in detail['changes']
     assert edit(client,action='save',mail_locale='fr').status_code==303
     assert 'Language: fr' in latest('mail.template.save')[1]['changes']
 

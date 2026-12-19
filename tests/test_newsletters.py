@@ -20,7 +20,9 @@ def test_newsletter_entry_and_editor_are_admin_only(client):
     assert client.get('/admin/newsletters').status_code==401
     setup(client)
     page=client.get('/admin/emails').text
-    assert page.index('<h2>Newsletter Templates</h2>')>page.index('<h2>Email Templates</h2>')
+    assert '<h2>Newsletter Templates</h2>' not in page
+    assert '<h2>Email Templates</h2>' in page
+    assert page.index('href="/admin/emails"')<page.index('href="/admin/newsletters"')<page.index('href="/admin/maintenance"')
     path,value=create(client)
     editor=client.get(path)
     assert editor.status_code==200 and 'data-newsletter-add="movies"' in editor.text
@@ -32,7 +34,7 @@ def test_newsletter_entry_and_editor_are_admin_only(client):
 
 def test_draft_roundtrip_conflict_and_sample_preview_do_not_send_mail(client):
     setup(client);path,value=create(client)
-    value['title']='Weekend viewing';value['blocks'][0]['title']='Hello ${username}'
+    value['title']='Weekend viewing';value['blocks'][0]['title']='Hello {username}'
     response=post(client,path+'/save',{'payload':json.dumps(value),'version':0},path)
     assert response.status_code==200 and response.json()['version']==1
     assert post(client,path+'/save',{'payload':json.dumps(value),'version':0},path).status_code==409
@@ -125,3 +127,68 @@ def test_live_personal_preview_requires_recipient_and_respects_statistics_opt_ou
         pref.statistics=False;db.commit()
     result=post(client,path+'/preview',{'payload':json.dumps(value),'mode':'live','user_id':uid},path).json()
     assert result['warnings'] and '12 h 45 min' not in result['html']
+
+
+def test_delete_draft_requires_admin_csrf_and_current_version(client):
+    setup(client);path,value=create(client);other,_=create(client,'admin')
+    from html.parser import HTMLParser
+    class Forms(HTMLParser):
+        def handle_starttag(self,tag,attrs):
+            data=dict(attrs)
+            if tag=='form' and data.get('action')==path+'/delete':self.confirmation=data.get('data-confirm-delete','')
+    listing=Forms();listing.feed(client.get('/admin/newsletters').text)
+    assert value['title'] in listing.confirmation
+    assert client.post(path+'/delete',data={'version':'0'},follow_redirects=False).status_code==403
+    assert post(client,path+'/delete',{'version':'9'},'/admin/newsletters').status_code==409
+    assert client.get(path).status_code==200
+    logout(client);login_user(client)
+    assert post(client,path+'/delete',{'version':'0'},'/account').status_code==403
+    logout(client)
+    from test_portal import PASSWORD
+    assert post(client,'/login',{'name':'Owner','password':PASSWORD},'/login').status_code==303
+    result=post(client,path+'/delete',{'version':'0'},'/admin/newsletters')
+    assert result.status_code==303 and result.headers['location']=='/admin/newsletters'
+    assert client.get(path).status_code==404 and client.get(other).status_code==200
+    with SessionLocal() as db:
+        from app.models import AuditEvent
+        event=db.scalar(select(AuditEvent).where(AuditEvent.action=='newsletter.delete'))
+        assert event and value['title'] in event.detail and path.rsplit('/',1)[-1] in event.detail
+        assert db.scalar(select(MailJob)) is None
+
+
+def test_newsletter_submenus_filter_types_and_follow_the_editor(client):
+    from html.parser import HTMLParser
+    class Navigation(HTMLParser):
+        def __init__(self):super().__init__();self.active=[];self.targets=[]
+        def handle_starttag(self,tag,attrs):
+            data=dict(attrs)
+            if tag=='a':
+                self.targets.append(data.get('href',''))
+                if data.get('aria-current')=='page':self.active.append(data.get('href',''))
+    setup(client)
+    admin,_=create(client,'admin');media,_=create(client,'viewing')
+    for kind,path,other,label in [('admin',admin,media,'Admin News'),('viewing',media,admin,'Media News')]:
+        response=client.get('/admin/newsletters?kind='+kind)
+        assert response.status_code==200 and '<h1>'+label+'</h1>' in response.text
+        nav=Navigation();nav.feed(response.text)
+        assert path in nav.targets and other not in nav.targets
+        assert '/admin/newsletters' in nav.active and '/admin/newsletters?kind='+kind in nav.active
+        editor=Navigation();editor.feed(client.get(path).text)
+        assert '/admin/newsletters?kind='+kind in editor.active
+        assert '/admin/newsletters?kind='+('viewing' if kind=='admin' else 'admin') not in editor.active
+
+
+def test_newsletter_landing_groups_reusable_templates_in_two_panels(client):
+    import re
+    setup(client);admin,_=create(client,'admin');media,_=create(client,'viewing')
+    page=client.get('/admin/newsletters').text
+    panels=re.findall(r'<section class="card newsletter-template-panel">(.*?)</section>',page,re.S)
+    assert len(panels)==2
+    assert '<h2>Admin News Templates</h2>' in panels[0]
+    assert '<h2>Media News Templates</h2>' in panels[1]
+    assert 'href="'+admin+'"' in panels[0] and 'href="'+media+'"' not in panels[0]
+    assert 'href="'+media+'"' in panels[1] and 'href="'+admin+'"' not in panels[1]
+    assert 'Saved Drafts' not in page and 'Delete Draft' not in page
+    assert 'data-confirm-delete=' in panels[0] and 'data-confirm-delete=' in panels[1]
+    editor=client.get(admin).text
+    assert 'Save Template' in editor and 'Save Draft' not in editor

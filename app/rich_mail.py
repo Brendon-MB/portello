@@ -1,7 +1,7 @@
 """Restricted rich email fragments, sanitized before storage and again after interpolation."""
 from html import escape,unescape
 from html.parser import HTMLParser
-from string import Template
+from .variables import substitute
 from urllib.parse import urlsplit
 import nh3
 
@@ -12,7 +12,7 @@ def attribute(tag,name,value):
         from .image_sources import local_path
         return value if local_path(value) else None
     if name in ('href','src'):
-        if tag=='a' and value=='${link}':return value
+        if tag=='a' and value=='{link}':return value
         parsed=urlsplit(value)
         if '${' in value or parsed.scheme not in ('https','http') or not parsed.hostname or parsed.username or parsed.password or any(c in value for c in '\r\n'):return None
     if name in ('width','height') and (not value.isdigit() or not 1<=int(value)<=1200):return None
@@ -30,7 +30,7 @@ def normalize_blocks(value):
 def clean(value):
     # Sanitization and variable substitution can expand an already validated template.
     if len(value)>300000:raise ValueError('Template too long or invalid subject')
-    return nh3.clean(normalize_blocks(value),tags=TAGS,attributes={'*':{'style'},'a':{'href','title'},'img':{'src','alt','width','height'}},attribute_filter=attribute,url_schemes={'https','http'},url_relative=lambda value:value if value=='${link}' or __import__('app.image_sources',fromlist=['local_path']).local_path(value) else None,filter_style_properties={'color','background-color','text-align','font-size','font-weight','font-style','text-decoration','line-height','max-width','display','margin-left','margin-right','padding','border-radius'},clean_content_tags={'script','style','iframe','object','svg','math','form','template'})
+    return nh3.clean(normalize_blocks(value),tags=TAGS,attributes={'*':{'style'},'a':{'href','title'},'img':{'src','alt','width','height'}},attribute_filter=attribute,url_schemes={'https','http'},url_relative=lambda value:value if value=='{link}' or __import__('app.image_sources',fromlist=['local_path']).local_path(value) else None,filter_style_properties={'color','background-color','text-align','font-size','font-weight','font-style','text-decoration','line-height','max-width','display','margin-left','margin-right','padding','border-radius'},clean_content_tags={'script','style','iframe','object','svg','math','form','template'})
 
 class PlainText(HTMLParser):
     def __init__(self):super().__init__();self.parts=[]
@@ -48,7 +48,7 @@ def plain(value):
     return unescape(''.join(parser.parts)).strip()
 
 def interpolate(value,values):
-    return clean(Template(value).substitute({key:escape(str(item),quote=True) for key,item in values.items()}))
+    return clean(substitute(value,{key:escape(str(item),quote=True) for key,item in values.items()}))
 
 def requires_link(purpose):
     return purpose in ('invite','verify','reset')
@@ -56,10 +56,10 @@ def requires_link(purpose):
 def validate(value,html=False,subject=False,purpose=None):
     if len(value)>(50000 if html else 10000) or (subject and (not value.strip() or len(value)>300 or '\r' in value or '\n' in value)):
         raise ValueError('Template too long or invalid subject')
-    try:Template(value).substitute(app_name='Portello',username='Member',link='https://example.com/verify-email?token=example',minutes='30',series_title='Series',season='5',maintenance_title='Scheduled maintenance',maintenance_reason='Example maintenance reason')
-    except (ValueError,KeyError):raise ValueError('Allowed variables: ${app_name}, ${username}, ${link}, ${minutes}, ${series_title}, ${season}, ${maintenance_title}, ${maintenance_reason}')
+    try:substitute(value,dict(app_name='Portello',username='Member',link='https://example.com/verify-email?token=example',minutes='30',series_title='Series',season='5',maintenance_title='Scheduled maintenance',maintenance_reason='Example maintenance reason'))
+    except (ValueError,KeyError):raise ValueError('Allowed variables: {app_name}, {username}, {link}, {minutes}, {series_title}, {season}, {maintenance_title}, {maintenance_reason}')
     value=clean(value) if html else value
-    if not subject and (purpose is None or requires_link(purpose)) and '${link}' not in (plain(value) if html else value):raise ValueError('The message body must contain ${link}')
+    if not subject and (purpose is None or requires_link(purpose)) and '{link}' not in (plain(value) if html else value):raise ValueError('The message body must contain {link}')
     return value
 
 

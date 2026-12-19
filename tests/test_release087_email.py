@@ -46,7 +46,7 @@ def test_link_expiry_snapshot_matches_template_and_queue_after_policy_change(cli
     assert post(client,'/admin/email-settings',{'email_link_minutes':'0'},'/admin/emails').status_code==400
 
 
-def test_invite_and_confirmation_pending_use_portal_login_state(client):
+def test_invite_and_confirmation_pending_use_saved_email_presence(client):
     setup(client);smtp(client)
     with SessionLocal() as db:
         user=db.scalar(select(User).where(User.emby_id=='user-1'));uid=user.id
@@ -55,17 +55,18 @@ def test_invite_and_confirmation_pending_use_portal_login_state(client):
     assert response.status_code==200
     with SessionLocal() as db:
         job=db.scalar(select(MailJob).order_by(MailJob.id.desc()));assert json.loads(decrypt(job.payload))['purpose']=='invite'
-    page=client.get('/admin/users').text
-    assert 'Invite Pending' in page and 'data-pending-expires=' in page and 'API SYNCH' in page
+    from test_email_action_presence import email_form
+    page=email_form(client,uid)
+    assert 'Invite Pending' in page and 'data-pending-expires=' in page
     assert post(client,'/admin/user-email',{'id':uid,'email':'new@example.com'},'/admin/users').status_code==409
     with SessionLocal() as db:
         for token in db.scalars(select(Token).where(Token.user_id==uid)):token.expires=int(time.time())-1
-        db.get(User,uid).first_login_at=int(time.time());db.commit()
-    assert 'Send Confirmation' in client.get('/admin/users').text
+        db.get(User,uid).email='existing@example.com';db.get(User,uid).email_verified=False;db.commit()
+    assert 'Send Confirmation' in email_form(client,uid)
     assert post(client,'/admin/user-email',{'id':uid,'email':'new@example.com'},'/admin/users').status_code==200
     with SessionLocal() as db:
         job=db.scalar(select(MailJob).order_by(MailJob.id.desc()));assert json.loads(decrypt(job.payload))['purpose']=='verify'
-    assert 'Confirmation Pending' in client.get('/admin/users').text
+    assert 'Confirmation Pending' in email_form(client,uid)
 
 
 def test_old_saved_variables_are_editable_but_not_valid_for_new_templates(client):
@@ -77,4 +78,4 @@ def test_old_saved_variables_are_editable_but_not_valid_for_new_templates(client
     assert '${title}' in client.get('/admin/mail-editor?purpose=maintenance').text
     with pytest.raises(ValueError):validate('${title}',subject=True)
     with pytest.raises(ValueError):validate('${details}',subject=True)
-    assert '${maintenance_reason}' in validate('${maintenance_reason}',subject=True)
+    assert '{maintenance_reason}' in validate('{maintenance_reason}',subject=True)

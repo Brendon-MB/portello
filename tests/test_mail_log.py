@@ -65,7 +65,7 @@ def test_delivery_log_survives_outer_transaction_without_persisting_other_edits(
 
 def test_unsaved_template_test_logs_exact_subject_without_saving_draft(client,transport):
     setup(client);smtp(client)
-    response=edit(client,action='test',subject='Unsaved message for ${username}')
+    response=edit(client,action='test',subject='Unsaved message for {username}')
     assert response.status_code==200
     assert 'class="mail-test-ribbon" data-kind="success"' in response.text
     rows=records();assert len(rows)==1 and rows[0].context=='template_test'
@@ -103,7 +103,7 @@ def test_refused_recipients_and_quit_failure_have_correct_acceptance(client,tran
 def test_subject_redaction_html_escaping_and_admin_boundaries(client,transport):
     setup(client);smtp(client)
     with SessionLocal() as db:
-        main.set_config(db,'verify_subject','<script>Test</script> ${link} private-recovery-token');db.commit()
+        main.set_config(db,'verify_subject','<script>Test</script> {link} private-recovery-token');db.commit()
         mailer.send(db,'alex@example.com','verify',values())
     row=records()[0];assert 'private-recovery-token' not in row.subject and '[private]' in row.subject
     page=client.get('/admin/activity/mail').text
@@ -154,7 +154,7 @@ def test_mail_log_migration_preserves_existing_configuration(tmp_path):
 @pytest.mark.parametrize('length,character', [(10001, 'x'), (50000, 'é'), (50000, '😀')])
 def test_large_mail_template_can_be_saved_and_tested(client, transport, length, character):
     setup(client); smtp(client)
-    prefix = '<p>${link}'
+    prefix = '<p>{link}'
     suffix = '</p>'
     html = prefix + character * (length - len(prefix) - len(suffix)) + suffix
     assert edit(client, html=html).status_code == 303
@@ -177,7 +177,7 @@ def test_oversized_mail_template_is_rejected_with_clear_error(client, transport,
 
 def test_template_expanded_by_sanitization_is_rejected_before_save(client, transport):
     setup(client); smtp(client)
-    html = '<p>${link}' + '&' * 49980 + '</p>'
+    html = '<p>{link}' + '&' * 49980 + '</p>'
     response = edit(client, html=html)
     assert response.status_code == 400
     assert '50,000 characters after formatting' in response.text
@@ -193,7 +193,7 @@ def test_season_template_test_sends_regardless_of_personal_notification_preferen
         admin=db.scalar(select(User).where(User.emby_id=='admin-1'))
         recipient=admin.email
         db.merge(LibraryPreference(user_id=admin.id,seasons=seasons,email=email,statistics=True));db.commit()
-    response=edit(client,purpose='new_season',action='test',subject='${series_title}: season ${season}',html='<p>Season ${season} of ${series_title}</p>')
+    response=edit(client,purpose='new_season',action='test',subject='{series_title}: season {season}',html='<p>Season {season} of {series_title}</p>')
     assert response.status_code==200
     assert len(transport.messages)==1
     assert transport.messages[0]['To']==recipient

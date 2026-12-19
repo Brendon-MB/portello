@@ -1,3 +1,17 @@
+# Upgrading to 0.8.8 Public Beta
+
+Upgrade from the corrected 0.8.7 Public Beta using the complete 0.8.8 patch. Migration 0041 standardises editable placeholders to `{variable_name}` across email templates, newsletter templates and portal text. It converts supported dollar-style placeholders in saved content and translations automatically, preserving current translation source associations. `/admin/variables` and editor hints use the same syntax. Variables remain specific to the contexts documented there.
+
+The earlier variable-name changes still apply: use `{series_title}`, `{maintenance_title}` and `{maintenance_reason}` for their respective notifications. This migration changes syntax, not unsupported old names such as `title` or `details`.
+
+Back up the persistent volume before upgrading. If rolling back to an earlier image, restore the matching pre-upgrade database backup as well; older email renderers expect dollar-style placeholders.
+
+Newsletter configurations are retained as reusable templates. Previously completed verification restoration and newsletter-test cleanup are not repeated by this release.
+
+See [0.8.8 review checklist](docs/review-0.8.8.md) and [deployment steps](docs/deploy-0.8.8.md).
+
+---
+
 # Upgrading to 0.8.7
 
 Upgrade from the deployed 0.8.6 source using the matching patch. Back up the complete persistent data volume before starting the new image. Migration 0040 preserves existing email verification flags and adds portal-use tracking plus per-token link lifetimes. Keep your current secret key, volume, public URL, trusted proxies and deployment configuration.

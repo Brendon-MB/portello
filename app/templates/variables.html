@@ -3,13 +3,14 @@
 {% include 'admin_eyebrow.html' %}
 <h1>{{ _('Variables') }}</h1>
 <p>{{ _('Reference for placeholders used in email templates and portal text. Each description identifies where the variable is supported.') }}</p>
+<p class="hint">{{ _('Use {variable_name} everywhere. Only the variables listed for each context are available there.') }}</p>
 {% for group in variable_groups %}
 <section class="card variable-reference">
   <h2>{{ _(group.title) }}</h2>
   <p class="hint">{{ _(group.note) }}</p>
   <div class="table-scroll">
     <table>
-      <thead><tr><th scope="col">{{ _('Variable') }}</th><th scope="col">{{ _('What it sets') }}</th></tr></thead>
+      <thead><tr><th scope="col">{{ _('Variable') }}</th><th scope="col">{{ _('What It Sets') }}</th></tr></thead>
       <tbody>{% for variable,description in group.rows %}<tr><th scope="row"><code>{{ variable }}</code></th><td>{{ _(description) }}</td></tr>{% endfor %}</tbody>
     </table>
   </div>

@@ -19,7 +19,7 @@
   source.value=serialize();baseline??=source.value;const dirty=initialDirty||source.value!==baseline||form.elements.subject.value!==initialSubject;setStatus(dirty?'draft':'published');const saved=document.querySelector('.mail-saved-status');if(saved)saved.hidden=dirty;if(record&&history.at(-1)!==source.value){history.push(source.value);if(history.length>60)history.shift();future=[];}
   form.querySelector('[data-mail-command=undo]').disabled=history.length<2;form.querySelector('[data-mail-command=redo]').disabled=!future.length;
   const values={app_name:form.dataset.appName,username:'Alex',link:form.dataset.publicUrl+(form.elements.purpose.value==='reset'?'/reset?token=preview':form.elements.purpose.value==='new_season'?'/library/open/preview':form.elements.purpose.value==='maintenance'?'/maintenance':'/verify-email?token=preview'),minutes:form.dataset.linkMinutes||'30',series_title:'Fargo',season:'5',maintenance_title:'Scheduled maintenance',maintenance_reason:'Example maintenance reason.'},doc=make('div');doc.innerHTML=source.value;
-  const replace=s=>s.replace(/\$\{(app_name|username|link|minutes|series_title|season|maintenance_title|maintenance_reason)\}/g,(_,k)=>values[k]);for(const e of doc.querySelectorAll('*'))for(const a of [...e.attributes])e.setAttribute(a.name,replace(a.value));
+  const replace=s=>s.replace(/\{(app_name|username|link|minutes|series_title|season|maintenance_title|maintenance_reason)\}/g,(_,k)=>values[k]);for(const e of doc.querySelectorAll('*'))for(const a of [...e.attributes])e.setAttribute(a.name,replace(a.value));
   const walker=document.createTreeWalker(doc,NodeFilter.SHOW_TEXT);while(walker.nextNode())walker.currentNode.textContent=replace(walker.currentNode.textContent);
   preview.srcdoc='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:24px;background:white;color:#222;font:15px/1.6 Arial"><div style="max-width:640px;margin:auto">'+doc.innerHTML+'</div></body></html>';
  }
@@ -36,13 +36,13 @@
    const l=make('label','Upload image'),i=make('input');i.type='file';i.accept='image/png,image/svg+xml,image/jpeg,image/webp';i.dataset.logoEditor='image';i.onchange=async()=>{if(!i.files[0])return;const data=new FormData();data.set('csrf',form.elements.csrf.value);data.set('icon_file',i.files[0]);try{const r=await fetch('/admin/assets',{method:'POST',body:data,headers:{Accept:'application/json'}});if(!r.ok)throw Error();b.setAttribute('src',(await r.json()).url);sync();select(b);}catch{i.setCustomValidity(t('Image upload failed.'));i.reportValidity();}};l.append(i);props.append(l);
   }else if(type==='divider'){props.append(make('p','Divider'));}
   else if(type==='spacer'){const i=field('Spacing (px)',parseInt(b.style.lineHeight,10)||24,(v,input)=>{const n=Number(v),ok=Number.isInteger(n)&&n>=4&&n<=120;input.setCustomValidity(ok?'':t('Spacing (px)'));if(ok)b.style.lineHeight=n+'px';},'number');i.min='4';i.max='120';}
-  else if(type==='button'){field('Button label',b.textContent,v=>b.textContent=v);field('Link URL',b.getAttribute('href'),(v,i)=>{const ok=v==='${link}'||valid(v);i.setCustomValidity(ok?'':form.dataset.invalidUrl);if(ok)b.setAttribute('href',v);});}
+  else if(type==='button'){field('Button label',b.textContent,v=>b.textContent=v);field('Link URL',b.getAttribute('href'),(v,i)=>{const ok=v==='{link}'||valid(v);i.setCustomValidity(ok?'':form.dataset.invalidUrl);if(ok)b.setAttribute('href',v);});}
   else{
    const l=make('div'),box=make('div');box.className='mail-text-edit';box.contentEditable='true';box.setAttribute('role','textbox');box.setAttribute('aria-label',t('Text'));box.innerHTML=b.innerHTML;box.oninput=()=>{b.innerHTML=box.innerHTML;sync();};
    box.onclick=e=>{if(e.target.closest('a'))e.preventDefault();};
    const formatting=make('div');formatting.className='editor-tools';const editor=window.PortelloFormatting.mount(box,formatting,t,value=>{b.innerHTML=value;sync();});l.append(formatting,box);props.append(l);
    const variables=make('div');variables.className='preset-variables';variables.setAttribute('aria-label',t('Variables'));
-   for(const key of ['app_name','username','link','minutes','series_title','season','maintenance_title','maintenance_reason']){const control=button('${'+key+'}',()=>editor.insertText('${'+key+'}'));control.onmousedown=e=>e.preventDefault();variables.append(control);}props.append(variables);
+   for(const key of ['app_name','username','link','minutes','series_title','season','maintenance_title','maintenance_reason']){const control=button('{'+key+'}',()=>editor.insertText('{'+key+'}'));control.onmousedown=e=>e.preventDefault();variables.append(control);}props.append(variables);
   }
   if(type==='button')field('Background color',b.style.backgroundColor||'#167cdb',v=>b.style.backgroundColor=v,'color');
   if(!['image','divider','spacer'].includes(type))field('Text color',b.style.color||'#222222',v=>b.style.color=v,'color');
@@ -51,7 +51,7 @@
  function add(type,before=null){
   setView('edit');let b;if(type==='image'||type==='logo'){b=make('img');b.alt=type==='logo'?form.dataset.appName:t('Image');if(type==='logo'&&form.dataset.logo)b.setAttribute('src',form.dataset.logo);b.width=type==='logo'?200:600;b.style.maxWidth='100%';}
   else if(type==='divider')b=make('hr');else if(type==='spacer'){b=make('div');b.style.lineHeight='24px';b.append(make('br'));}
-  else if(type==='button'){b=make('a','Confirm my email');b.href='${link}';b.style.cssText='background-color:#167cdb;color:white;font-size:15px;line-height:1.5;text-decoration:none;display:table;padding:10px 18px;border-radius:6px';}
+  else if(type==='button'){b=make('a','Confirm my email');b.href='{link}';b.style.cssText='background-color:#167cdb;color:white;font-size:15px;line-height:1.5;text-decoration:none;display:table;padding:10px 18px;border-radius:6px';}
   else b=make(type==='heading'?'h2':'div',type==='heading'?'Your title':'Write your message here.');canvas.insertBefore(b,before);wire();select(b);sync();
  }
  function drop(e,before){e.preventDefault();e.stopPropagation();for(const b of canvas.children)b.classList.remove('mail-drop-target');const value=e.dataTransfer.getData('text/plain');if(value.startsWith('kind:'))add(value.slice(5),before);else if(drag&&drag!==before){canvas.insertBefore(drag,before);drag=null;sync();}}

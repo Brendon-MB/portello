@@ -1,16 +1,16 @@
-# Newsletter and music activity preview for 0.8.7
+# Newsletter and music activity preview for 0.8.8 Public Beta
 
-Included in the 0.8.7 testing source. Newsletter delivery and scheduling are outside this preview.
+Included in 0.8.8 Public Beta. Newsletter delivery and scheduling are outside this preview.
 
 ## Newsletter editor
 
-Email → Newsletter Templates appears below Email Templates. Choose Admin News or Viewing Round-Up, create a template, then edit its draft. The builder supports drag-and-drop ordering, move buttons, duplication, deletion, undo/redo and saving. Concurrent stale saves are rejected.
+Newsletters is between Email and Maintenance in the admin sidebar. The landing page groups saved template buttons into Admin News Templates and Media News Templates. The Admin News and Media News submenu links show their matching panel. Choose a saved template button to open its editor, or create a reusable template. The builder supports drag-and-drop ordering, move buttons, duplication, deletion, undo/redo and saving. Concurrent stale saves are rejected.
 
-Admin News supports headings, sanitised HTML text, uploaded images/logos, link buttons, dividers and spacing. Viewing Round-Up adds viewing summaries, movies, series, Recently Added Albums and Most Played Artists. Data blocks offer personal/overall scope, last 7/30 days and top/latest 5/10 entries.
+Admin News supports headings, sanitised HTML text, uploaded images/logos, link buttons, dividers and spacing. Media News adds viewing summaries, movies, series, Recently Added Albums and Most Played Artists. Data blocks offer personal/overall scope, last 7/30 days and top/latest 5/10 entries.
 
 Choose Sample data to try the layout without Tracearr. Samples and their illustrative cover cards are explicitly marked. Choose Live Tracearr data and a recipient to check configured integrations. Movie/show covers are portrait; album/artist artwork is square. Missing or inaccessible artwork shows a placeholder while retaining the title and ranking. Live failures never substitute sample data.
 
-Subjects, headings, labels and text support `${app_name}` and `${username}`. These are documented at `/admin/variables`.
+Subjects, headings, labels and text support `{app_name}` and `{username}`. These are documented at `/admin/variables`.
 
 ## Data and ranking
 

@@ -11,6 +11,7 @@
 {%- elif path.startswith('/admin/emby') -%}{% set label='Create User' %}
 {%- elif path.startswith('/admin/users') -%}{% set label='Users' %}
 {%- elif path.startswith('/admin/mail-editor') -%}{% set label='Email templates' %}
+{%- elif path.startswith('/admin/newsletters') -%}{% set label='Newsletter Templates' %}
 {%- elif path.startswith('/admin/emails') -%}{% set label='Email' %}
 {%- elif path.startswith(('/admin/integrations','/admin/services')) -%}{% set label='Applications' %}
 {%- elif path.startswith('/admin/translations') -%}{% set label='Language' %}

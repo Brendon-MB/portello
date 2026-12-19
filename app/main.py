@@ -5,7 +5,7 @@ import re
 import secrets
 import time
 from contextlib import asynccontextmanager
-from string import Template
+from .variables import substitute
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 from fastapi import FastAPI, Request, Depends, HTTPException
@@ -560,7 +560,7 @@ def render(request, template, **kwargs):
     header_design=kwargs.pop('header_layout',None) or header.load(db)
     branded_name = i18n.content(db,"branding:app_name",values.get("app_name",settings.app_name),locale)
     raw_title=header_design.get('browser_title',config(db,'browser_title',''))
-    browser_title=i18n.content(db,'branding:browser_title',raw_title,locale).replace('${app_name}',branded_name) if raw_title else branded_name+' '+translator('· Your space')
+    browser_title=i18n.content(db,'branding:browser_title',raw_title,locale).replace('{app_name}',branded_name) if raw_title else branded_name+' '+translator('· Your space')
     from .themes import load as load_themes, logo_url as theme_logo_url
     selected_theme=load_themes(db,template=='themes.html')
     default_brand_logo_url=theme_logo_url(setup_values.get('preset',selected_theme['preset']))
@@ -580,7 +580,7 @@ def render(request, template, **kwargs):
                             "state": public_status(db, "emby")}]
     return templates.TemplateResponse(request=request, name=template, context={
         "service_notices": service_notices,
-        "captcha_assets":template in ("login.html","forgot.html","system_page.html") and __import__("app.captcha",fromlist=["enabled"]).enabled(db,"forgot" if layout.get("page")=="forgot" else "login"),"tracearr_available":tracearr_configured(db),"library_preference":lambda target:library_preference(db,target),"csp_nonce":getattr(request.state,"csp_nonce",""),"captcha_enabled":lambda purpose:__import__("app.captcha",fromlist=["enabled"]).enabled(db,purpose),"default_language":source_locale,"setup_languages":{code:name for code,name in i18n.languages(db,all=True).items() if code in i18n.CATALOGS},"password_policy":password_policy(db),"clean_accordion_answer":__import__("app.accordion",fromlist=["clean_answer"]).clean_answer,"clean_content_html":footer.clean_html,"is_page_view":template in ("home.html","login.html","footer_preview.html","system_page.html","account.html"),"style_css":__import__("app.page_design",fromlist=["style_css"]).style_css,"pending_email_link":lambda user:__import__("app.email_policy",fromlist=["pending_link"]).pending_link(db,user),"verification_default":__import__("app.email_policy",fromlist=["verification_default"]).verification_default(),"email_link_minutes":__import__("app.email_policy",fromlist=["link_minutes"]).link_minutes(db),"mail_purposes":__import__("app.email_editor",fromlist=["purposes"]).purposes(db),"theme_policy":load_themes(db)['mode'],"guest_appearance":request.cookies.get("portello_appearance") if request.cookies.get("portello_appearance") in ("light","dark","auto") else "auto","allowed_tools":allowed_tools(db,request.state.user),"support_active":bool(getattr(request.state,'support',None)),
+        "captcha_assets":template in ("login.html","forgot.html","system_page.html") and __import__("app.captcha",fromlist=["enabled"]).enabled(db,"forgot" if layout.get("page")=="forgot" else "login"),"tracearr_available":tracearr_configured(db),"library_preference":lambda target:library_preference(db,target),"csp_nonce":getattr(request.state,"csp_nonce",""),"captcha_enabled":lambda purpose:__import__("app.captcha",fromlist=["enabled"]).enabled(db,purpose),"default_language":source_locale,"setup_languages":{code:name for code,name in i18n.languages(db,all=True).items() if code in i18n.CATALOGS},"password_policy":password_policy(db),"clean_accordion_answer":__import__("app.accordion",fromlist=["clean_answer"]).clean_answer,"clean_content_html":footer.clean_html,"is_page_view":template in ("home.html","login.html","footer_preview.html","system_page.html","account.html"),"style_css":__import__("app.page_design",fromlist=["style_css"]).style_css,"email_link_state":lambda user,pending=None:__import__("app.email_policy",fromlist=["link_state"]).link_state(user,pending),"pending_email_link":lambda user:__import__("app.email_policy",fromlist=["pending_link"]).pending_link(db,user),"verification_default":__import__("app.email_policy",fromlist=["verification_default"]).verification_default(),"email_link_minutes":__import__("app.email_policy",fromlist=["link_minutes"]).link_minutes(db),"mail_purposes":__import__("app.email_editor",fromlist=["purposes"]).purposes(db),"theme_policy":load_themes(db)['mode'],"guest_appearance":request.cookies.get("portello_appearance") if request.cookies.get("portello_appearance") in ("light","dark","auto") else "auto","allowed_tools":allowed_tools(db,request.state.user),"support_active":bool(getattr(request.state,'support',None)),
         "setup_error":kwargs.pop("setup_error",getattr(request.state,"setup_error","")),"setup_values":setup_values,"subtitle_admin_locks":lambda target:__import__("app.bazarr_subtitles",fromlist=["admin_lock_context"]).admin_lock_context(db,target),"editable_tools":__import__("app.tools_proxy",fromlist=["editable_tools"]).editable_tools(db),"tool_names":("radarr","sonarr","bazarr","tracearr","tdarr"),"app_version":VERSION,"build_revision":BUILD_REVISION,"update_status":release_status,
         "maintenance_overview":lambda:__import__("app.maintenance_notices",fromlist=["overview"]).overview(db),"maintenance_schedule":lambda:__import__("app.maintenance_notices",fromlist=["published"]).published(db),"maintenance_state":__import__("app.maintenance_notices",fromlist=["state"]).state,"date_formats":{key:key.upper() for key in __import__("app.server_time",fromlist=["DATE_FORMATS"]).DATE_FORMATS},"portal_datetime":lambda value:__import__("app.server_time",fromlist=["portal_datetime"]).portal_datetime(value,values.get("date_format","yyyy-mm-dd")),"server_timezones":__import__("app.server_time",fromlist=["timezone_choices"]).timezone_choices() if request.url.path=="/admin/branding" else [],"last_sync_local":__import__("app.server_time",fromlist=["sync_time"]).sync_time(values.get("last_sync",""),values.get("date_format","yyyy-mm-dd")),"release_checked_at":datetime.fromtimestamp(release_status.get("checked_at",0),timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "language_flag":i18n.language_flag,"language_policy":i18n.language_policy(db),"effective_language":lambda target:i18n.user_language(db,target),"default_brand_logo_url":default_brand_logo_url,"theme_logo_url":theme_logo_url,"custom_logo_dark":custom_dark,"custom_logo_light":custom_light,"browser_title":browser_title,"favicon_url":custom_dark or default_brand_logo_url,"brand_logo_url":logo_url,"brand_show_logo":bool(logo_url) and brand_display!='name',"brand_show_name":(brand_display!='logo' or not logo_url) and (brand_display in ('name','both') or bool(custom_dark) or not logo_url),
@@ -995,7 +995,7 @@ def admin_section(request:Request,section:str):
     from .sync_status import user_statuses
     from .connection_health import read_diagnostics
     db=request.state.db
-    return render(request,'applications.html' if section=='services' else 'admin.html',section=section,section_title=ADMIN_SECTIONS[section],smtp_check=read_diagnostics(db,'smtp_connection_diagnostics'),pending_tokens={t.user_id:t for t in db.scalars(select(Token).join(User,User.id==Token.user_id).where(Token.purpose=='verify',Token.used.is_(False),Token.expires>now(),Token.version==User.version).order_by(Token.expires))},pending_invites={t.user_id:t.email for t in db.scalars(select(Token).where(Token.purpose=='verify',Token.used.is_(False),Token.expires>now(),Token.version==User.version).join(User,User.id==Token.user_id).order_by(Token.expires))},sync_statuses=user_statuses(db,request.state.locale),users=list(db.scalars(select(User).where(User.emby_id.is_not(None)).order_by(User.id))),items=list(db.scalars(select(MenuItem).order_by(MenuItem.position,MenuItem.id))),mail_defaults=DEFAULTS)
+    return render(request,'applications.html' if section=='services' else 'admin.html',section=section,section_title=ADMIN_SECTIONS[section],smtp_check=read_diagnostics(db,'smtp_connection_diagnostics'),sync_statuses=user_statuses(db,request.state.locale),users=list(db.scalars(select(User).where(User.emby_id.is_not(None)).order_by(User.id))),items=list(db.scalars(select(MenuItem).order_by(MenuItem.position,MenuItem.id))),mail_defaults=DEFAULTS)
 
 
 def section_handler(section):
@@ -1094,11 +1094,11 @@ def mail_templates(request: Request, data=Depends(form)):
         if len(value) > 10000 or (key.endswith("subject") and ("\n" in value or "\r" in value)):
             raise ValueError('Template too long or invalid subject')
         try:
-            Template(value).substitute(values)
+            substitute(value,values)
         except (ValueError, KeyError):
-            raise ValueError('Allowed variables: ${app_name}, ${username}, ${link}, ${minutes}, ${series_title}, ${season}, ${maintenance_title}, ${maintenance_reason}')
-        if key.endswith("body") and rich_mail.requires_link(key.removesuffix('_body')) and "${link}" not in value:
-            raise ValueError('The message body must contain ${link}')
+            raise ValueError('Allowed variables: {app_name}, {username}, {link}, {minutes}, {series_title}, {season}, {maintenance_title}, {maintenance_reason}')
+        if key.endswith("body") and rich_mail.requires_link(key.removesuffix('_body')) and "{link}" not in value:
+            raise ValueError('The message body must contain {link}')
         if mail_locale=='en' and i18n.default_language(request.state.db)=='en':
             set_config(request.state.db,key,value)
             if key.endswith('_body'):set_config(request.state.db,key.removesuffix('_body')+'_html','')
@@ -1206,12 +1206,15 @@ def admin_email(request: Request, data=Depends(form)):
     pending=db.scalar(select(Token).where(Token.user_id==user.id,Token.purpose=="verify",Token.used.is_(False),Token.expires>now(),Token.version==user.version))
     if pending:raise HTTPException(409,"A confirmation or invitation is already pending. Wait until it expires.")
     raw = issue_token(db, user, "verify", email)
+    purpose=__import__("app.email_policy",fromlist=["link_state"]).link_state(user)["purpose"]
+    request.state.audit_action="account.email.confirmation" if purpose=="verify" else "account.invite"
+    request.state.audit_detail="Email confirmation link requested" if purpose=="verify" else "Invitation link requested"
     try:
-        enqueue_mail(db, "verify" if user.first_login_at else "invite", raw, email)
+        enqueue_mail(db, purpose, raw, email)
     except Exception:
         log.warning("Administrator verification delivery failed user_id=%s", user.id)
         raise HTTPException(503, 'Unable to send address confirmation')
-    return render(request, "message.html", message='Verification invitation queued. The address will be saved after confirmation.')
+    return render(request, "message.html", message='Email confirmation queued. The address will be saved after confirmation.' if purpose=='verify' else 'Verification invitation queued. The address will be saved after confirmation.')
 
 
 @app.post("/language")

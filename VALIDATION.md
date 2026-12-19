@@ -1,16 +1,11 @@
-# Portello 0.8.7 validation — 2026-12-19
+# Portello 0.8.8 Public Beta validation — 2026-12-19
 
-- Release-specific checks cover email table rendering, demo policy defaults, immutable per-token expiry/outbox lifetime, invitation versus confirmation pending states, legacy-variable editing and explicit variable validation.
-- Newsletter/music coverage includes saved drafts, stale saves, personal/server scope, Tracearr identity mapping, compilation filtering, recently added albums, artwork privacy, MIME CID embedding, builder persistence and statistics opt-out.
-- Isolated real HTTP/SMTP smoke passed: setup, native photos, cloning/library access, settings, builder preview/publication, application journeys, email proof, password change/recovery and automatic Seerr propagation. This used temporary databases, local mock services and a local SMTP sink.
-- JavaScript syntax, Python compilation, Jinja template parsing, English heading/button case and tracked-release safety checks pass.
-- Migration 0039 → 0040 was exercised against a copy of existing 0.8.6 test data: all four users retained their verification flags and old tokens received the 30-minute lifetime default.
-- Final full regression suite: **976 passed, 1 skipped**, in 149.34 seconds. Executed with eight isolated pytest workers; pytest-xdist is a validation-only tool, not a new application dependency. The existing CI workflow also runs the suite before publishing.
-- Docker and PowerShell are unavailable in this workspace. Their actual build/deployment checks run on the user's machine and the existing GitHub Actions pipeline.
-- Browser executable installation was attempted but its download was blocked (HTTP 403). Browser visual checks, classic Outlook, mobile email rendering and live third-party integration parity remain manual testing items. HTTP builder tests are not browser rendering tests.
-
-## 0.8.7 Public Beta CI follow-up
-
-GitHub's original verification job passed the full Python suite and Docker build, then failed its container smoke. The smoke still assumed verification was enabled even though the isolated demo now defaults it off. Reproduced with `PORTELLO_DEMO=true`: `KeyError: location` at the unverified-user home redirect assertion.
-
-The smoke now explicitly enables verification through the administrator setting before testing account flows. Normal demo defaults, application behaviour and version remain unchanged. After the fix, the full isolated HTTP/SMTP smoke passed with `PORTELLO_DEMO=true`, and all 18 targeted policy/account tests passed. Docker itself remains unavailable locally; GitHub Actions reruns that container check on the replacement commit.
+- Final full regression suite: **1,003 passed, 1 skipped**, in 205.90 seconds with eight isolated pytest workers. The skipped test is the optional browser-review export. The update-check fixture was advanced to 0.8.9 for this 0.8.8 release; all 53 release/footer tests also passed separately.
+- Isolated real HTTP/SMTP smoke passed with `PORTELLO_DEMO=true`, temporary databases, local media/service mocks and a local SMTP sink. Covered setup, native photos and cloning, library/settings access, builder preview/publication, journeys, email proof, password change/recovery and Seerr propagation. Verification checks explicitly enable the policy rather than relying on the demo default.
+- Migration 0040 → 0041 passed on a copy of existing 0.8.7 smoke data. User emails, verification flags, account/preference versions and issued token records were unchanged. Custom mail HTML/subjects, a translated subject and its source hash, a newsletter template and browser title converted to braces.
+- Focused migration/renderer checks cover one-pass substitution, literal currency/CSS/JSON, HTML escaping, unsafe URLs, current versus stale translation hashes, collision preservation and idempotency. A translated message was composed through the real mailer after migration.
+- Newsletter checks cover admin-only access, template persistence/conflicts, type-panel/submenu filtering, confirmed deletion with CSRF/version checks and audit details, sample/live preview behavior, music ranking and artwork privacy. Artist tests execute the actual artwork script for load/error events, including retaining the artist name when its image loads.
+- English heading/button title case, Python compilation, JavaScript syntax, Jinja template parsing, JSON parsing, release-file safety and Git whitespace checks passed.
+- The completed one-time mailbox restoration and test-newsletter cleanup utilities remain outside the public patch and are never invoked by startup or migrations.
+- Classic Outlook logo alignment and action-button rendering were confirmed by the user during 0.8.7 review. Cosmetic template styling is deferred. Newsletter block functions still await user evaluation after the editor changes; automated coverage is not a substitute for that review.
+- Docker, PowerShell and a browser executable are not available in this workspace. Actual container building/publishing, Compose startup and the container smoke run through the existing GitHub Actions workflow after the release commit is pushed. Visual layout and desktop/mobile email-client review remain checklist items for deployment.

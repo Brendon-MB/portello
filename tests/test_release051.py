@@ -19,7 +19,7 @@ def test_template_link_requirement_matches_purpose_in_all_actions(client,monkeyp
     # The seasonal template is offered only when Tracearr is configured.
     monkeypatch.setattr('app.tracearr.configured',lambda db:True)
     monkeypatch.setattr('app.email_editor.send',lambda *a,**kw:None)
-    body='<p>Notification for ${username}</p><p style="font-size:24px">Saved formatting</p>'
+    body='<p>Notification for {username}</p><p style="font-size:24px">Saved formatting</p>'
     required=purpose in ('invite','verify','reset')
     for action in ('preview','save','test'):
         response=post(client,'/admin/mail-editor',dict(purpose=purpose,mail_locale='en',subject='Account update',html=body,action=action),'/admin/mail-editor')
@@ -29,7 +29,7 @@ def test_template_link_requirement_matches_purpose_in_all_actions(client,monkeyp
     if not required:
         with SessionLocal() as db:assert main.config(db,purpose+'_body')=='Notification without a link'
     with pytest.raises(ValueError):validate('<p>${unknown}</p>',html=True,purpose=purpose)
-    assert 'script' not in validate(body+'<script>bad()</script><a href="${link}">Continue</a>',html=True,purpose=purpose)
+    assert 'script' not in validate(body+'<script>bad()</script><a href="{link}">Continue</a>',html=True,purpose=purpose)
 
 @pytest.mark.parametrize('service',['emby','seerr'])
 def test_guide_scope_and_breadcrumb_survive_publication(client,service):

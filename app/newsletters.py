@@ -1,10 +1,10 @@
-"""Admin newsletter drafts and previews. This prototype never queues or sends mail."""
+"""Reusable newsletter templates and previews. This prototype never queues or sends mail."""
 import json,re,secrets,time
 from collections import Counter
 from datetime import datetime,timezone,timedelta
 from html import escape
 from fastapi import APIRouter,Request,Depends,HTTPException
-from sqlalchemy import select,update
+from sqlalchemy import select,update,delete
 from .main import form,require_admin,render,redirect,templates
 from .models import Config,User
 from .mailer import config
@@ -15,16 +15,16 @@ from . import tracearr
 
 router=APIRouter()
 PREFIX='newsletter:'
-TYPES={'admin':'Admin News','viewing':'Viewing Round-up'}
+TYPES={'admin':'Admin News','viewing':'Media News'}
 BLOCKS={'heading':'Heading','text':'Text','image':'Image / Logo','button':'Button','divider':'Divider','spacer':'Spacing','summary':'Viewing Summary','movies':'Most Popular Movies','series':'Most Watched Series','albums':'Recently Added Albums','artists':'Most Played Artists'}
 DATA={'summary','movies','series','albums','artists'}
 
 
 def blank(kind):
-    blocks=[{'id':'heading','kind':'heading','title':'News from ${app_name}' if kind=='admin' else 'Your viewing round-up'}, {'id':'welcome','kind':'text','body':'<p>Hello ${username},</p><p>Here is the latest from your media network.</p>'}]
+    blocks=[{'id':'heading','kind':'heading','title':'News from {app_name}' if kind=='admin' else 'Your viewing round-up'}, {'id':'welcome','kind':'text','body':'<p>Hello {username},</p><p>Here is the latest from your media network.</p>'}]
     if kind=='viewing':
         blocks += [{'id':'summary','kind':'summary','title':'Your week in viewing','scope':'user','days':7,'count':5},{'id':'movies','kind':'movies','title':'Most popular movies','scope':'overall','days':30,'count':5},{'id':'series','kind':'series','title':'Your most watched series','scope':'user','days':7,'count':5}]
-    return {'kind':kind,'title':TYPES[kind],'subject':'News from ${app_name}' if kind=='admin' else 'Your viewing round-up from ${app_name}','blocks':blocks,'version':0}
+    return {'kind':kind,'title':TYPES[kind],'subject':'News from {app_name}' if kind=='admin' else 'Your viewing round-up from {app_name}','blocks':blocks,'version':0}
 
 
 def validate(db,value):
@@ -79,11 +79,11 @@ def load(db,ident):
 def index(request:Request):
     require_admin(request);kind=request.query_params.get('kind','')
     if kind and kind not in TYPES:raise HTTPException(400,'Invalid newsletter type')
-    drafts=[]
+    saved=[]
     for row in request.state.db.scalars(select(Config).where(Config.key.startswith(PREFIX))):
         value=json.loads(row.value)
-        if not kind or value['kind']==kind:drafts.append(dict(value,id=row.key[len(PREFIX):]))
-    return render(request,'newsletters.html',newsletters=sorted(drafts,key=lambda x:x['title'].lower()),newsletter_types=TYPES,newsletter_kind=kind)
+        if not kind or value['kind']==kind:saved.append(dict(value,id=row.key[len(PREFIX):]))
+    return render(request,'newsletters.html',newsletters=sorted(saved,key=lambda x:x['title'].lower()),newsletter_types=TYPES,newsletter_kind=kind)
 
 
 @router.post('/admin/newsletters/create')
@@ -100,7 +100,7 @@ def create(request:Request,data=Depends(form)):
 def editor(request:Request,ident:str):
     require_admin(request);_,value=load(request.state.db,ident)
     users=list(request.state.db.scalars(select(User).where(User.active.is_(True),User.emby_id.is_not(None)).order_by(User.name)))
-    return render(request,'newsletter_editor.html',newsletter=dict(value,id=ident),newsletter_blocks={k:v for k,v in BLOCKS.items() if value['kind']=='viewing' or k not in DATA},newsletter_users=users)
+    return render(request,'newsletter_editor.html',newsletter=dict(value,id=ident),newsletter_blocks={k:v for k,v in BLOCKS.items() if value['kind']=='viewing' or k not in DATA},newsletter_users=users,newsletter_kind=value['kind'])
 
 
 def decode(data):
@@ -116,8 +116,22 @@ def save(request:Request,ident:str,data=Depends(form)):
     value['version']=old['version']+1
     changed=db.execute(update(Config).where(Config.key==row.key,Config.value==row.value).values(value=json.dumps(value)))
     if changed.rowcount!=1:db.rollback();raise HTTPException(409,'This newsletter changed. Reload before saving.')
-    db.commit();request.state.audit_action='newsletter.save';request.state.audit_detail='Newsletter draft: '+value['title']+'; '+str(len(value['blocks']))+' blocks'
+    db.commit();request.state.audit_action='newsletter.save';request.state.audit_detail='Newsletter template: '+value['title']+'; '+str(len(value['blocks']))+' blocks'
     return {'version':value['version']}
+
+
+
+@router.post('/admin/newsletters/{ident}/delete')
+def delete_template(request:Request,ident:str,data=Depends(form)):
+    require_admin(request);db=request.state.db;row,value=load(db,ident)
+    if str(value['version'])!=data.get('version'):
+        raise HTTPException(409,'This newsletter changed. Reload before deleting.')
+    removed=db.execute(delete(Config).where(Config.key==row.key,Config.value==row.value))
+    if removed.rowcount!=1:
+        db.rollback();raise HTTPException(409,'This newsletter changed. Reload before deleting.')
+    db.commit();request.state.audit_action='newsletter.delete'
+    request.state.audit_detail='Newsletter template: '+value['title']+'; ID: '+ident+'; type: '+value['kind']
+    return redirect('/admin/newsletters')
 
 
 def public_server(db,client):
@@ -231,10 +245,11 @@ def preview(request:Request,ident:str,data=Depends(form)):
     name=user.name if user else 'Alex';app_name=config(db,'app_name','Portello');blocks=[];cache={};warnings=[]
     from .newsletter_artwork import Artwork
     artwork=Artwork(db)
-    def substitute(text):return text.replace('${username}',name).replace('${app_name}',app_name)
+    from .variables import substitute as render_variables
+    def substitute(text):return render_variables(text,{'username':name,'app_name':app_name},strict=False)
     for block in value['blocks']:
         item=dict(block);item['title']=substitute(item['title'])
-        if item['kind']=='text':item['body']=clean(item['body'].replace('${username}',escape(name)).replace('${app_name}',escape(app_name)))
+        if item['kind']=='text':item['body']=clean(render_variables(item['body'],{'username':escape(name),'app_name':escape(app_name)},strict=False))
         if item['kind'] in DATA:
             item['caption']=('Personal activity' if item['scope']=='user' else 'Overall server activity')+' · Last '+str(item['days'])+' days'
             if item['kind']=='albums':item['caption']=('Recipient’s accessible library' if item['scope']=='user' else 'Overall server library')+' · Added in the last '+str(item['days'])+' days'

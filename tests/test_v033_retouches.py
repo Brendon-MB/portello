@@ -12,7 +12,7 @@ from test_icon_uploads import png
 
 def test_branding_uploaded_logo_name_and_full_browser_title(client):
     setup(client)
-    data={'csrf':csrf(client,'/admin/branding'),'app_name':'Family media','login_text':'Welcome','public_url':'http://testserver','logo_url':'','emby_link':'','browser_title':'${app_name} — Welcome home','brand_display':'both'}
+    data={'csrf':csrf(client,'/admin/branding'),'app_name':'Family media','login_text':'Welcome','public_url':'http://testserver','logo_url':'','emby_link':'','browser_title':'{app_name} — Welcome home','brand_display':'both'}
     response=client.post('/admin/settings',data=data,files={'icon_file':('logo.png',png(),'image/png')},follow_redirects=False)
     assert response.status_code==303,response.text
     with SessionLocal() as db:
@@ -81,14 +81,14 @@ def test_group_unavailable_metadata_preserves_existing_policy(client,policy_api)
 
 def test_email_builder_reloads_existing_content_and_preserves_email_styles(client):
     setup(client)
-    source='<h2>Your account</h2><img src="http://testserver/static/portello-logo.png" width="400" alt="Family" style="display:block;margin-left:auto;margin-right:auto"><a href="${link}" style="display:table;padding:10px 18px;border-radius:6px;background-color:#159eff">Confirm</a>'
-    assert post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':'en','subject':'Welcome ${username}','html':source},'/admin/mail-editor').status_code==303
+    source='<h2>Your account</h2><img src="http://testserver/static/portello-logo.png" width="400" alt="Family" style="display:block;margin-left:auto;margin-right:auto"><a href="{link}" style="display:table;padding:10px 18px;border-radius:6px;background-color:#159eff">Confirm</a>'
+    assert post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':'en','subject':'Welcome {username}','html':source},'/admin/mail-editor').status_code==303
     page=client.get('/admin/mail-editor').text
     assert 'class="studio mail-studio"' in page and 'class="mail-workspace"' not in page
     assert 'data-mail-command="undo"' in page and 'data-mail-view="preview"' in page
     with SessionLocal() as db:
         html=main.config(db,'invite_html')
-        assert 'margin-left:auto' in html and 'padding:10px 18px' in html and 'border-radius:6px' in html and '${link}' in html
+        assert 'margin-left:auto' in html and 'padding:10px 18px' in html and 'border-radius:6px' in html and '{link}' in html
 
 
 def test_media_public_url_is_centralized_outside_branding(client):

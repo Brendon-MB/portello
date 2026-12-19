@@ -191,7 +191,7 @@ def test_personalized_season_mail_variables_are_sanitized(client):
     from app.mailer import compose
     from app.rich_mail import validate
     with SessionLocal() as db:
-        validate('<p>${series_title} — ${season}</p><a href="${link}">Open</a>',html=True)
+        validate('<p>{series_title} — {season}</p><a href="{link}">Open</a>',html=True)
         msg=compose(db,'x@example.com','new_season',{'app_name':'Portello','username':'Member','series_title':'Fargo','season':'5','link':'https://portello.example/library/open/key','minutes':'30','_locale':'en'})
         assert 'Fargo' in str(msg['Subject']) and '5' in msg.get_content()
 
@@ -231,7 +231,7 @@ def test_new_season_mail_is_localized_and_retains_placeholders(locale):
         assert pack.get(key) and pack[key]!=key
     text=pack[DEFAULTS['new_season_body']]
     assert text!=DEFAULTS['new_season_body']
-    assert '${link}' in text and '${series_title}' in text and '${season}' in text
+    assert '{link}' in text and '{series_title}' in text and '{season}' in text
     Template(text).substitute(app_name='Portello',username='Member',series_title='Fargo',season=5,link='https://example.com')
 
 

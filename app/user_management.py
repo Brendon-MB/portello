@@ -41,7 +41,10 @@ def manage(request:Request,uid:int,data=Depends(form)):
         from .models import Token
         pending=db.scalar(select(Token).where(Token.user_id==user.id,Token.purpose=='verify',Token.used.is_(False),Token.expires>int(time.time()),Token.version==user.version))
         if pending:raise HTTPException(409,'A confirmation or invitation is already pending. Wait until it expires.')
-        raw=issue_token(db,user,'verify',email_ok(data['email']));enqueue_mail(db,'verify' if user.first_login_at else 'invite',raw,email_ok(data['email']))
+        purpose=__import__('app.email_policy',fromlist=['link_state']).link_state(user)['purpose']
+        request.state.audit_action='account.email.confirmation' if purpose=='verify' else 'account.invite'
+        request.state.audit_detail='Email confirmation link requested' if purpose=='verify' else 'Invitation link requested'
+        raw=issue_token(db,user,'verify',email_ok(data['email']));enqueue_mail(db,purpose,raw,email_ok(data['email']))
     elif action=='reset':
         if not user.email:raise ValueError('The user needs an email address')
         raw=issue_token(db,user,'reset');enqueue_mail(db,'reset',raw,user.email)
