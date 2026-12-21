@@ -1,3 +1,5 @@
+> Archived 0.2.2 release instructions. For the current release use [review-0.2.3.md](../review-0.2.3.md) and [UPGRADING.md](../../UPGRADING.md).
+
 # Portello 0.2.2 Public Beta — Review Notes and PowerShell Commands
 
 This release contains **all changes since former 0.8.7**, including the former 0.8.8 changes and subsequent review fixes. The patch applies to the **former 0.8.8 source checkout** currently used for review. It is not another copy of the 0.8.8 patch.

@@ -1,3 +1,15 @@
+# Portello 0.2.3 Public Beta
+
+- Provide exactly three fixed newsletter templates: Administrator, Viewing Roundup and Recently Added. Remove template creation/deletion controls and sidebar children, enforce fixed identities server-side and retain old ad-hoc template data without exposing it as active templates.
+- Repair newsletter block selection and palette/canvas dragging through parent-document hit targets with pointer capture, insertion markers, resize alignment, cancellation and keyboard-accessible selection; retain the script-free email canvas.
+- Add independent Viewing Roundup and Recently Added account email opt-ins, default Off, with migration 0042. Preserve existing email/statistics preferences and verification state; commit combined notification changes before Seerr synchronisation.
+- Replace the redundant text-block colour field with Block Colour for background fill and a Transparent Background option. Keep text colour in the rich-text toolbar and preserve existing formatting.
+- Offer only the selected system-email template’s supported variables; move insertion buttons below Alignment in both email editors and align Block Colour to the right of its selector.
+- Left-align the user-name heading and column, centre the other user-list columns and API badges, and give email-verification/status badge pairs matching padded widths.
+- Shorten General Email Settings guidance and log meaningful notification preference states. Newsletter delivery, test sending and scheduling remain future work.
+
+Migration 0042 adds two newsletter opt-in preferences, both Off by default. No newsletter delivery is enabled by this release.
+
 # Portello 0.2.2 Public Beta
 
 - Render newsletter editing on a white email canvas with the shared email rich-text toolbar, separate Image and site Logo blocks, aligned metadata controls and persistent block formatting.

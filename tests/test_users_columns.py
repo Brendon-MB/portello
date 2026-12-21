@@ -36,8 +36,10 @@ def test_email_badge_matches_edit_user_for_each_saved_state(client,email,verifie
         user.email=email;user.email_verified=verified;db.commit()
     html=table(client)
     row=next(row for row in re.findall(r'<tr\b.*?</tr>',html,re.S) if 'href="/admin/users/'+str(uid)+'"' in row)
-    badge='<span class="sync-indicator sync-'+colour+'">● '+label+'</span>'
-    assert badge in row
+    def has_badge(fragment):
+        required={'sync-indicator','email-verification-badge','sync-'+colour}
+        return any(required <= set(classes.split()) and text=='● '+label for classes,text in re.findall(r'<span class="([^"]+)">([^<]*)</span>',fragment))
+    assert has_badge(row)
     assert 'data-label="Verified"' in row
-    assert badge in client.get('/admin/users/'+str(uid)).text
+    assert has_badge(client.get('/admin/users/'+str(uid)).text)
     assert ('recorded@example.com' if email else '—') in row

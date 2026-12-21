@@ -1,29 +1,14 @@
-# Portello 0.2.2 Public Beta
+# Portello 0.2.3 Public Beta
 
-This build includes all improvements since former **0.8.7** (now **0.2.0**), including former **0.8.8** (now **0.2.1**) and the subsequent review fixes.
+Newsletter authoring now uses three fixed templates—**Administrator**, **Viewing Roundup** and **Recently Added**—with one Newsletters menu entry. Arbitrary create/delete options and submenu links are removed, and fixed identities are enforced server-side. Existing ad-hoc template data is retained but no longer listed in the active editor.
 
-## Newsletter Editing and Tracearr Previews
+- Repair block selection and drag insertion/reordering using parent-document controls over the script-free email canvas. Add insertion markers, cancellation/outside-drop safety, keyboard selection, resize alignment and post-drag click suppression.
+- Add Viewing Roundup and Recently Added account email opt-ins, both Off by default. Migration 0042 preserves previous email/statistics preferences and verification flags. A confirmed address is needed to opt in; toggling a preference sends no newsletter.
+- Replace the redundant text-block colour field with **Block Colour** for background fill, keep transparent backgrounds, and leave selected-text colour in the WYSIWYG toolbar. Preserve existing text formatting.
+- Filter system-email variable insertion buttons and Available Variables hints per template. Move insertion buttons below Alignment in both email editors, and place Block Colour to the right of its selector.
+- Left-align user names and their heading, centre the other users-table columns/API badges, and match the widths of email-verification and Active/Disabled badge pairs.
+- Shorten both General Email Settings guidance lines and record meaningful notification preference details. Queue Seerr synchronisation only after committing the combined preference version.
 
-- Use a white email canvas and the shared email rich-text controls instead of page-style summary cards. Separate Image uploads from Logo blocks that insert the configured site logo. Keep block movement, duplication and deletion in the right inspector.
-- Align template metadata controls and provide desktop/phone edit and message previews. Preserve formatting, template variables and independent Admin News / Media News templates.
-- Correct movie artwork lookup and active-server mapping. Load covers with bounded parallel requests and cache successful live aggregate data. Identify failed blocks, preserve healthy blocks, label recent cached fallback results and prevent stale preview responses from replacing newer edits.
-- Newsletters remain **save and preview only**. Manual sends, scheduled sends and subscription controls are not included.
+**Scope:** newsletters still save/preview only. Newsletter test sending, manual Administrator sends, recurring media delivery, unsubscribe links, frequency/duplicate controls and delivery logs are not implemented. Recently Added currently has album-addition data; movie/TV addition blocks remain to be added. The account toggles store consent for future delivery and do not activate a schedule.
 
-## Review Fixes Since 0.8.7
-
-- Standardise supported authored variables to `{variable_name}` and keep `/admin/variables` aligned with the editors. Migration 0041 converts supported saved dollar-style placeholders and their translations.
-- Simplify the user list to USER, ROLE, STATUS, EMAIL, VERIFIED and API SYNCH, with existing email-state badges. Email changes remain on Edit User.
-- Preserve artist names under artwork, separate artist captions/counts, match account panel heights and compact General Email Settings.
-- Refine group panels and guidance, start permission accordions closed, remove redundant back links and left-align Action headings.
-- Reflect selected formatting, colour and size in shared text toolbars, including mixed selections. Label the lower default colour control Block Text Colour and remove the inner HEX focus outline.
-- Keep delete feedback red and show Deleting… / Deleted rather than Saving… / Saved.
-
-## Clean Build and Version History
-
-- Adopt **0.2.2 Public Beta**. Preserve the dated Portello changelog under corrected numbers, archive Gatearr/fork history separately and handle retired beta values in update checks.
-- Replace version-specific build scripts with one version-aware `Build.ps1`. Remove the completed repository-creation helper, archive superseded review/planning notes and correct leftover Gatearr names in browser-review tools.
-- Docker images copy runtime files explicitly; source documentation, review tools, tests, host scripts and configuration examples are excluded. MIT attribution, dependency notices, migrations and required compatibility handling are retained.
-
-Back up persistent data before upgrading. Database migration IDs remain unchanged. Existing verification restoration and test-template cleanup are **not** repeated. Restore the previous database backup with the previous image when rolling back.
-
-See [review checklist and PowerShell commands](docs/review-0.2.2.md), [upgrade guidance](UPGRADING.md) and [version history mapping](docs/history/version-reset.md). Live Tracearr and email-client visual review remain required.
+See [review checklist and PowerShell commands](docs/review-0.2.3.md), [newsletter status matrix](docs/newsletters-preview.md) and [upgrade guidance](UPGRADING.md). Back up persistent data before upgrading. Preserve the existing image and matching backup for rollback.

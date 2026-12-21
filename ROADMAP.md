@@ -1,6 +1,6 @@
-## 0.2.2 Public Beta Evaluation
+## 0.2.3 Public Beta Evaluation
 
-Evaluate the revised reusable newsletter builder and all block functions. Next newsletter stages: manually composed/logged Admin News sends, routine Media News delivery, recipient selection, preferences/unsubscribe handling, scheduling and delivery feedback. Save/preview is the current capability. Cosmetic email-template design will be revisited separately; classic Outlook logo/button rendering has been confirmed by the tester.
+Review the fixed Administrator, Viewing Roundup and Recently Added template editors, repaired selection/dragging, rich-text controls and account opt-ins. Current newsletters save templates and render previews; they do not send mail. Next stages are newsletter test sending, recent movie/show data blocks, consent-aware recipient selection, manual Administrator sends, scheduled media sends, unsubscribe links, duplicate/frequency limits and delivery logs. See docs/newsletters-preview.md for the implemented/remaining matrix. The Gatearr changelog split into CHANGELOG_UPSTREAM.md remains a separate later cleanup, as requested.
 
 # Portello roadmap
 

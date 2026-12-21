@@ -9,10 +9,15 @@ from test_portal import setup,post,logout,login_user
 
 
 def create(client,kind='viewing'):
-    response=post(client,'/admin/newsletters/create',{'kind':kind},'/admin/emails')
-    assert response.status_code==303
-    path=response.headers['location']
-    with SessionLocal() as db:value=json.loads(db.get(Config,'newsletter:'+path.rsplit('/',1)[-1]).value)
+    """Seed a fixed slot for existing persistence/preview regression tests."""
+    path='/admin/newsletters/'+kind
+    with SessionLocal() as db:
+        row=db.get(Config,'newsletter:'+kind)
+        if row is None:
+            row=Config(key='newsletter:'+kind,value=json.dumps(newsletters.blank(kind)))
+            db.add(row);db.commit()
+        value=json.loads(row.value)
+    assert client.get(path).status_code==200
     return path,value
 
 
@@ -44,7 +49,7 @@ def test_draft_roundtrip_conflict_and_sample_preview_do_not_send_mail(client):
     assert 'SAMPLE DATA' in result['html'] and 'Hello Alex' in result['html']
     assert 'The Grand Budapest Hotel' in result['html'] and '12 h 45 min' in result['html']
     with SessionLocal() as db:
-        assert json.loads(db.get(Config,'newsletter:'+path.rsplit('/',1)[-1]).value)['title']=='Weekend viewing'
+        assert json.loads(db.get(Config,'newsletter:'+path.rsplit('/',1)[-1]).value)['title']=='Viewing Roundup'
         assert db.scalar(select(MailJob)) is None
 
 
@@ -133,66 +138,59 @@ def test_live_personal_preview_requires_recipient_and_respects_statistics_opt_ou
     assert result['warnings'] and '12 h 45 min' not in result['html']
 
 
-def test_delete_draft_requires_admin_csrf_and_current_version(client):
-    setup(client);path,value=create(client);other,_=create(client,'admin')
-    from html.parser import HTMLParser
-    class Forms(HTMLParser):
-        def handle_starttag(self,tag,attrs):
-            data=dict(attrs)
-            if tag=='form' and data.get('action')==path+'/delete':self.confirmation=data.get('data-confirm-delete','')
-    listing=Forms();listing.feed(client.get('/admin/newsletters').text)
-    assert value['title'] in listing.confirmation
+def test_fixed_templates_cannot_be_created_deleted_or_renamed(client):
+    setup(client)
+    assert post(client,'/admin/newsletters/create',{'kind':'viewing'},'/admin/newsletters').status_code==410
+    path,value=create(client)
     assert client.post(path+'/delete',data={'version':'0'},follow_redirects=False).status_code==403
-    assert post(client,path+'/delete',{'version':'9'},'/admin/newsletters').status_code==409
-    assert client.get(path).status_code==200
-    logout(client);login_user(client)
-    assert post(client,path+'/delete',{'version':'0'},'/account').status_code==403
-    logout(client)
-    from test_portal import PASSWORD
-    assert post(client,'/login',{'name':'Owner','password':PASSWORD},'/login').status_code==303
-    result=post(client,path+'/delete',{'version':'0'},'/admin/newsletters')
-    assert result.status_code==303 and result.headers['location']=='/admin/newsletters'
-    assert client.get(path).status_code==404 and client.get(other).status_code==200
+    assert post(client,path+'/delete',{'version':'0'},path).status_code==405
+    value['title']='Unbounded campaign name'
+    assert post(client,path+'/save',{'payload':json.dumps(value),'version':0},path).status_code==200
     with SessionLocal() as db:
-        from app.models import AuditEvent
-        event=db.scalar(select(AuditEvent).where(AuditEvent.action=='newsletter.delete'))
-        assert event and value['title'] in event.detail and path.rsplit('/',1)[-1] in event.detail
+        assert json.loads(db.get(Config,'newsletter:viewing').value)['title']=='Viewing Roundup'
+        assert db.scalar(select(MailJob)) is None
+    logout(client);login_user(client)
+    assert post(client,'/admin/newsletters/create',{'kind':'admin'},'/account').status_code==403
+    assert post(client,path+'/delete',{'version':1},'/account').status_code==403
+
+
+def test_fixed_landing_has_three_templates_and_no_newsletter_submenu(client):
+    setup(client)
+    page=client.get('/admin/newsletters').text
+    assert '<h2>Newsletter Templates</h2>' in page
+    for kind,label in newsletters.TYPES.items():
+        assert 'href="/admin/newsletters/'+kind+'"' in page
+        assert '>'+label+'</a>' in page
+        editor=client.get('/admin/newsletters/'+kind)
+        assert editor.status_code==200 and 'Save Template' in editor.text
+        assert 'readonly' in editor.text and '?kind=' not in editor.text
+    assert 'Create Template' not in page and 'data-confirm-delete=' not in page and '/create' not in page
+    assert '?kind=' not in page and 'Admin News Templates' not in page and 'Media News Templates' not in page
+    assert client.get('/admin/newsletters?kind=viewing',follow_redirects=False).headers['location']=='/admin/newsletters/viewing'
+
+
+def test_default_template_get_and_preview_are_read_only_and_legacy_data_is_retained(client):
+    setup(client)
+    legacy='newsletter:0123456789abcdef'
+    with SessionLocal() as db:
+        db.add(Config(key=legacy,value=json.dumps(newsletters.blank('admin'))));db.commit()
+    for kind in newsletters.TYPES:
+        path='/admin/newsletters/'+kind
+        assert client.get(path).status_code==200
+        value=newsletters.blank(kind)
+        assert post(client,path+'/canvas',{'payload':json.dumps(value)},path).status_code==200
+        assert post(client,path+'/preview',{'payload':json.dumps(value),'mode':'sample'},path).status_code==200
+    assert client.get('/admin/newsletters/0123456789abcdef').status_code==404
+    with SessionLocal() as db:
+        assert db.get(Config,legacy) is not None
+        assert list(db.scalars(select(Config.key).where(Config.key.in_(['newsletter:'+kind for kind in newsletters.TYPES]))))==[]
         assert db.scalar(select(MailJob)) is None
 
 
-def test_newsletter_submenus_filter_types_and_follow_the_editor(client):
-    from html.parser import HTMLParser
-    class Navigation(HTMLParser):
-        def __init__(self):super().__init__();self.active=[];self.targets=[]
-        def handle_starttag(self,tag,attrs):
-            data=dict(attrs)
-            if tag=='a':
-                self.targets.append(data.get('href',''))
-                if data.get('aria-current')=='page':self.active.append(data.get('href',''))
-    setup(client)
-    admin,_=create(client,'admin');media,_=create(client,'viewing')
-    for kind,path,other,label in [('admin',admin,media,'Admin News'),('viewing',media,admin,'Media News')]:
-        response=client.get('/admin/newsletters?kind='+kind)
-        assert response.status_code==200 and '<h1>'+label+'</h1>' in response.text
-        nav=Navigation();nav.feed(response.text)
-        assert path in nav.targets and other not in nav.targets
-        assert '/admin/newsletters' in nav.active and '/admin/newsletters?kind='+kind in nav.active
-        editor=Navigation();editor.feed(client.get(path).text)
-        assert '/admin/newsletters?kind='+kind in editor.active
-        assert '/admin/newsletters?kind='+('viewing' if kind=='admin' else 'admin') not in editor.active
-
-
-def test_newsletter_landing_groups_reusable_templates_in_two_panels(client):
-    import re
-    setup(client);admin,_=create(client,'admin');media,_=create(client,'viewing')
-    page=client.get('/admin/newsletters').text
-    panels=re.findall(r'<section class="card newsletter-template-panel">(.*?)</section>',page,re.S)
-    assert len(panels)==2
-    assert '<h2>Admin News Templates</h2>' in panels[0]
-    assert '<h2>Media News Templates</h2>' in panels[1]
-    assert 'href="'+admin+'"' in panels[0] and 'href="'+media+'"' not in panels[0]
-    assert 'href="'+media+'"' in panels[1] and 'href="'+admin+'"' not in panels[1]
-    assert 'Saved Drafts' not in page and 'Delete Draft' not in page
-    assert 'data-confirm-delete=' in panels[0] and 'data-confirm-delete=' in panels[1]
-    editor=client.get(admin).text
-    assert 'Save Template' in editor and 'Save Draft' not in editor
+def test_first_fixed_save_creates_one_slot_and_stale_save_cannot_overwrite(client):
+    setup(client);path='/admin/newsletters/recent';value=newsletters.blank('recent')
+    assert post(client,path+'/save',{'payload':json.dumps(value),'version':0},path).status_code==200
+    assert post(client,path+'/save',{'payload':json.dumps(value),'version':0},path).status_code==409
+    value['kind']='viewing'
+    assert post(client,path+'/save',{'payload':json.dumps(value),'version':1},path).status_code==400
+    with SessionLocal() as db:assert len(list(db.scalars(select(Config).where(Config.key=='newsletter:recent'))))==1

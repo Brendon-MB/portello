@@ -643,7 +643,11 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
 
 .user-email-send{inline-size:168px;min-inline-size:168px;max-inline-size:100%;text-align:center;justify-content:center}
 
-#users thead th{text-align:center;text-transform:uppercase}
+#users thead th{text-transform:uppercase}
+#users :is(th,td){text-align:center}#users :is(th,td):first-child{text-align:left}
+#users .sync-indicators{justify-content:center;margin-inline:auto}
+.email-verification-badge{inline-size:14em;box-sizing:border-box;justify-content:center;text-align:center}
+#users :is(.account-active,.account-disabled){display:inline-flex;inline-size:8em;box-sizing:border-box;align-items:center;justify-content:center;text-align:center}
 #users .user-email-verified{white-space:nowrap}
 
 .newsletter-template-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;margin:0 0 24px}.newsletter-template-fields label{margin:0;min-width:0}.newsletter-studio .newsletter-subject{display:block;margin:0 0 24px}.newsletter-editor-workspace .newsletter-palette>h2{text-align:center}.newsletter-editor-workspace .newsletter-palette>button{font-size:12px}.newsletter-stage{min-width:0}.newsletter-studio .newsletter-editor-message{max-width:none;margin:0 0 14px}.newsletter-editor-message:empty{display:none}.newsletter-editor-note{text-align:center;font-size:12px}.newsletter-inspector p{font-size:12px;overflow-wrap:anywhere}.newsletter-save-controls{justify-content:flex-end}
@@ -652,7 +656,6 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
 @media(max-width:600px){.newsletter-template-fields{grid-template-columns:minmax(0,1fr)}}
 
 
-.newsletter-template-item{display:flex;align-items:stretch;gap:8px;min-width:0}.newsletter-template-item>a{flex:1;min-width:0;overflow-wrap:anywhere}.newsletter-template-item>form,.newsletter-template-item button{margin:0}.newsletter-template-create{margin:20px 0 0}.newsletter-template-create>button{margin:0}.newsletter-template-grid>.hint{margin:0}
 
 .general-email-settings-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}.general-email-setting{min-width:0}.general-email-setting>label{margin:0}.general-email-setting>label.check{min-height:70px;display:flex;align-items:center}.general-email-setting>.hint{margin:10px 0 18px}
 @media(max-width:650px){.general-email-settings-row{grid-template-columns:minmax(0,1fr);gap:0}.general-email-setting>label.check{min-height:40px}}
@@ -668,3 +671,9 @@ body :is(.language-policy-panel,.group-language-panel) .form-actions :is(select,
 .newsletter-canvas-wrap{min-width:0}.newsletter-stage #newsletter-canvas{display:block;width:640px;max-width:100%;min-height:600px;height:600px;margin:0 auto;border:0;border-radius:8px;background:#fff}.newsletter-inspector .mail-text-edit{min-height:160px;overflow-wrap:anywhere;font-size:14px;line-height:1.6}.newsletter-inspector .editor-tools{margin-top:8px}.newsletter-inspector .preset-variables{margin:14px 0}
 
 .newsletter-template-fields>label>:is(input,select,.guided-select-trigger){height:40px;min-height:40px;box-sizing:border-box;margin:8px 0 0!important}
+
+.newsletter-palette [data-newsletter-add]{touch-action:none;cursor:grab}.newsletter-palette [data-newsletter-add].is-dragging{cursor:grabbing;opacity:.6}
+
+.newsletter-canvas-wrap{position:relative}.newsletter-canvas-controls{position:absolute;z-index:1}.newsletter-canvas-controls .newsletter-block-hit,.newsletter-canvas-controls .newsletter-block-hit:hover,.newsletter-canvas-controls .newsletter-block-hit:active{position:absolute;display:block;min-width:0;min-height:0;margin:0!important;padding:0!important;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;cursor:grab;touch-action:none;user-select:none}.newsletter-canvas-controls .newsletter-block-hit:focus-visible{outline:2px solid #159eff}.newsletter-canvas-controls .newsletter-block-hit.is-dragging{cursor:grabbing}
+
+.studio-inspector label.block-colour-control{display:flex;align-items:center;gap:12px}.studio-inspector .block-colour-control .portello-color{flex:0 0 auto;margin:0}

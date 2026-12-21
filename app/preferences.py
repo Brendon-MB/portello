@@ -26,16 +26,29 @@ def notifications(request:Request,data=Depends(form)):
     user=require_user(request);db=request.state.db
     limit(request,'notification_preferences',str(user.id),maximum=20)
     if not user.email or not config(db,'smtp_host'):raise HTTPException(409,'Verify your email address before changing your preferences')
+    if (data.get('newsletter_viewing')=='on' or data.get('newsletter_recent')=='on') and not user.email_verified:raise HTTPException(409,'Verify your email address before changing your preferences')
     from .tracearr import configured as tracearr_ready
     from .seerr_permissions import configured as seerr_ready
     from .group_access import seerr_allowed
     from .widgets import preference
-    if seerr_ready(db) and seerr_allowed(db,user) and config(db,'seerr_notification_mode')=='optional':
-        user.seerr_notifications=data.get('requests')=='on';user.preferences_version+=1
-        db.commit();queue_user(db,user,force=True)
-    if tracearr_ready(db):
-        row=preference(db,user);row.seasons=True;row.email=data.get('seasons_email')=='on'
-    db.commit();return redirect('/account?tab=notifications')
+    manage_requests=seerr_ready(db) and seerr_allowed(db,user) and config(db,'seerr_notification_mode')=='optional'
+    has_seasons=tracearr_ready(db)
+    row=preference(db,user)
+    before=(user.seerr_notifications,row.email,bool(row.newsletter_viewing),bool(row.newsletter_recent))
+    if manage_requests:user.seerr_notifications=data.get('requests')=='on'
+    if has_seasons:row.seasons=True;row.email=data.get('seasons_email')=='on'
+    row.newsletter_viewing=data.get('newsletter_viewing')=='on'
+    row.newsletter_recent=data.get('newsletter_recent')=='on'
+    after=(user.seerr_notifications,row.email,row.newsletter_viewing,row.newsletter_recent)
+    if before!=after:user.preferences_version+=1
+    details=['Viewing Roundup: '+('On' if row.newsletter_viewing else 'Off'),'Recently Added: '+('On' if row.newsletter_recent else 'Off')]
+    if has_seasons:details.append('New seasons: '+('On' if row.email else 'Off'))
+    if manage_requests:details.append('Requests: '+('On' if user.seerr_notifications else 'Off'))
+    request.state.audit_detail='; '.join(details)
+    db.commit()
+    if manage_requests:queue_user(db,user,force=True)
+    return redirect('/account?tab=notifications')
+
 
 
 def available_notifications(db,user):
@@ -43,4 +56,4 @@ def available_notifications(db,user):
     from .tracearr import configured as tracearr_ready
     from .group_access import seerr_allowed
     if not user or not user.emby_id or not config(db,'smtp_host'):return {}
-    return {'requests':seerr_ready(db) and seerr_allowed(db,user) and config(db,'seerr_notification_mode') in ('optional','forced'),'seasons':tracearr_ready(db)}
+    return {'requests':seerr_ready(db) and seerr_allowed(db,user) and config(db,'seerr_notification_mode') in ('optional','forced'),'seasons':tracearr_ready(db),'newsletter_viewing':True,'newsletter_recent':True}

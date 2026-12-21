@@ -5,7 +5,7 @@ import subprocess
 import pytest
 
 
-@pytest.mark.parametrize('script',['check_formatting_selection.cjs','check_delete_feedback.cjs'])
+@pytest.mark.parametrize('script',['check_formatting_selection.cjs','check_delete_feedback.cjs','check_newsletter_drag.cjs','check_newsletter_selection.cjs'])
 def test_shared_editor_behaviour(script):
     node=shutil.which('node')
     if not node:

@@ -1,10 +1,11 @@
 """Reusable newsletter templates and previews. This prototype never queues or sends mail."""
-import json,re,secrets,time
+import json,re,time
 from collections import Counter
 from datetime import datetime,timezone,timedelta
 from html import escape
 from fastapi import APIRouter,Request,Depends,HTTPException
-from sqlalchemy import select,update,delete
+from sqlalchemy import select,update
+from sqlalchemy.dialects.sqlite import insert
 from .main import form,require_admin,render,redirect,templates
 from .models import Config,User,PortalCache,LibraryPreference
 from .mailer import config
@@ -16,7 +17,7 @@ from . import tracearr
 
 router=APIRouter()
 PREFIX='newsletter:'
-TYPES={'admin':'Admin News','viewing':'Media News'}
+TYPES={'admin':'Administrator','viewing':'Viewing Roundup','recent':'Recently Added'}
 BLOCKS={'heading':'Heading','text':'Text','image':'Image','logo':'Logo','button':'Button','divider':'Divider','spacer':'Spacing','summary':'Viewing Summary','movies':'Most Popular Movies','series':'Most Watched Series','albums':'Recently Added Albums','artists':'Most Played Artists'}
 DATA={'summary','movies','series','albums','artists'}
 
@@ -25,7 +26,10 @@ def blank(kind):
     blocks=[{'id':'heading','kind':'heading','title':'News from {app_name}' if kind=='admin' else 'Your viewing round-up'}, {'id':'welcome','kind':'text','body':'<p>Hello {username},</p><p>Here is the latest from your media network.</p>'}]
     if kind=='viewing':
         blocks += [{'id':'summary','kind':'summary','title':'Your week in viewing','scope':'user','days':7,'count':5},{'id':'movies','kind':'movies','title':'Most popular movies','scope':'overall','days':30,'count':5},{'id':'series','kind':'series','title':'Your most watched series','scope':'user','days':7,'count':5}]
-    return {'kind':kind,'title':TYPES[kind],'subject':'News from {app_name}' if kind=='admin' else 'Your viewing round-up from {app_name}','blocks':blocks,'version':0}
+    if kind=='recent':
+        blocks[0]['title']='Recently added to {app_name}'
+        blocks.append({'id':'albums','kind':'albums','title':'Recently Added Albums','scope':'overall','days':30,'count':5})
+    return {'kind':kind,'title':TYPES[kind],'subject':'News from {app_name}' if kind=='admin' else 'Recently added to {app_name}' if kind=='recent' else 'Your viewing round-up from {app_name}','blocks':blocks,'version':0}
 
 
 def site_logo(db):
@@ -52,7 +56,7 @@ def validate(db,value):
         ids.add(ident);b={'id':ident,'kind':kind,'title':str(item.get('title',''))[:200]}
         if kind in DATA:
             data_count+=1
-            if result['kind']!='viewing' or data_count>6:raise ValueError('Viewing round-ups support up to six data blocks')
+            if result['kind']=='admin' or data_count>6:raise ValueError('Viewing round-ups support up to six data blocks')
             b.update(scope=item.get('scope','user'),days=item.get('days',7),count=item.get('count',5))
             if b['scope'] not in ('user','overall') or type(b['days']) is not int or b['days'] not in (7,30) or type(b['count']) is not int or b['count'] not in (5,10):raise ValueError('Invalid data-block settings')
         if kind=='artists':
@@ -65,9 +69,9 @@ def validate(db,value):
         if kind in ('text','heading','button'):
             b['text_color']=str(item.get('text_color','#ffffff' if kind=='button' else '#222222'))
             if not re.fullmatch(r'#[0-9a-fA-F]{6}',b['text_color']):raise ValueError('Invalid text color')
-        if kind=='button':
-            b['background_color']=str(item.get('background_color','#167cdb'))
-            if not re.fullmatch(r'#[0-9a-fA-F]{6}',b['background_color']):raise ValueError('Invalid background color')
+        if kind in ('text','heading','button'):
+            b['background_color']=str(item.get('background_color','#167cdb' if kind=='button' else 'transparent'))
+            if not (kind!='button' and b['background_color']=='transparent') and not re.fullmatch(r'#[0-9a-fA-F]{6}',b['background_color']):raise ValueError('Invalid background color')
         if kind in ('text','heading'):
             b['align']=item.get('align','left')
             if b['align'] not in ('left','center','right'):raise ValueError('Invalid alignment')
@@ -90,38 +94,33 @@ def validate(db,value):
 
 
 def load(db,ident):
-    if not re.fullmatch(r'[a-f0-9]{16}',ident):raise HTTPException(404,'Newsletter not found')
+    if ident not in TYPES:raise HTTPException(404,'Newsletter not found')
     row=db.get(Config,PREFIX+ident)
-    if not row:raise HTTPException(404,'Newsletter not found')
-    return row,json.loads(row.value)
+    # Opening defaults is read-only. Only an explicit Save creates the fixed row.
+    return row,json.loads(row.value) if row else blank(ident)
 
 
 @router.get('/admin/newsletters')
 def index(request:Request):
-    require_admin(request);kind=request.query_params.get('kind','')
-    if kind and kind not in TYPES:raise HTTPException(400,'Invalid newsletter type')
-    saved=[]
-    for row in request.state.db.scalars(select(Config).where(Config.key.startswith(PREFIX))):
-        value=json.loads(row.value)
-        if not kind or value['kind']==kind:saved.append(dict(value,id=row.key[len(PREFIX):]))
-    return render(request,'newsletters.html',newsletters=sorted(saved,key=lambda x:x['title'].lower()),newsletter_types=TYPES,newsletter_kind=kind)
+    require_admin(request)
+    kind=request.query_params.get('kind','')
+    if kind:
+        if kind not in TYPES:raise HTTPException(400,'Invalid newsletter type')
+        return redirect('/admin/newsletters/'+kind)
+    return render(request,'newsletters.html',newsletter_types=TYPES)
 
 
 @router.post('/admin/newsletters/create')
 def create(request:Request,data=Depends(form)):
-    require_admin(request);kind=data.get('kind')
-    if kind not in TYPES:raise ValueError('Choose a newsletter type')
-    ident=secrets.token_hex(8);value=blank(kind)
-    request.state.db.add(Config(key=PREFIX+ident,value=json.dumps(value)));request.state.db.commit()
-    request.state.audit_action='newsletter.create';request.state.audit_detail='Newsletter: '+value['title']
-    return redirect('/admin/newsletters/'+ident)
+    require_admin(request)
+    raise HTTPException(410,'Newsletters use fixed templates; additional templates cannot be created')
 
 
 @router.get('/admin/newsletters/{ident}')
 def editor(request:Request,ident:str):
     require_admin(request);_,value=load(request.state.db,ident)
     users=list(request.state.db.scalars(select(User).where(User.active.is_(True),User.emby_id.is_not(None)).order_by(User.name)))
-    return render(request,'newsletter_editor.html',newsletter=dict(value,id=ident),newsletter_blocks={k:v for k,v in BLOCKS.items() if value['kind']=='viewing' or k not in DATA},newsletter_users=users,newsletter_kind=value['kind'])
+    return render(request,'newsletter_editor.html',newsletter=dict(value,id=ident,title=TYPES[ident]),newsletter_blocks={k:v for k,v in BLOCKS.items() if value['kind']!='admin' or k not in DATA},newsletter_users=users,newsletter_kind=value['kind'])
 
 
 def decode(data):
@@ -134,8 +133,11 @@ def save(request:Request,ident:str,data=Depends(form)):
     require_admin(request);db=request.state.db;row,old=load(db,ident);value=validate(db,decode(data))
     if value['kind']!=old['kind']:raise ValueError('Newsletter type cannot change')
     if str(old['version'])!=data.get('version'):raise HTTPException(409,'This newsletter changed. Reload before saving.')
-    value['version']=old['version']+1
-    changed=db.execute(update(Config).where(Config.key==row.key,Config.value==row.value).values(value=json.dumps(value)))
+    value['title']=TYPES[ident];value['version']=old['version']+1
+    if row is None:
+        changed=db.execute(insert(Config).values(key=PREFIX+ident,value=json.dumps(value)).on_conflict_do_nothing(index_elements=['key']))
+    else:
+        changed=db.execute(update(Config).where(Config.key==row.key,Config.value==row.value).values(value=json.dumps(value)))
     if changed.rowcount!=1:db.rollback();raise HTTPException(409,'This newsletter changed. Reload before saving.')
     db.commit();request.state.audit_action='newsletter.save';request.state.audit_detail='Newsletter template: '+value['title']+'; '+str(len(value['blocks']))+' blocks'
     return {'version':value['version']}
@@ -144,15 +146,8 @@ def save(request:Request,ident:str,data=Depends(form)):
 
 @router.post('/admin/newsletters/{ident}/delete')
 def delete_template(request:Request,ident:str,data=Depends(form)):
-    require_admin(request);db=request.state.db;row,value=load(db,ident)
-    if str(value['version'])!=data.get('version'):
-        raise HTTPException(409,'This newsletter changed. Reload before deleting.')
-    removed=db.execute(delete(Config).where(Config.key==row.key,Config.value==row.value))
-    if removed.rowcount!=1:
-        db.rollback();raise HTTPException(409,'This newsletter changed. Reload before deleting.')
-    db.commit();request.state.audit_action='newsletter.delete'
-    request.state.audit_detail='Newsletter template: '+value['title']+'; ID: '+ident+'; type: '+value['kind']
-    return redirect('/admin/newsletters')
+    require_admin(request);load(request.state.db,ident)
+    raise HTTPException(405,'Fixed newsletter templates cannot be deleted')
 
 
 def public_server(db,client):

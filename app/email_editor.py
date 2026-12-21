@@ -7,6 +7,7 @@ from .mailer import config,DEFAULTS,mail_template,html_source,send
 from .settings import settings
 from .rich_mail import clean,validate,interpolate,plain,document
 from . import i18n
+from .variables import EMAIL_TEMPLATE_VARIABLES
 
 router=APIRouter()
 ALL_PURPOSES={'new_season':'New season notification'}
@@ -38,7 +39,7 @@ def editor(request,purpose,locale,subject=None,html=None,notice='',notice_kind='
     except (KeyError,ValueError):preview=document('<p>Update unsupported template variables before previewing or sending.</p>')
     dirty=subject!=saved_subject or html!=saved_html
     publication='error' if notice_kind=='error' else 'draft' if dirty else 'published'
-    return render(request,'mail_editor.html',edit_locale=locale,mail_languages=i18n.languages(db),purpose=purpose,purposes=purposes(db),subject=subject,html=html,mail_preview=preview,mail_publication_state=publication,mail_draft_dirty=dirty,notice=notice,notice_kind=notice_kind,retry_seconds=retry_seconds,edit_language_name=i18n.languages(db)[locale],mail_link_required=__import__('app.rich_mail',fromlist=['requires_link']).requires_link(purpose),source_stamp=i18n.source_hash(config(db,purpose+'_subject',DEFAULTS[purpose+'_subject'])+'\n'+html_source(db,purpose)))
+    return render(request,'mail_editor.html',edit_locale=locale,mail_variables=EMAIL_TEMPLATE_VARIABLES[purpose],mail_languages=i18n.languages(db),purpose=purpose,purposes=purposes(db),subject=subject,html=html,mail_preview=preview,mail_publication_state=publication,mail_draft_dirty=dirty,notice=notice,notice_kind=notice_kind,retry_seconds=retry_seconds,edit_language_name=i18n.languages(db)[locale],mail_link_required=__import__('app.rich_mail',fromlist=['requires_link']).requires_link(purpose),source_stamp=i18n.source_hash(config(db,purpose+'_subject',DEFAULTS[purpose+'_subject'])+'\n'+html_source(db,purpose)))
 
 @router.get('/admin/mail-editor')
 def page(request:Request):

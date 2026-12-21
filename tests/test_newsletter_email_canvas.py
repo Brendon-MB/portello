@@ -36,6 +36,23 @@ def test_rich_text_and_heading_styles_survive_save_canvas_and_message_preview(cl
         assert ('Hello {username}' if action=='canvas' else 'Hello Alex') in html
 
 
+def test_block_backgrounds_persist_render_clear_and_reject_css_injection(client):
+    setup(client);path,value=create(client,'admin')
+    value['blocks']=[dict(id='heading',kind='heading',title='Heading',body='News',text_color='#334455',background_color='#ddeeff'),dict(id='copy',kind='text',title='Text',body='<p style="color:#654321">Copy</p>',background_color='#112233')]
+    assert post(client,path+'/save',{'payload':json.dumps(value),'version':0},path).status_code==200
+    with SessionLocal() as db:saved=json.loads(db.get(Config,'newsletter:'+path.rsplit('/',1)[-1]).value)
+    assert saved['blocks'][0]['text_color']=='#334455'
+    assert saved['blocks'][1]['background_color']=='#112233'
+    for action in ('canvas','preview'):
+        html=post(client,path+'/'+action,{'payload':json.dumps(saved),'mode':'sample'},path).json()['html']
+        for fragment in ('background-color:#ddeeff','background-color:#112233','color:#334455','color:#654321'):assert fragment in html
+    saved['blocks'][0]['background_color']='transparent'
+    assert 'background-color:transparent' in post(client,path+'/canvas',{'payload':json.dumps(saved)},path).json()['html']
+    for invalid in ('url(https://example.com/image.png)','#fff','red;position:fixed'):
+        saved['blocks'][0]['background_color']=invalid
+        assert post(client,path+'/canvas',{'payload':json.dumps(saved)},path).status_code==400
+
+
 def test_canvas_rejects_invalid_styles_and_sanitises_rich_html(client):
     setup(client);path,value=create(client,'admin')
     value['blocks']=[dict(id='heading',kind='heading',title='Heading',body='<b>Safe</b><script>bad()</script><img src=x onerror="bad()">')]
@@ -91,14 +108,16 @@ def test_newsletter_email_canvas_browser(client,tmp_path):
                 page=context.new_page();errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
                 page.goto(base+path);frame=page.frame_locator('#newsletter-canvas')
                 expect(frame.locator('[data-newsletter-block]')).to_have_count(2)
+                expect(page.locator('[data-newsletter-hit]')).to_have_count(2)
                 controls=page.locator('.newsletter-template-fields input,.newsletter-template-fields .guided-select-trigger')
                 expect(controls).to_have_count(3)
                 boxes=[item.bounding_box() for item in controls.all()]
                 assert max(box['y'] for box in boxes)-min(box['y'] for box in boxes)<=1
                 assert all(abs(box['height']-40)<=1 for box in boxes)
                 assert frame.locator('body').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(255, 255, 255)'
-                frame.locator('[data-newsletter-block="welcome"]').click()
+                page.locator('[data-newsletter-hit="welcome"]').click()
                 box=page.locator('.newsletter-inspector .mail-text-edit');expect(box).to_be_visible()
+                assert page.locator('.newsletter-inspector .preset-variables').evaluate('e=>e.parentElement.lastElementChild===e')
                 box.fill('Rich newsletter text');box.press('Control+a')
                 page.get_by_role('button',name='Bold',exact=True).click()
                 expect(frame.locator('b,strong').filter(has_text='Rich newsletter text')).to_have_count(1)
@@ -106,9 +125,18 @@ def test_newsletter_email_canvas_browser(client,tmp_path):
                 expect(frame.locator('span[style*="18px"]')).to_have_count(1)
                 box.focus();box.press('Control+End');page.get_by_role('button',name='{username}',exact=True).click()
                 expect(frame.locator('[data-newsletter-block="welcome"]')).to_contain_text('{username}')
-                page.locator('[data-newsletter-add="logo"]').click()
+                source=page.locator('[data-newsletter-add="logo"]').bounding_box()
+                target=frame.locator('[data-newsletter-block]').first.bounding_box()
+                page.mouse.move(source['x']+source['width']/2,source['y']+source['height']/2)
+                page.mouse.down();page.mouse.move(target['x']+30,target['y']+5,steps=12);page.mouse.up()
                 expect(frame.locator('[data-newsletter-block]')).to_have_count(3)
                 expect(frame.locator('[data-newsletter-block] img')).to_have_count(1)
+                expect(frame.locator('[data-newsletter-block]').first.locator('img')).to_have_count(1)
+                source=frame.locator('[data-newsletter-block]').first.bounding_box()
+                target=frame.locator('[data-newsletter-block]').last.bounding_box()
+                page.mouse.move(source['x']+30,source['y']+source['height']/2)
+                page.mouse.down();page.mouse.move(target['x']+30,target['y']+target['height']-3,steps=12);page.mouse.up()
+                expect(frame.locator('[data-newsletter-block]').last.locator('img')).to_have_count(1)
                 page.locator('#newsletter-save').click();expect(page.locator('#newsletter-status')).to_have_text('Saved')
                 page.screenshot(path=str(output/'newsletter-email-canvas-desktop.png'),full_page=True)
                 page.locator('#newsletter-preview').click();expect(page.locator('#newsletter-preview-wrap')).to_be_visible()
@@ -121,7 +149,7 @@ def test_newsletter_email_canvas_browser(client,tmp_path):
                 page.screenshot(path=str(output/'newsletter-email-canvas-mobile.png'),full_page=True)
                 page.set_viewport_size({'width':1600,'height':1100});page.goto(base+media)
                 expect(frame.locator('[data-newsletter-block="movies"] img')).to_have_count(5)
-                frame.locator('[data-newsletter-block="movies"]').click()
+                page.locator('[data-newsletter-hit="movies"]').click()
                 expect(page.get_by_label('Results',exact=True)).to_have_value('5')
                 page.screenshot(path=str(output/'newsletter-email-canvas-media.png'),full_page=True)
                 assert not errors,errors

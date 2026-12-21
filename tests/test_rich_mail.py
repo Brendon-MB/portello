@@ -114,3 +114,12 @@ def test_email_language_migration_preserves_existing_preferences(tmp_path):
     with sqlite3.connect(database) as db:assert db.execute('SELECT locale,mail_locale FROM users ORDER BY id').fetchall()==[('en','en'),('fr','fr')]
     subprocess.run([sys.executable,'-m','alembic','downgrade','0005'],env=env,check=True,capture_output=True)
     with sqlite3.connect(database) as db:assert db.execute('SELECT name FROM users ORDER BY id').fetchall()==[('English',),('French',)]
+
+
+def test_text_block_background_and_inline_text_colour_survive_email_layout():
+    from app.rich_mail import clean
+    from app.email_layout import document
+    fragment='<div style="background-color:#ddeeff;color:#334455"><p>Default text <span style="color:#654321">Selected colour</span></p></div>'
+    html=document(clean(fragment))
+    assert 'background-color:#ddeeff' in html
+    assert 'color:#334455' in html and 'color:#654321' in html

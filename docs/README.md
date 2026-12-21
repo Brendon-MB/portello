@@ -1,6 +1,6 @@
 # Portello Documentation
 
-- [Current review checklist and PowerShell release commands](review-0.2.2.md)
+- [Current review checklist and PowerShell release commands](review-0.2.3.md)
 - [Upgrade guidance](../UPGRADING.md)
 - [Newsletter preview scope](newsletters-preview.md)
 - [Page builder](page-builder.md)

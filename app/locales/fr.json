@@ -2472,5 +2472,18 @@
   "Mixed colors": "Mixed Colours",
   "Deleting…": "Deleting…",
   "Deleted": "Deleted",
-  "Newsletters and Email Editing": "Newsletters and Email Editing"
+  "Newsletters and Email Editing": "Newsletters and Email Editing",
+  "Block Background Colour": "Block Background Colour",
+  "Transparent Background": "Transparent Background",
+  "Button Text Colour": "Button Text Colour",
+  "Viewing Roundup": "Viewing Roundup",
+  "Recently Added": "Recently Added",
+  "Newsletter templates": "Newsletter Templates",
+  "Customise your Administrator, Viewing Roundup and Recently Added newsletters.": "Customise your Administrator, Viewing Roundup and Recently Added newsletters.",
+  "Applies to confirmation and password recovery links": "Applies to confirmation and password recovery links",
+  "Require users to add a valid email address and confirm it before accessing the portal.": "Require users to add a valid email address and confirm it before accessing the portal.",
+  "Confirm your email address to enable newsletter notifications.": "Confirm your email address to enable newsletter notifications.",
+  "Newsletters use fixed templates; additional templates cannot be created": "Newsletters use fixed templates; additional templates cannot be created",
+  "Fixed newsletter templates cannot be deleted": "Fixed newsletter templates cannot be deleted",
+  "Block Colour": "Block Colour"
 }

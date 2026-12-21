@@ -41,12 +41,21 @@
    const l=make('div'),box=make('div');box.className='mail-text-edit';box.contentEditable='true';box.setAttribute('role','textbox');box.setAttribute('aria-label',t('Text'));box.innerHTML=b.innerHTML;box.style.fontWeight=getComputedStyle(b).fontWeight;box.oninput=()=>{b.innerHTML=box.innerHTML;sync();};
    box.onclick=e=>{if(e.target.closest('a'))e.preventDefault();};
    const formatting=make('div');formatting.className='editor-tools';const editor=window.PortelloFormatting.mount(box,formatting,t,value=>{b.innerHTML=value;sync();},{defaultColor:()=>b.style.color||'#222222',defaultAlign:()=>b.style.textAlign||'left'});formattingEditor=editor;l.append(formatting,box);props.append(l);
-   const variables=make('div');variables.className='preset-variables';variables.setAttribute('aria-label',t('Variables'));
-   for(const key of ['app_name','username','link','minutes','series_title','season','maintenance_title','maintenance_reason']){const control=button('{'+key+'}',()=>editor.insertText('{'+key+'}'));control.onmousedown=e=>e.preventDefault();variables.append(control);}props.append(variables);
+
   }
   if(type==='button')field('Background color',b.style.backgroundColor||'#167cdb',v=>b.style.backgroundColor=v,'color');
-  if(!['image','divider','spacer'].includes(type))field('Block Text Colour',b.style.color||'#222222',v=>{b.style.color=v;formattingEditor?.refresh();},'color');
+  if(type==='button')field('Button Text Colour',b.style.color||'#ffffff',v=>b.style.color=v,'color');
+  if(['text','heading'].includes(type)){
+   const color=field('Block Colour',b.style.backgroundColor&&b.style.backgroundColor!=='transparent'?b.style.backgroundColor:'#ffffff',v=>b.style.backgroundColor=v,'color'),label=make('label'),transparent=make('input');
+   const colourRow=color.parentElement;colourRow.classList.add('block-colour-control');colourRow.append(colourRow.firstChild);color.setAttribute('aria-label',t('Block Colour'));
+   label.className='check';transparent.type='checkbox';transparent.checked=!b.style.backgroundColor||b.style.backgroundColor==='transparent';color.disabled=transparent.checked;
+   transparent.onchange=()=>{b.style.backgroundColor=transparent.checked?'':color.value;color.disabled=transparent.checked;window.PortelloColor?.refresh(color);sync();};label.append(transparent,document.createTextNode(t('Transparent Background')));props.append(label);
+  }
   const l=make('label','Alignment'),align=make('select');for(const key of ['left','center','right']){const o=make('option',key);o.value=key;o.selected=key===(b.style.textAlign||'left');align.append(o);}align.onchange=()=>{b.style.textAlign=align.value;formattingEditor?.refresh();if(type==='image'||type==='button'){b.style.display=type==='image'?'block':'table';b.style.marginLeft=align.value==='left'?'0':'auto';b.style.marginRight=align.value==='right'?'0':'auto';}sync();};l.append(align);props.append(l);
+  if(formattingEditor){
+   const variables=make('div');variables.className='preset-variables';variables.setAttribute('aria-label',t('Variables'));
+   for(const key of JSON.parse(form.dataset.templateVariables||'[]')){const control=button('{'+key+'}',()=>formattingEditor.insertText('{'+key+'}'));control.onmousedown=e=>e.preventDefault();variables.append(control);}props.append(variables);
+  }
  }
  function add(type,before=null){
   setView('edit');let b;if(type==='image'||type==='logo'){b=make('img');b.alt=type==='logo'?form.dataset.appName:t('Image');if(type==='logo'&&form.dataset.logo)b.setAttribute('src',form.dataset.logo);b.width=type==='logo'?200:600;b.style.maxWidth='100%';}

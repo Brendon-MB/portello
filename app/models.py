@@ -282,6 +282,8 @@ class LibraryPreference(Base):
     seasons: Mapped[bool] = mapped_column(Boolean,default=True)
     email: Mapped[bool] = mapped_column(Boolean,default=False)
     statistics: Mapped[bool] = mapped_column(Boolean,default=True)
+    newsletter_viewing: Mapped[bool] = mapped_column(Boolean,default=False,server_default='0')
+    newsletter_recent: Mapped[bool] = mapped_column(Boolean,default=False,server_default='0')
 
 class LibraryEvent(Base):
     __tablename__='library_events'

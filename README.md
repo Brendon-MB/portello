@@ -30,7 +30,7 @@ Open the configured address and complete setup. Keep `/data` persistent and back
 
 ## Updates
 
-`ghcr.io/brendon-mb/portello:latest` follows releases; a version tag such as `:0.2.2` pins a release. `:edge` follows main. Existing Gatearr users must read [UPGRADING.md](UPGRADING.md) first. A container image update does not replace your persistent database.
+`ghcr.io/brendon-mb/portello:latest` follows releases; a version tag such as `:0.2.3` pins a release. `:edge` follows main. Existing Gatearr users must read [UPGRADING.md](UPGRADING.md) first. A container image update does not replace your persistent database.
 
 ## Development
 

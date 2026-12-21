@@ -15,3 +15,15 @@ def substitute(text, values, *, strict=True):
         if strict:raise KeyError(key)
         return match.group(0)
     return TOKEN.sub(replace,text)
+
+
+# Meaningful variables supplied by each real system-email send path.
+EMAIL_TEMPLATE_VARIABLES = {
+    'invite': ('app_name','username','link','minutes'),
+    'verify': ('app_name','username','link','minutes'),
+    'reset': ('app_name','username','link','minutes'),
+    'email_changed': ('app_name','username','link'),
+    'password_changed': ('app_name','username','link'),
+    'maintenance': ('app_name','username','link','maintenance_title','maintenance_reason'),
+    'new_season': ('app_name','username','link','series_title','season'),
+}
