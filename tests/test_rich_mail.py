@@ -11,7 +11,7 @@ from test_portal import setup,post,prepare_user,logout,smtp
 HTML='<h2>Welcome {username}</h2><p><strong>Enjoy {app_name}</strong></p><p><a href="{link}">Join us</a></p><img src="http://testserver/static/portello-logo.png" alt="Banner">'
 
 def edit(client,**overrides):
-    return post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':'en','subject':'Welcome {username}','html':HTML,**overrides},'/admin/mail-editor')
+    return post(client,'/admin/mail-editor',{'purpose':'verify','mail_locale':'en','subject':'Welcome {username}','html':HTML,**overrides},'/admin/mail-editor')
 
 def test_single_language_controls_account_email_and_admin_preference(client,sent):
     prepare_user(client)
@@ -36,8 +36,8 @@ def test_editor_saves_bilingual_templates_and_multipart_with_escaped_values(clie
     assert edit(client).status_code==303
     assert edit(client,mail_locale='fr',subject='Bonjour {username}',html='<p>Bonjour {username}</p><a href="{link}">Confirmer</a>').status_code==303
     with SessionLocal() as db:
-        en=compose(db,'member@example.com','invite',{'app_name':'Portello','username':'<img src=x onerror=bad>','link':'https://portal.test/verify-email?token=a&next=b','minutes':'30','_locale':'en'})
-        fr=compose(db,'member@example.com','invite',{'app_name':'Portello','username':'Alex','link':'https://portal.test/verify-email?token=a','minutes':'30','_locale':'fr'})
+        en=compose(db,'member@example.com','verify',{'app_name':'Portello','username':'<img src=x onerror=bad>','link':'https://portal.test/verify-email?token=a&next=b','minutes':'30','_locale':'en'})
+        fr=compose(db,'member@example.com','verify',{'app_name':'Portello','username':'Alex','link':'https://portal.test/verify-email?token=a','minutes':'30','_locale':'fr'})
     assert en.get_content_type()=='multipart/alternative'
     html=en.get_body(preferencelist=('html',)).get_content()
     text=en.get_body(preferencelist=('plain',)).get_content()
@@ -65,8 +65,8 @@ def test_editor_preview_and_test_do_not_save_draft_or_create_real_token(client,m
     assert captured[0][0]=='owner@example.com' and captured[0][1]['Subject']=='Welcome Owner'
     assert 'token=preview' in captured[0][1].get_body(preferencelist=('plain',)).get_content()
     with SessionLocal() as db:
-        assert db.get(Config,'invite_html_en') is None
-        assert db.get(Config,'invite_subject_en') is None
+        assert db.get(Config,'verify_html_en') is None
+        assert db.get(Config,'verify_subject_en') is None
         assert db.scalar(select(Token)) is None
     page=client.get('/admin/mail-editor?mail_locale=en')
     assert 'script-src \'self\'' in page.headers['content-security-policy']
@@ -98,9 +98,9 @@ def test_admin_invitation_uses_own_template_and_selected_language(client,sent):
         assert db.get(User,uid).locale=='en'
         assert db.get(User,uid).email is None
         assert db.scalar(select(Token)).purpose=='verify'
-        assert json.loads(decrypt(db.scalar(select(MailJob)).payload))['purpose']=='invite'
+        assert json.loads(decrypt(db.scalar(select(MailJob)).payload))['purpose']=='verify'
     main.deliver_mail()
-    assert sent[0][1]=='invite' and sent[0][2]['_locale']=='en'
+    assert sent[0][1]=='verify' and sent[0][2]['_locale']=='en'
     assert '/verify-email?token=' in sent[0][2]['link']
 
 

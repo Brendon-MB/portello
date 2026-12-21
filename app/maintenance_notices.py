@@ -144,7 +144,9 @@ def email_notice(request:Request,ident:int,data=Depends(form)):
     if not notice:raise HTTPException(404,'Notice not found')
     if int(data.get('revision','0'))!=notice.revision:raise HTTPException(409,'The notice changed. Refresh before notifying users.')
     if data.get('confirm')!='on':raise ValueError('Confirm sending this notice to users')
-    return redirect('/admin/maintenance?queued='+str(notify(db,notice)))
+    queued=notify(db,notice)
+    request.state.audit_detail='Notice: '+notice.title+'; revision: '+str(notice.revision)+'; advisory jobs queued: '+str(queued)+'; SMTP results recorded separately'
+    return redirect('/admin/maintenance?queued='+str(queued))
 
 
 @router.post('/admin/maintenance/{ident}/delete')

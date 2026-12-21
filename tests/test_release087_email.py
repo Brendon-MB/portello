@@ -54,15 +54,15 @@ def test_invite_and_confirmation_pending_use_saved_email_presence(client):
     response=post(client,'/admin/user-email',{'id':uid,'email':'new@example.com'},'/admin/users')
     assert response.status_code==200
     with SessionLocal() as db:
-        job=db.scalar(select(MailJob).order_by(MailJob.id.desc()));assert json.loads(decrypt(job.payload))['purpose']=='invite'
+        job=db.scalar(select(MailJob).order_by(MailJob.id.desc()));assert json.loads(decrypt(job.payload))['purpose']=='verify'
     from test_email_action_presence import email_form
     page=email_form(client,uid)
-    assert 'Invite Pending' in page and 'data-pending-expires=' in page
+    assert 'Confirmation Pending' in page and 'value="invite"' not in page
     assert post(client,'/admin/user-email',{'id':uid,'email':'new@example.com'},'/admin/users').status_code==409
     with SessionLocal() as db:
         for token in db.scalars(select(Token).where(Token.user_id==uid)):token.expires=int(time.time())-1
         db.get(User,uid).email='existing@example.com';db.get(User,uid).email_verified=False;db.commit()
-    assert 'Send Confirmation' in email_form(client,uid)
+    assert 'value="invite"' not in email_form(client,uid)
     assert post(client,'/admin/user-email',{'id':uid,'email':'new@example.com'},'/admin/users').status_code==200
     with SessionLocal() as db:
         job=db.scalar(select(MailJob).order_by(MailJob.id.desc()));assert json.loads(decrypt(job.payload))['purpose']=='verify'

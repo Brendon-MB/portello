@@ -142,6 +142,7 @@ def test_outdated_preview_responses_cannot_replace_newer_content_or_recipient_se
     from pathlib import Path
     source=Path('app/static/newsletters.js').read_text()
     helper=source[source.index(' function previewCurrent('):source.index(' function view(preview)')]
+    helper=next(line for line in source.splitlines() if line.strip().startswith('const previewMode='))+'\n'+helper
     program="""
 const assert=require('node:assert/strict');let content='original';
 const settings={'#newsletter-mode':{value:'live'},'#newsletter-user':{value:'1'}};

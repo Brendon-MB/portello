@@ -44,17 +44,19 @@ def stamp(value):
     return result.astimezone(timezone.utc)
 
 
-def recently_added_albums(db,user,client,since,count=10,now=None):
-    """Newest active album copies; personal lists must pass native access checks."""
+def recently_added_library_items(db,user,client,since,media_type,count=10,now=None):
+    """Newest active library items, with native checks for personal scope."""
+    expected={'album':'MusicAlbum','movie':'Movie','show':'Series'}.get(media_type)
+    if not expected:raise ValueError('Unsupported recently added media type')
     from .main import emby
     server=server_id(db,client);now=now or datetime.now(timezone.utc)
-    params={'server_id':server,'media_type':'album','include_removed':'false','pageSize':100}
+    params={'server_id':server,'media_type':media_type,'include_removed':'false','pageSize':100}
     results=[];seen=set();deadline=time.monotonic()+20;identities=set()
     for _ in range(20):
         if time.monotonic()>deadline:raise SyncError('pagination_timeout')
         page=api_request(client,'GET','api/v2/public/recently-added',params=params)
         rows=page.get('data') if isinstance(page,dict) else None
-        if not isinstance(rows,list) or any(not isinstance(r,dict) or r.get('server_id')!=server or r.get('server_type')!=media_kind(db) or r.get('media_type')!='album' or not isinstance(r.get('title'),str) for r in rows):raise SyncError('api_contract')
+        if not isinstance(rows,list) or any(not isinstance(r,dict) or r.get('server_id')!=server or r.get('server_type')!=media_kind(db) or r.get('media_type')!=media_type or not isinstance(r.get('title'),str) for r in rows):raise SyncError('api_contract')
         past_window=False
         for row in rows:
             added=stamp(row.get('added_at'))
@@ -73,10 +75,10 @@ def recently_added_albums(db,user,client,since,count=10,now=None):
                     from .emby import EmbyUnavailable
                     if isinstance(exc,EmbyUnavailable):raise SyncError('unavailable') from exc
                     continue
-                if not isinstance(meta,dict) or str(meta.get('Id'))!=ident or meta.get('Type')!='MusicAlbum' or str(meta.get('Name','')).casefold()!=title.casefold():continue
+                if not isinstance(meta,dict) or str(meta.get('Id'))!=ident or meta.get('Type')!=expected or str(meta.get('Name','')).casefold()!=title.casefold():continue
                 artist=meta.get('AlbumArtist') if isinstance(meta.get('AlbumArtist'),str) else ''
             detail=('Album artist: '+artist+' · ' if artist else '')+'Added '+added.date().isoformat()
-            results.append({'title':title,'detail':detail,'item_id':ident,'year':row.get('year'),'added_at':added.isoformat()})
+            results.append({'title':title,'detail':detail,'item_id':ident,'year':row.get('year'),'server_id':server,'added_at':added.isoformat()})
             if len(results)>=count:return results
         meta=page.get('meta');cursor=meta.get('nextCursor') if isinstance(meta,dict) else None
         if not isinstance(meta,dict) or (cursor is not None and not isinstance(cursor,str)):raise SyncError('api_contract')
@@ -84,6 +86,10 @@ def recently_added_albums(db,user,client,since,count=10,now=None):
         if not rows or cursor in seen:raise SyncError('pagination')
         seen.add(cursor);params['cursor']=cursor
     raise SyncError('pagination_limit')
+
+
+def recently_added_albums(db,user,client,since,count=10,now=None):
+    return recently_added_library_items(db,user,client,since,'album',count,now)
 
 
 def artist_history(db,user,client,since):

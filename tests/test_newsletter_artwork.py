@@ -12,8 +12,8 @@ from test_icon_uploads import png
 
 
 def test_samples_have_movie_series_and_square_album_covers(client):
-    setup(client);path,value=create(client)
-    value['blocks']=[dict(id=k,kind=k,title=k,scope='user',days=7,count=5) for k in ('movies','series','albums')]
+    setup(client);path,value=create(client,'recent')
+    value['blocks']=[dict(id=k,kind=k,title=k,scope='user',days=7,count=5) for k in ('recent_movies','recent_shows','albums')]
     response=post(client,path+'/preview',{'payload':__import__('json').dumps(value),'mode':'sample'},path)
     assert response.status_code==200
     html=response.json()['html']

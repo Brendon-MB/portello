@@ -10,7 +10,7 @@
 {%- elif path.startswith('/admin/groups') -%}{% set label='Groups' %}
 {%- elif path.startswith('/admin/emby') -%}{% set label='Create User' %}
 {%- elif path.startswith('/admin/users') -%}{% set label='Users' %}
-{%- elif path.startswith('/admin/mail-editor') -%}{% set label='Email templates' %}
+{%- elif path.startswith('/admin/mail-editor') -%}{% set label='Newsletter Templates' if request.query_params.get('purpose')=='new_season' or purpose|default('')=='new_season' else 'Email templates' %}
 {%- elif path.startswith('/admin/newsletters') -%}{% set label='Newsletter Templates' %}
 {%- elif path.startswith('/admin/emails') -%}{% set label='Email' %}
 {%- elif path.startswith(('/admin/integrations','/admin/services')) -%}{% set label='Applications' %}

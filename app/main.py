@@ -123,6 +123,7 @@ def deliver_mail():
                         notice=db.get(MaintenanceNotice,payload['maintenance_notice'])
                         owner=db.get(User,payload.get('user_id'))
                         if not notice or not notice.published or notice.revision!=payload.get('revision') or not owner or not owner.active or owner.portal_disabled or owner.emby_missing or owner.email!=payload.get('recipient'):
+                            log.info('Mail job skipped job_id=%s reason=maintenance_or_recipient_changed',job.id)
                             db.delete(job);db.commit();continue
                     if payload.get('library_event'):
                         from .models import LibraryEvent,LibraryPreference
@@ -130,18 +131,23 @@ def deliver_mail():
                         from .tracearr import configured
                         owner=db.get(User,payload.get('user_id'));pref=db.get(LibraryPreference,payload.get('user_id'));event=db.get(LibraryEvent,payload['library_event'])
                         if not owner or not owner.active or not owner.email or owner.email!=payload['recipient'] or not pref or not pref.seasons or not pref.email or not configured(db) or not event or event.watched or event.source!=source_fingerprint(db) or not event_accessible(owner,event):
+                            log.info('Mail job skipped job_id=%s reason=library_event_or_recipient_changed',job.id)
                             db.delete(job);db.commit();continue
-                    if job.expires>now():send(db,payload['recipient'],payload['purpose'],payload['values'])
+                    if job.expires>now():
+                        send(db,payload['recipient'],payload['purpose'],payload['values'])
+                        log.info('Mail accepted by SMTP job_id=%s purpose=%s',job.id,payload['purpose'])
+                    else:log.info('Mail job skipped job_id=%s reason=expired',job.id)
                     db.delete(job);db.commit();continue
                 token = db.get(Token, digest(payload["token"]))
                 owner = db.get(User, token.user_id) if token else None
                 if job.expires <= now() or not token or token.used or not owner or not owner.active or token.version != owner.version:
+                    log.info('Mail job skipped job_id=%s reason=expired_or_invalidated_account_link',job.id)
                     db.delete(job)
                     db.commit()
                     continue
                 mail_token(db, owner, payload["purpose"], payload["token"], payload["recipient"])
                 db.delete(job)
-                log.info("Mail delivered job_id=%s", job.id)
+                log.info("Mail accepted by SMTP job_id=%s purpose=%s", job.id, payload["purpose"])
             except Exception as exc:
                 db.rollback()
                 job = db.get(MailJob, job_id)
@@ -199,6 +205,13 @@ async def scheduled():
         except Exception as exc:
             log.error("Background scheduler failed (%s); retrying next cycle", type(exc).__name__)
 
+async def newsletter_worker():
+    from .newsletter_delivery import run_due
+    while True:
+        await asyncio.sleep(5)
+        try:await run_in_threadpool(run_due)
+        except Exception as exc:log.error('Newsletter worker failed error_type=%s; retrying next cycle',type(exc).__name__)
+
 @asynccontextmanager
 async def lifespan(app):
     if len(settings.secret_key) < 32 or settings.secret_key.startswith("replace-"):
@@ -218,10 +231,11 @@ async def lifespan(app):
     from .connection_health import monitor
     health_task = asyncio.create_task(monitor())
     mail_task = asyncio.create_task(mail_worker())
+    newsletter_task = asyncio.create_task(newsletter_worker())
     try:yield
     finally:
-        for running in (task,health_task,mail_task):running.cancel()
-        await asyncio.gather(task,health_task,mail_task,return_exceptions=True)
+        for running in (task,health_task,mail_task,newsletter_task):running.cancel()
+        await asyncio.gather(task,health_task,mail_task,newsletter_task,return_exceptions=True)
     from .captcha import shutdown as stop_captcha
     stop_captcha()
 
@@ -243,8 +257,20 @@ async def context(request: Request, call_next):
     from .tools_proxy import target_for_host,handle
     with SessionLocal() as proxy_db:proxy_target=target_for_host(proxy_db,request)
     if proxy_target:
-        try:return await handle(request,proxy_target)
-        except HTTPException as exc:return Response(str(exc.detail),status_code=exc.status_code)
+        try:response=await handle(request,proxy_target)
+        except HTTPException as exc:response=Response(str(exc.detail),status_code=exc.status_code)
+        except Exception as exc:
+            request.state.proxy_error_type=type(exc).__name__
+            log.error('Native proxy failed service=%s error_type=%s',proxy_target,type(exc).__name__)
+            response=Response('Native service unavailable',status_code=502)
+        from .audit import record,request_ip
+        detail='Service: '+proxy_target
+        if hasattr(request.state,'proxy_upstream_status'):detail+='; upstream HTTP status: '+str(request.state.proxy_upstream_status)
+        if hasattr(request.state,'proxy_error_type'):detail+='; error type: '+request.state.proxy_error_type
+        try:
+            await run_in_threadpool(record,getattr(request.state,'proxy_actor_id',None),getattr(request.state,'proxy_subject_id',None),'tool.'+proxy_target+'.'+request.method,response.status_code,detail,request_ip(request))
+        except Exception as audit_error:log.error('Unable to persist native proxy metadata error_type=%s',type(audit_error).__name__)
+        return response
     # Ignore arbitrary Host / forwarded headers for links: the configured public URL is authoritative.
     if request.url.path == "/portello-login":
         return await call_next(request)
@@ -290,10 +316,20 @@ async def context(request: Request, call_next):
             else:
                 request.state.audit_action='auth.email_required'
                 from .audit import request_action
-                request.state.audit_detail='Email verification required before '+request_action(request)[:200]
+                passive=request.method in ('GET','HEAD') and request.url.path in ('/api/application-status','/theme-landscape.svg')
+                request.state.audit_detail=('Background request blocked pending email verification: ' if passive else 'Email verification required before ')+request_action(request)[:200]
                 response=redirect(email_path) if request.method in ('GET','HEAD') else Response('Verify your email address before using the portal.',status_code=403)
         else:
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception as exc:
+                # Keep uncaught failures visible without retaining exception text,
+                # headers, query parameters or request bodies.
+                db.rollback()
+                from .audit import request_action
+                request.state.audit_detail='Unhandled request error: '+type(exc).__name__
+                log.error('Request failed action=%s error_type=%s',request_action(request),type(exc).__name__)
+                response=Response('Internal server error',status_code=500)
         # Failed forms may have staged writes. Release their transaction before independent audit I/O.
         db.rollback()
         from .audit import config_changes
@@ -351,7 +387,11 @@ async def context(request: Request, call_next):
             context_detail=getattr(request.state,'audit_context','')
             if context_detail:request.state.audit_detail='\n'.join(filter(None,[context_detail,getattr(request.state,'audit_detail','')]))
             if request.url.path!='/theme.css' and not request.url.path.startswith('/media/icons/') and not (getattr(request.state,'audit_transient_preview',False) and response.status_code<400):
-                await run_in_threadpool(record,actor.id if actor else None,getattr(request.state,'audit_subject',effective.id if effective else None),getattr(request.state,'audit_action',request_action(request)),response.status_code,getattr(request.state,'audit_detail',''),request_ip(request))
+                try:
+                    await run_in_threadpool(record,actor.id if actor else None,getattr(request.state,'audit_subject',effective.id if effective else None),getattr(request.state,'audit_action',request_action(request)),response.status_code,getattr(request.state,'audit_detail',''),request_ip(request),request_action(request))
+                except Exception as audit_error:
+                    # A committed action must not look failed and invite a duplicate retry.
+                    log.error('Unable to persist activity metadata action=%s error_type=%s',request_action(request),type(audit_error).__name__)
         return response
 
 async def form(request: Request):
@@ -580,7 +620,7 @@ def render(request, template, **kwargs):
                             "state": public_status(db, "emby")}]
     return templates.TemplateResponse(request=request, name=template, context={
         "service_notices": service_notices,
-        "captcha_assets":template in ("login.html","forgot.html","system_page.html") and __import__("app.captcha",fromlist=["enabled"]).enabled(db,"forgot" if layout.get("page")=="forgot" else "login"),"tracearr_available":tracearr_configured(db),"library_preference":lambda target:library_preference(db,target),"csp_nonce":getattr(request.state,"csp_nonce",""),"captcha_enabled":lambda purpose:__import__("app.captcha",fromlist=["enabled"]).enabled(db,purpose),"default_language":source_locale,"setup_languages":{code:name for code,name in i18n.languages(db,all=True).items() if code in i18n.CATALOGS},"password_policy":password_policy(db),"clean_accordion_answer":__import__("app.accordion",fromlist=["clean_answer"]).clean_answer,"clean_content_html":footer.clean_html,"is_page_view":template in ("home.html","login.html","footer_preview.html","system_page.html","account.html"),"style_css":__import__("app.page_design",fromlist=["style_css"]).style_css,"email_link_state":lambda user,pending=None:__import__("app.email_policy",fromlist=["link_state"]).link_state(user,pending),"pending_email_link":lambda user:__import__("app.email_policy",fromlist=["pending_link"]).pending_link(db,user),"verification_default":__import__("app.email_policy",fromlist=["verification_default"]).verification_default(),"email_link_minutes":__import__("app.email_policy",fromlist=["link_minutes"]).link_minutes(db),"mail_purposes":__import__("app.email_editor",fromlist=["purposes"]).purposes(db),"theme_policy":load_themes(db)['mode'],"guest_appearance":request.cookies.get("portello_appearance") if request.cookies.get("portello_appearance") in ("light","dark","auto") else "auto","allowed_tools":allowed_tools(db,request.state.user),"support_active":bool(getattr(request.state,'support',None)),
+        "captcha_assets":template in ("login.html","forgot.html","system_page.html") and __import__("app.captcha",fromlist=["enabled"]).enabled(db,"forgot" if layout.get("page")=="forgot" else "login"),"tracearr_available":tracearr_configured(db),"library_preference":lambda target:library_preference(db,target),"csp_nonce":getattr(request.state,"csp_nonce",""),"captcha_enabled":lambda purpose:__import__("app.captcha",fromlist=["enabled"]).enabled(db,purpose),"default_language":source_locale,"setup_languages":{code:name for code,name in i18n.languages(db,all=True).items() if code in i18n.CATALOGS},"password_policy":password_policy(db),"clean_accordion_answer":__import__("app.accordion",fromlist=["clean_answer"]).clean_answer,"clean_content_html":footer.clean_html,"is_page_view":template in ("home.html","login.html","footer_preview.html","system_page.html","account.html"),"style_css":__import__("app.page_design",fromlist=["style_css"]).style_css,"email_link_state":lambda user,pending=None:__import__("app.email_policy",fromlist=["link_state"]).link_state(user,pending),"pending_email_link":lambda user:__import__("app.email_policy",fromlist=["pending_link"]).pending_link(db,user),"verification_default":__import__("app.email_policy",fromlist=["verification_default"]).verification_default(),"email_link_minutes":__import__("app.email_policy",fromlist=["link_minutes"]).link_minutes(db),"mail_purposes":__import__("app.email_editor",fromlist=["system_purposes"]).system_purposes(db),"theme_policy":load_themes(db)['mode'],"guest_appearance":request.cookies.get("portello_appearance") if request.cookies.get("portello_appearance") in ("light","dark","auto") else "auto","allowed_tools":allowed_tools(db,request.state.user),"support_active":bool(getattr(request.state,'support',None)),
         "setup_error":kwargs.pop("setup_error",getattr(request.state,"setup_error","")),"setup_values":setup_values,"subtitle_admin_locks":lambda target:__import__("app.bazarr_subtitles",fromlist=["admin_lock_context"]).admin_lock_context(db,target),"editable_tools":__import__("app.tools_proxy",fromlist=["editable_tools"]).editable_tools(db),"tool_names":("radarr","sonarr","bazarr","tracearr","tdarr"),"app_version":VERSION,"build_revision":BUILD_REVISION,"update_status":release_status,
         "maintenance_overview":lambda:__import__("app.maintenance_notices",fromlist=["overview"]).overview(db),"maintenance_schedule":lambda:__import__("app.maintenance_notices",fromlist=["published"]).published(db),"maintenance_state":__import__("app.maintenance_notices",fromlist=["state"]).state,"date_formats":{key:key.upper() for key in __import__("app.server_time",fromlist=["DATE_FORMATS"]).DATE_FORMATS},"portal_datetime":lambda value:__import__("app.server_time",fromlist=["portal_datetime"]).portal_datetime(value,values.get("date_format","yyyy-mm-dd")),"server_timezones":__import__("app.server_time",fromlist=["timezone_choices"]).timezone_choices() if request.url.path=="/admin/branding" else [],"last_sync_local":__import__("app.server_time",fromlist=["sync_time"]).sync_time(values.get("last_sync",""),values.get("date_format","yyyy-mm-dd")),"release_checked_at":datetime.fromtimestamp(release_status.get("checked_at",0),timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "language_flag":i18n.language_flag,"language_policy":i18n.language_policy(db),"effective_language":lambda target:i18n.user_language(db,target),"default_brand_logo_url":default_brand_logo_url,"theme_logo_url":theme_logo_url,"custom_logo_dark":custom_dark,"custom_logo_light":custom_light,"browser_title":browser_title,"favicon_url":custom_dark or default_brand_logo_url,"brand_logo_url":logo_url,"brand_show_logo":bool(logo_url) and brand_display!='name',"brand_show_name":(brand_display!='logo' or not logo_url) and (brand_display in ('name','both') or bool(custom_dark) or not logo_url),
@@ -639,7 +679,7 @@ def validation_error(request, exc):
 def emby_error(request, exc):
     preserved=setup_error(request,"Media server unavailable or operation rejected. Check the address and API key.",502)
     if preserved is not None:return preserved
-    log.warning("Emby operation failed: %s", exc)
+    log.warning("Media operation failed error_type=%s", type(exc).__name__)
     response = render(request, "error.html", message='Emby is unavailable or rejected the operation. Check its configuration and try again.')
     response.status_code = 502
     return response
@@ -785,6 +825,7 @@ def login(request: Request, data=Depends(form)):
     request.state.audit_actor=user
     request.state.audit_subject=user.id
     request.state.audit_action='auth.login'
+    request.state.audit_detail='Authentication: '+('offline cached credentials' if result is None else 'media server')+'; keep me signed in: '+('On' if data.get('remember')=='1' else 'Off')
     response=rotate(request,user,remember=data.get("remember") == "1")
     if result is not None:
         from .seerr_login import capture
@@ -935,7 +976,7 @@ def forgot(request: Request, data=Depends(form)):
     from .captcha import verify as verify_captcha
     verify_captcha(request,data,'forgot')
     db = request.state.db
-    user = db.scalar(select(User).where(User.email == supplied, User.active.is_(True)))
+    user = db.scalar(select(User).where(User.email == supplied, User.active.is_(True), User.email_verified.is_(True)))
     if user and user.emby_id:
         raw = issue_token(db, user, "reset")
         try:
@@ -1089,7 +1130,6 @@ def mail_templates(request: Request, data=Depends(form)):
         raise ValueError('Invalid language')
     for key in DEFAULTS:
         if key not in data:continue
-        if key.startswith('new_season_') and not __import__('app.tracearr',fromlist=['configured']).configured(request.state.db):raise HTTPException(409,'Enable Tracearr first')
         value = str(data[key])
         if len(value) > 10000 or (key.endswith("subject") and ("\n" in value or "\r" in value)):
             raise ValueError('Template too long or invalid subject')
@@ -1334,3 +1374,6 @@ app.include_router(maintenance_notices_router)
 
 from .newsletters import router as newsletters_router
 app.include_router(newsletters_router)
+
+from .newsletter_delivery import router as newsletter_delivery_router
+app.include_router(newsletter_delivery_router)

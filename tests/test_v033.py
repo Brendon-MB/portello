@@ -16,7 +16,7 @@ def test_invitation_pending_and_verified(client,monkeypatch):
     assert post(client,'/admin/user-email',{'id':uid,'email':'pending@example.com','locale':'en'},'/admin/users').status_code==200
     from test_email_action_presence import email_form
     page=email_form(client,uid)
-    assert 'value="pending@example.com"' in page and 'Invite Pending' in page
+    assert 'value="pending@example.com"' in page and 'Confirmation Pending' in page
     with SessionLocal() as db:db.get(User,uid).email='pending@example.com';db.get(User,uid).email_verified=True;db.commit()
     assert 'Confirmation Pending' in email_form(client,uid)
 
@@ -74,7 +74,7 @@ def test_mail_blocks_roundtrip_and_require_link(client):
     setup(client)
     assert 'mail-builder-copy' in client.get('/admin/mail-editor').text
     html='<h2>Hello {username}</h2><hr><p>Instructions</p><a href="{link}">Start</a>'
-    data={'purpose':'invite','mail_locale':'en','subject':'Welcome','html':html,'action':'save'}
+    data={'purpose':'verify','mail_locale':'en','subject':'Welcome','html':html,'action':'save'}
     assert post(client,'/admin/mail-editor',data,'/admin/mail-editor').status_code==303
     assert '&lt;hr&gt;' in client.get('/admin/mail-editor').text
     assert post(client,'/admin/mail-editor',{**data,'html':'<p>Missing link</p>'},'/admin/mail-editor').status_code==400

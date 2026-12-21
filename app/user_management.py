@@ -53,10 +53,22 @@ def manage(request:Request,uid:int,data=Depends(form)):
         if db.scalar(select(User.id).where(User.email==email,User.id!=uid)):raise ValueError('Email address already in use')
         if not config(db,'smtp_host'):raise ValueError('Configure SMTP before changing account credentials')
         old=user.email
-        for recipient in set(filter(None,(old,email))):notification(db,user,recipient,'email_changed')
-        user.email=email;user.email_verified=user.email_verified and old==email;user.preferences_version+=1
-        db.commit();invalidate(db,user);queue_user(db,user,force=True)
-        if request.state.user.id==uid:return redirect('/login')
+        from .email_policy import pending_link
+        pending=pending_link(db,user)
+        if pending and pending.email==email:raise HTTPException(409,'A confirmation or invitation is already pending. Wait until it expires.')
+        changed=old!=email
+        if changed or not user.email_verified:
+            # Keep the verified profile address until the recipient proves ownership.
+            # Invalidate outstanding recovery links before issuing the new confirmation.
+            invalidate(db,user)
+            if changed and old:notification(db,user,old,'email_changed')
+            raw=issue_token(db,user,'verify',email);enqueue_mail(db,'verify',raw,email)
+            request.state.audit_action='account.email.confirmation'
+            request.state.audit_detail='Email address change requested: '+(old or '—')+' → '+email+'; confirmation link queued; profile address unchanged until confirmation'
+            if request.state.user.id==uid:return redirect('/login')
+        else:
+            request.state.audit_action='account.email.unchanged'
+            request.state.audit_detail='Confirmed email address unchanged; no mail queued'
     elif action=='password':
         password_ok(data.get('password',''),db)
         if data.get('password')!=data.get('confirm'):raise ValueError('Passwords do not match')

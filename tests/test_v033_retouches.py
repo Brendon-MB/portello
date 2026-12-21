@@ -82,12 +82,12 @@ def test_group_unavailable_metadata_preserves_existing_policy(client,policy_api)
 def test_email_builder_reloads_existing_content_and_preserves_email_styles(client):
     setup(client)
     source='<h2>Your account</h2><img src="http://testserver/static/portello-logo.png" width="400" alt="Family" style="display:block;margin-left:auto;margin-right:auto"><a href="{link}" style="display:table;padding:10px 18px;border-radius:6px;background-color:#159eff">Confirm</a>'
-    assert post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':'en','subject':'Welcome {username}','html':source},'/admin/mail-editor').status_code==303
+    assert post(client,'/admin/mail-editor',{'purpose':'verify','mail_locale':'en','subject':'Welcome {username}','html':source},'/admin/mail-editor').status_code==303
     page=client.get('/admin/mail-editor').text
     assert 'class="studio mail-studio"' in page and 'class="mail-workspace"' not in page
     assert 'data-mail-command="undo"' in page and 'data-mail-view="preview"' in page
     with SessionLocal() as db:
-        html=main.config(db,'invite_html')
+        html=main.config(db,'verify_html')
         assert 'margin-left:auto' in html and 'padding:10px 18px' in html and 'border-radius:6px' in html and '{link}' in html
 
 

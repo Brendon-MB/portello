@@ -31,7 +31,7 @@ def test_logo_template_real_send_path_with_smtp_capture(client,monkeypatch,src):
     with SessionLocal() as db:
         for k,v in {'smtp_host':'capture','smtp_mode':'plain','smtp_from':'portello@example.test'}.items():main.set_config(db,k,v)
         db.commit()
-    payload={'purpose':'invite','mail_locale':'en','subject':'Welcome','html':'<img src="'+src+'" width="200" alt="Portello"><p>Edited text</p><a href="{link}">Open</a>','action':'test'}
+    payload={'purpose':'verify','mail_locale':'en','subject':'Welcome','html':'<img src="'+src+'" width="200" alt="Portello"><p>Edited text</p><a href="{link}">Open</a>','action':'test'}
     response=post(client,'/admin/mail-editor',payload,'/admin/mail-editor')
     assert response.status_code==200
     assert len(captured)==1

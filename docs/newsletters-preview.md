@@ -1,52 +1,74 @@
-# Newsletter Preview — Portello 0.2.3 Public Beta
+# Newsletter Templates and Delivery
 
-Newsletters currently **edit, save and preview templates only**. This build does not send newsletters or start a delivery schedule. The last 7/30 days settings are data windows, not delivery frequencies.
-
-## What Exists and What Remains
-
-| Area | Available in 0.2.3 | Still to do |
-| --- | --- | --- |
-| Template organisation | Three fixed slots: Administrator, Viewing Roundup and Recently Added; one Newsletters sidebar link | No further template types are planned for this build |
-| Authoring | White email canvas, separate Image/Logo blocks, rich text, buttons, spacing, selection, dragging, undo/redo and version-checked saves | Owner confirmation of the repaired interactions on real desktop/touch browsers |
-| System-email consistency | Contextual variable buttons below Alignment; Block Colour changes background fill; transparent backgrounds and selected-text colour remain independent | Visual polish and email-client review |
-| Viewing data | Personal/overall viewing summaries, popular movies, watched series and album-artist rankings, with available artwork | Live-instance comparison and feedback on each block/filter |
-| Recent additions | Recently Added Albums with square covers | Recently added movie and TV blocks; popularity data must not be labelled as recent additions |
-| Recipient preferences | Independent Viewing Roundup and Recently Added account opt-ins, both Off by default | Enforce preferences, verified email, account status and access at actual send time |
-| Newsletter tests | Sample and explicit live browser previews | A newsletter-specific Send a Test to My Email action |
-| Administrator delivery | Editable fixed Administrator template | Manual recipient selection, confirmed queueing and logged sends |
-| Media delivery | Editable Viewing Roundup and Recently Added templates | Cadence settings, scheduler, recipient eligibility and delivery jobs |
-| Delivery controls | Fixed identities and admin/CSRF validation; no newsletter send path exists | Frequency/recipient limits, duplicate prevention, retry/idempotency and send logs |
-| Unsubscribe | Account opt-in controls are stored | Email unsubscribe links and their delivery-time integration |
-| Images | Preview artwork and a MIME inline-image preparation helper | Wire CID preparation into actual delivery and verify Outlook/mobile output |
-| Languages | Bundled interface labels, with English fallbacks for new text | Newsletter template language variants and real reviewed translations |
+Available in Portello 0.2.4 Public Beta. **All four media account switches and every delivery schedule start Off.** Installation, upgrade, opening an editor, saving a draft and previewing a message do not send newsletters.
 
 ## Fixed Templates
 
-Newsletters sits between Email and Maintenance. Its single Newsletter Templates panel opens **Administrator**, **Viewing Roundup** and **Recently Added**. The slots cannot be created, deleted or renamed through the UI or old create/delete endpoints. Subjects and content remain editable.
+| Template | Data Window | Delivery |
+| --- | --- | --- |
+| Administrator | Authored announcement | Explicitly confirmed Publish queues an immediate broadcast to active users with confirmed email |
+| Viewing Roundup (7 days) | Last 7 days | Optional weekly schedule |
+| Viewing Roundup (30 days) | Last 30 days | Optional monthly schedule |
+| Recently Added (7 days) | Last 7 days | Optional weekly schedule |
+| Recently Added (30 days) | Last 30 days | Optional monthly schedule |
+| New Season Notification | Existing season event | Existing event-driven notification mechanism; not a scheduled roundup |
 
-The defaults are read-only until Save creates a fixed configuration row. Old arbitrary-template rows remain intact in storage but are not listed or editable through the new fixed routes; this release does not guess which old content to import, and does not rerun earlier cleanup utilities.
+Administrator means news **from** the administrator to users. It is not restricted to administrator recipients. Its name remains unchanged pending the owner's decision.
 
-Administrator offers standard email blocks. The media editors additionally offer Tracearr data blocks. Recently Added starts with the existing album-addition block; this does not imply movie/TV additions are already implemented.
+The existing Viewing Roundup and Recently Added storage keys become the 7-day editions. New 30-day editions begin as independent copies of existing layouts, including available language variants; opening a copy does not overwrite the original or create a saved row. Data blocks are locked to the edition's 7/30-day window. There are no arbitrary create/delete/rename controls.
 
-## Editor Interaction
+Viewing editions offer Viewing Summary, Most Watched Shows, Most Popular Movies and Most Played Artists. Recently Added editions offer Recently Added Albums, Recently Added Movies and Recently Added Shows. Existing saved out-of-palette blocks can be edited or removed; new cross-family blocks are rejected. Shows means newly added show catalogue entries, not episodes added to an existing show.
 
-The white email document remains in a script-free iframe. Transparent, keyboard-accessible controls in the parent editor align with each block and handle selection/dragging. Palette insertion, canvas reordering, insertion markers, click suppression after a drag and cancelled/outside drops have executable regression coverage. Hit targets refresh when images, canvas dimensions or layout change, and gesture listeners are removed on navigation. Move Up/Down remains available.
+## Editing and Languages
 
-Text and heading blocks use the shared email rich-text toolbar. **Block Colour** sets background fill and offers **Transparent Background**; its label is to the right of the selector. The toolbar changes selected text colour. Previously saved block/inline text colours are preserved. Variable buttons sit below Alignment. Newsletters offer only `{app_name}` and `{username}`; system-email buttons and their Available Variables hints are filtered by purpose.
+All newsletter editors use Template / Language / Open. New Season Notification retains its existing rich-email editor and localised template storage. It can be prepared before configuring Tracearr; actual season delivery/preferences still require that integration. Other editions have separately saved subjects, blocks and revision checks per enabled language. Missing versions start from copied content; they are not automatically translated.
 
-## Data and Artwork
+Save Draft does not publish or send. Published content is stored separately, so later draft changes cannot leak into scheduled or already queued mail. The status badge distinguishes unsaved changes, saved drafts and published content. Template/language navigation prompts before discarding unsaved newsletter changes.
 
-- Overall movie/show lists use Tracearr counted plays, then viewers/watch time for ties. Personal movie lists count plays; personal series lists rank watched minutes. Current-copy filtering, periods and library filters can explain differences from dashboard screens.
-- Recently Added Albums uses the public album catalogue addition date, not listening history. Personal scope verifies native library access. This catalogue list is independent of listening-statistics opt-out.
-- Artist rankings group track history by the active **album artist** entry, not free-text track artists. Compilation exclusion defaults On with `Various Artists`; names match exactly, ignoring case/extra spaces. Filtering happens before the top 5/10 selection. Dashboard aggregate parity is not claimed.
-- Personal activity respects strict native-user/server mapping and statistics consent. Missing artwork keeps the title and a placeholder; raw upstream credentials/URLs are not exposed in preview HTML.
-- Covers use portrait dimensions for movies/series and square dimensions for albums/artists. Independent cover work uses four workers and separate database sessions, with a 256 KiB per-image limit and 4 MiB total image budget.
-- Successful live aggregates cache for 60 seconds, scoped to connections, recipient, native policy and consent. A temporary transport/rate failure can use a labelled, timestamped successful result under ten minutes old. Authentication, identity, consent and API-contract failures cannot use that fallback. Failed blocks retain useful warnings while healthy blocks remain visible. Live mode never silently substitutes samples.
+The Administrator editor has no Tracearr Sample/Live selector or viewing sample banner. It retains recipient selection for username personalisation. Media editors retain Sample/Live previews and recipient selection. The script-free preview frame verifies content before reporting success.
 
-The API contract sources remain recorded in the code/tests and earlier history. Actual-instance Tracearr and email-client review is still required; browser previews are not an Outlook delivery test.
+## Test Email
 
-## Account Preferences and Upgrade
+Send a Test to My Email uses the current unsaved draft and selected language. It sends only to the initiating administrator's confirmed profile address. Personal Tracearr data comes from that administrator's own account, regardless of a different preview recipient. Tests can use sample or live data for media editions, do not publish/save a template, and ignore the administrator's newsletter opt-in switches for this explicitly requested test.
 
-Migration **0042** adds two independent opt-ins to `library_preferences`. Both default Off, preserving existing mail/statistics flags and email verification. SMTP and a confirmed email are required for opting in. A save affects only the signed-in user and does not queue newsletter mail. Combined Seerr/newsletter saves commit the final preference version before native notification synchronisation.
+Tests share the existing administrator email-test rate limit, show a retry countdown when limited and use the regular SMTP transport and email history. Covers are embedded as CID images for mail clients. SMTP acceptance does not establish inbox arrival. A live-data error prevents sending an error-only newsletter; unavailable artwork can retain the title and placeholder.
 
-Review instructions, deployment commands and remaining-work checks are in [review-0.2.3.md](review-0.2.3.md). Sending, scheduling and additional data blocks are future work, not hidden switches to enable in this build.
+## Publishing
+
+Administrator Publish displays the selected template/language and the current confirmed active recipient count, then requires confirmation. It queues the published message for individual delivery by the background worker, rather than holding the browser request open while sending. Each recipient receives their own message; recipient addresses are not shared. The selected publication language is explicit for that announcement's entire confirmed audience.
+
+A stale draft, changed audience count, concurrent publication or repeated publication of unchanged content is rejected. Publish requests are bounded to five per initiating administrator per hour. A later announcement requires editing and publishing new content. The four media switches do not control Administrator announcements.
+
+Media Publish saves the selected language's published snapshot and its schedule settings. It does not send immediately. **Enable Schedule is unchecked initially.** Saving/enabling a schedule requires an existing published template. The separate Save Schedule control can pause or adjust delivery without changing the published message. An enabled schedule always sends published content, never drafts.
+
+## Weekly and Monthly Schedules
+
+Weekly editions choose a weekday and time. Monthly editions choose a day of month and time; dates absent from a shorter month use that month's final day. A monthly newsletter still covers the last 30 days, rather than the previous calendar month.
+
+Times use Portello's configured timezone. A spring clock gap moves the occurrence forward by the gap; an autumn repeated time uses its first occurrence once. Enabling a schedule chooses its next future occurrence, with no initial backlog. A configured timezone change recalculates future occurrences.
+
+A persistent run identity and one recipient record per run/address prevent duplicate queueing. After a short outage, at most the stored due occurrence is caught up within 24 hours; older occurrences are skipped, and the next future date is stored. The worker does not replay weeks of missed messages.
+
+## Recipient and Data Checks
+
+Each media edition has an independent account switch, initially Off. Media messages include a link to manage newsletter preferences in My Account; opening that link does not change a preference by itself. Viewing roundups also require activity statistics to be enabled. Recently Added catalogue mail is independent of listening-statistics consent. Disabling SMTP, pausing a schedule, opting out, changing address, losing confirmation or deactivating an account prevents pending media delivery.
+
+Recipients must be active, not disabled/missing, and have a confirmed valid email. Eligibility and address identity are checked again before SMTP, not only when a run is queued. Native account status is checked for media mail. Personal statistics and artwork retain native mapping/access checks; production overall-title lists are also filtered through the recipient's accessible library before rendering. A resulting list may contain fewer than 5/10 entries.
+
+Scheduled messages use the recipient's enabled language when published, then the enabled default/English fallback. If no suitable published language is available, delivery is skipped. Administrator announcements use the explicitly confirmed publication language. Disabling a language prevents pending use of that language.
+
+## Delivery Status and Logging
+
+The Newsletters page shows recent runs and counts for queued/in-progress, accepted by SMTP, failed, skipped and uncertain deliveries. Email logs distinguish each edition and newsletter tests. Activity logs identify publication, schedule changes and delivery; scheduled work is attributed to System rather than Anonymous.
+
+A definite SMTP rejection or preparation/data error is marked failed. An interrupted or ambiguous SMTP attempt is marked uncertain and is **not automatically resent**, avoiding duplicate messages if SMTP accepted mail before the process lost its response. Failed and uncertain entries remain visible for review; there is no automatic bulk retry button. Already accepted/in-flight mail cannot be recalled by pausing a schedule.
+
+Queued jobs expire after 24 hours. Claims made during rendering can be recovered after an interrupted worker; a compare-and-set ownership check prevents an old rendering claim from sending after replacement. Each actual message has a stable delivery Message-ID.
+
+## Upgrade and Owner Review
+
+The pending migrations preserve existing system-email choices, email verification, users and template content while introducing the new delivery tables and 30-day preferences. During this feature's initial rollout, the media defaults are Off; no publication or enabled schedule is created automatically.
+
+Before a live broadcast, use Send a Test to My Email to review Outlook/mobile output. Administrator Publish is a real send to the confirmed audience shown in its prompt. For a media delivery check, opt a test account into one edition, publish the intended language, enable its schedule and verify the next-run time in Portello's timezone. Confirm the delivered body uses published content, the correct period and accessible artwork, then exercise opt-out and pause behaviour.
+
+Actual Tracearr-instance, email-client and browser layout review remains necessary in the next build. Automated SMTP/proxy/data mocks do not establish real inbox delivery or API availability.

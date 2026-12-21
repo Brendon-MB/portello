@@ -57,6 +57,7 @@ def fake(monkeypatch):
         await asyncio.Event().wait()
     monkeypatch.setattr(main,'scheduled',idle_scheduler)
     monkeypatch.setattr(main,'mail_worker',idle_scheduler)
+    monkeypatch.setattr(main,'newsletter_worker',idle_scheduler)
     monkeypatch.setattr('app.versioning.refresh_due',lambda:None)
     monkeypatch.setattr('app.permissions.run_pending',lambda:None)
     monkeypatch.setattr('app.permission_refresh.refresh_due',lambda:None)

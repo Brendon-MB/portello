@@ -1,6 +1,6 @@
-## 0.2.3 Public Beta Evaluation
+## 0.2.4 Public Beta Evaluation
 
-Review the fixed Administrator, Viewing Roundup and Recently Added template editors, repaired selection/dragging, rich-text controls and account opt-ins. Current newsletters save templates and render previews; they do not send mail. Next stages are newsletter test sending, recent movie/show data blocks, consent-aware recipient selection, manual Administrator sends, scheduled media sends, unsubscribe links, duplicate/frequency limits and delivery logs. See docs/newsletters-preview.md for the implemented/remaining matrix. The Gatearr changelog split into CHANGELOG_UPSTREAM.md remains a separate later cleanup, as requested.
+Review the new newsletter publication/send workflow, 7-day and 30-day editions, opt-ins, schedules, live Tracearr rendering and Outlook/mobile output. Delivery now uses published snapshots and durable queues; all media switches/schedules initially remain Off. Test mail is limited to the initiating administrator. Follow docs/review-0.2.4.md and docs/newsletters-preview.md. Future refinements include richer run inspection, carefully scoped retries/cancellation and additional presentation options. The Gatearr changelog split remains a separate later cleanup.
 
 # Portello roadmap
 

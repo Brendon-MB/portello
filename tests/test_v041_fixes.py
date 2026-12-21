@@ -66,7 +66,7 @@ def test_email_editor_excludes_inactive_languages_without_deleting_translations(
     assert 'value="de"' not in client.get('/admin/mail-editor').text
     assert 'name="key" value="mail:invite:' not in client.get('/admin/translations?edit_locale=de&scope=all').text
     assert client.get('/admin/mail-editor?mail_locale=de',follow_redirects=False).status_code==303
-    assert post(client,'/admin/mail-editor',{'purpose':'invite','mail_locale':'de','subject':'Hello','html':'<p>Hello</p>'},'/admin/mail-editor').status_code==400
+    assert post(client,'/admin/mail-editor',{'purpose':'verify','mail_locale':'de','subject':'Hello','html':'<p>Hello</p>'},'/admin/mail-editor').status_code==400
     with SessionLocal() as db:assert i18n.content(db,'mail:invite:subject',main.DEFAULTS['invite_subject'],'de')=='Willkommen {app_name}'
 
 

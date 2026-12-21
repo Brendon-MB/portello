@@ -228,6 +228,39 @@ def run(base='http://localhost:8000', mailpit='http://localhost:8025', smtp_host
         wait_seerr_email(services_base,'demo@example.com')
         statuses=client.get('/admin/users').text
         assert statuses.count('sync-green') >= 3 and 'Last success:' in statuses
+        # Newsletter delivery is opt-in and published-only. This smoke uses an
+        # isolated SMTP sink and synthetic accounts, never production recipients.
+        account=client.get('/account').text
+        for name in ('newsletter_viewing','newsletter_viewing_30','newsletter_recent','newsletter_recent_30'):
+            control=re.search(r'<input[^>]*name="'+name+r'"[^>]*>',account)
+            assert control and 'checked' not in control[0],name+' must default Off'
+        def newsletter(ident):
+            page=client.get('/admin/newsletters/'+ident)
+            assert page.status_code==200
+            return json.loads(re.search(r'id="newsletter-data"[^>]*>(.*?)</script>',page.text,re.S)[1])
+        for ident in ('admin','viewing','viewing_30','recent','recent_30'):newsletter(ident)
+        draft=newsletter('viewing')
+        saved=submit(client,'/admin/newsletters/viewing/save',{'payload':json.dumps(draft),'version':draft['version'],'mail_locale':'en'},'/admin/newsletters/viewing').json()
+        tested=submit(client,'/admin/newsletters/viewing/test',{'payload':json.dumps(draft),'mode':'sample','mail_locale':'en'},'/admin/newsletters/viewing')
+        assert 'accepted by SMTP' in tested.json()['message']
+        media=submit(client,'/admin/newsletters/viewing/publication-preview',{'payload':json.dumps(draft),'mail_locale':'en'},'/admin/newsletters/viewing').json()
+        assert media['recipients']==0
+        submit(client,'/admin/newsletters/viewing/publish',{'payload':json.dumps(draft),'version':saved['version'],'mail_locale':'en','confirm':'on','confirmed_count':'0','schedule_enabled':'off','schedule_version':'0'},'/admin/newsletters/viewing')
+        assert 'Not Scheduled' in client.get('/admin/newsletters/viewing').text
+        announcement=newsletter('admin')
+        announcement['subject']='Smoke administrator announcement'
+        announcement['blocks']=[{'id':'announcement','kind':'text','body':'<p>Hello {username}. Isolated newsletter smoke.</p>'}]
+        fields={'payload':json.dumps(announcement),'mail_locale':'en'}
+        audience=submit(client,'/admin/newsletters/admin/publication-preview',fields,'/admin/newsletters/admin').json()['recipients']
+        assert audience>=1
+        publication=submit(client,'/admin/newsletters/admin/publish',{**fields,'version':announcement['version'],'confirm':'on','confirmed_count':str(audience)},'/admin/newsletters/admin').json()
+        assert publication['queued']==audience
+        deadline=time.monotonic()+45
+        while True:
+            history=client.get('/admin/activity/mail',params={'q':'Smoke administrator announcement'}).text
+            if history.count('mail-log-recipient')>=audience and history.count('is-accepted')>=audience:break
+            if time.monotonic()>deadline:raise AssertionError('Published announcement was not accepted by the isolated SMTP sink')
+            time.sleep(.5)
     print('Smoke passed: setup, native photo upload/readback/cache invalidation, native clone, library access, settings copy, visual home/login preview and publication, draft/publish, nested application journeys, PNG icons and Seerr preferences, hover sync indicators, email proof, password change/reset and automatic Seerr propagation.')
 
 if __name__ == '__main__':

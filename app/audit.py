@@ -7,19 +7,42 @@ from .db import SessionLocal
 from .mailer import config
 log=logging.getLogger('portello.audit')
 router=APIRouter()
-def record(actor,subject,action,outcome,detail='',client_ip=None):
+ADMIN_PREFIXES=('settings.','newsletter.','mail.template.','permissions.','seerr.quotas','content.reset','assistance.','setup.','tool.')
+ADMIN_ACCOUNT_ACTIONS=('account.username','account.email','account.password','account.invite','account.reset','account.deactivate','account.reactivate','account.email.confirmation','account.email.unchanged')
+
+def event_category(action,route=None):
+    # A person's administrator role does not make their sign-in an admin action.
+    path=(route or action).partition(' ')[2]
+    if path.startswith('/admin/maintenance'):return 'maintenance'
+    if path=='/admin' or path.startswith('/admin/') or path in ('/setup','/setup/admin'):return 'admin'
+    if route:return 'user'
+    if action.startswith(ADMIN_PREFIXES) or action in ADMIN_ACCOUNT_ACTIONS:return 'admin'
+    return 'user'
+
+def category_expression():
+    # Reclassify old role-based records at read time, without rewriting history.
+    metadata=case((func.json_valid(AuditEvent.detail)==1,AuditEvent.detail),else_='{}')
+    route=func.json_extract(metadata,'$.route')
+    reference=func.coalesce(route,AuditEvent.action)
+    methods=('GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS','TRACE','CONNECT')
+    maintenance=or_(*(reference.like(method+' /admin/maintenance%') for method in methods))
+    administrative=or_(*(reference.like(method+' /admin/%') for method in methods),reference.in_([method+' '+path for method in methods for path in ('/admin','/setup')]))
+    semantic_admin=or_(AuditEvent.action.in_(ADMIN_ACCOUNT_ACTIONS),*(AuditEvent.action.like(prefix+'%') for prefix in ADMIN_PREFIXES))
+    return case((maintenance,'maintenance'),(administrative,'admin'),(route.is_not(None),'user'),(semantic_admin,'admin'),else_='user')
+
+def record(actor,subject,action,outcome,detail='',client_ip=None,route=None,system=False):
     client_ip=normalise_ip(client_ip)
     with SessionLocal() as db:
-        actor_name=actor_label(actor,db.get(User,actor).name if actor and db.get(User,actor) else None)
+        actor_name='System' if system and not actor else actor_label(actor,db.get(User,actor).name if actor and db.get(User,actor) else None)
         subject_name=db.get(User,subject).name if subject and db.get(User,subject) else ''
-        category='maintenance' if '/admin/maintenance' in action else 'admin' if '/admin/' in action or (actor and db.get(User,actor) and db.get(User,actor).admin) else 'user'
-        payload=json.dumps({'category':category,'actor':actor_name,'user':subject_name,'changes':detail[:8000],'ip':client_ip},ensure_ascii=False)
+        category=event_category(action,route)
+        payload=json.dumps({'category':category,'actor':actor_name,'user':subject_name,'changes':detail[:8000],'ip':client_ip,**({'route':route[:200]} if route else {})},ensure_ascii=False)
         db.add(AuditEvent(at=int(time.time()),actor_id=actor,subject_id=subject,action=action.replace('\n',' ').replace('\r',' ')[:200],outcome=outcome,detail=payload))
         db.execute(delete(AuditEvent).where(AuditEvent.at<int(time.time())-90*86400))
         cutoff=db.scalar(select(AuditEvent.id).order_by(AuditEvent.id.desc()).offset(99999).limit(1))
         if cutoff:db.execute(delete(AuditEvent).where(AuditEvent.id<cutoff))
         db.commit()
-    log.info('action=%s actor=%s user=%s status=%s ip=%s changes=%s',action.replace('\n',' ').replace('\r',' '),actor_name,subject_name,outcome,client_ip or '—',detail.replace('\n',' ')[:1000])
+    log.info('action=%s actor=%s user=%s status=%s ip=%s changes=%s',action.replace('\n',' ').replace('\r',' '),actor_name.replace('\n',' ').replace('\r',' '),subject_name.replace('\n',' ').replace('\r',' '),outcome,client_ip or '—',detail.replace('\n',' ').replace('\r',' ')[:1000])
 
 @router.get('/admin/activity')
 def activity(request:Request,before:int=Query(default=2147483647,ge=1)):
@@ -31,10 +54,7 @@ def activity(request:Request,before:int=Query(default=2147483647,ge=1)):
     if activity_filter not in ('general','user','admin','maintenance'):raise HTTPException(400,'Invalid activity filter')
     query=select(AuditEvent).where(AuditEvent.id<before,AuditEvent.at>=cutoff).order_by(AuditEvent.id.desc()).limit(100)
     if request.query_params.get('all')!='1':query=query.where(~AuditEvent.action.like('GET %'),~AuditEvent.action.like('HEAD %'))
-    # New events preserve their category; older entries use action paths and actor roles.
-    saved_category=func.json_extract(case((func.json_valid(AuditEvent.detail)==1,AuditEvent.detail),else_='{}'),'$.category')
-    historical_admin=or_(AuditEvent.action.like('% /admin/%'),AuditEvent.actor_id.in_(select(User.id).where(User.admin.is_(True))))
-    category=func.coalesce(saved_category,case((AuditEvent.action.like('% /admin/maintenance%'),'maintenance'),(historical_admin,'admin'),else_='user'))
+    category=category_expression()
     if activity_filter=='user':query=query.where(category=='user')
     elif activity_filter=='admin':query=query.where(category.in_(('admin','maintenance')))
     elif activity_filter=='maintenance':query=query.where(category=='maintenance')
@@ -57,7 +77,7 @@ def activity(request:Request,before:int=Query(default=2147483647,ge=1)):
 
 
 def action_label(action):
-    direct={'account.email.confirmation':'Email confirmation requested','newsletter.preview':'Newsletter template previewed','newsletter.delete':'Newsletter template deleted','newsletter.create':'Newsletter template created','newsletter.save':'Newsletter template saved','settings.email':'General email settings updated','auth.email_required':'Email verification required','permissions.review':'Group permission changes previewed','setup.admin':'Initial administrator verified','mail.template.save':'Email template saved','mail.template.preview':'Email template previewed','mail.template.test':'Email template test requested','account.username':'Username updated','account.deactivate':'Account deactivated and passwords rotated','account.reactivate':'Account reactivated; recovery allowed','permissions.seerr':'Seerr permissions updated','seerr.quotas':'Request quotas updated','content.reset':'Customized content reset','auth.login':'Signed in','assistance.start':'Started user assistance','assistance.stop':'Ended user assistance','account.email':'Updated account email','account.password':'Changed account password','account.invite':'Sent verification invitation','account.reset':'Sent password reset link'}
+    direct={'newsletter.delivery.skipped':'Newsletter delivery skipped','newsletter.test':'Newsletter template test requested','newsletter.publish':'Newsletter published','newsletter.publication.review':'Newsletter publication reviewed','newsletter.schedule':'Newsletter schedule updated','newsletter.delivery':'Newsletter delivery','account.email.unchanged':'Account email unchanged','captcha.redeem':'CAPTCHA response checked','captcha.challenge':'CAPTCHA challenge requested','captcha.accepted':'CAPTCHA response accepted','captcha.rejected':'CAPTCHA response rejected','captcha.unavailable':'CAPTCHA unavailable','account.email.confirmation':'Email confirmation requested','newsletter.preview':'Newsletter template previewed','newsletter.delete':'Newsletter template deleted','newsletter.create':'Newsletter template created','newsletter.save':'Newsletter template saved','settings.email':'General email settings updated','auth.email_required':'Email verification required','permissions.review':'Group permission changes previewed','setup.admin':'Initial administrator verified','mail.template.save':'Email template saved','mail.template.preview':'Email template previewed','mail.template.test':'Email template test requested','account.username':'Username updated','account.deactivate':'Account deactivated and passwords rotated','account.reactivate':'Account reactivated; recovery allowed','permissions.seerr':'Seerr permissions updated','seerr.quotas':'Request quotas updated','content.reset':'Customized content reset','auth.login':'Signed in','assistance.start':'Started user assistance','assistance.stop':'Ended user assistance','account.email':'Updated account email','account.password':'Changed account password','account.invite':'Sent verification invitation','account.reset':'Sent password reset link'}
     if action in direct:return direct[action]
     if action.startswith('tool.'):return 'Tool request · '+action[5:].replace('.',' · ')
     method,_,path=action.partition(' ')
@@ -65,6 +85,10 @@ def action_label(action):
     if method in ('GET','HEAD') and path.startswith('/admin/'):
         return 'Viewed administration page · '+' · '.join(part.replace('-',' ').capitalize() for part in path.split('/')[2:] if part and not part.isdigit())
     if method=='POST':
+        if path.startswith('/captcha/'):
+            return {'challenge':'CAPTCHA challenge requested','redeem':'CAPTCHA response checked'}.get(path.rsplit('/',1)[-1],'CAPTCHA request')
+        if path=='/login':return 'Sign-in requested'
+        if path=='/language':return 'Display language selected'
         if path=='/admin/maintenance/save':return 'Maintenance notice saved'
         if path.startswith('/admin/maintenance/') and path.endswith('/notify'):return 'Maintenance advisory emails queued'
         if path.startswith('/admin/maintenance/') and path.endswith('/delete'):return 'Maintenance draft deleted'
@@ -87,7 +111,7 @@ def action_label(action):
         if path.startswith('/admin/translations'):return 'Translations updated'
         if path.startswith('/admin/'):
             return 'Administration · '+' · '.join(part.replace('-',' ').capitalize() for part in path.split('/')[2:] if part and not part.isdigit())
-    return 'Viewed a page' if method in ('GET','HEAD') else 'Settings updated'
+    return 'Viewed a page' if method in ('GET','HEAD') else 'Request · '+method+' '+path
 
 def describe_form(request,data):
     """Explicit safe metadata only; never copy arbitrary request fields or secrets."""

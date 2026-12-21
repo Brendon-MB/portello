@@ -102,17 +102,17 @@ def test_guides_journeys_menus_and_branding_use_the_created_language(client):
 
 def test_new_language_email_templates_and_disabled_language_fallback(client):
     setup(client);language(client)
-    assert translate(client,'mail:invite:subject','{app_name} — bienvenido').status_code==303
+    assert translate(client,'mail:verify:subject','{app_name} — bienvenido').status_code==303
     html='<h2>Hola {username}</h2><a href="{link}">Confirmar</a><img src="http://testserver/static/portello-logo.png">'
-    assert post(client,'/admin/mail-editor',{'mail_locale':'es','purpose':'invite','subject':'{app_name} — bienvenido','html':html},'/admin/mail-editor').status_code==303
+    assert post(client,'/admin/mail-editor',{'mail_locale':'es','purpose':'verify','subject':'{app_name} — bienvenido','html':html},'/admin/mail-editor').status_code==303
     with SessionLocal() as db:
-        message=compose(db,'member@example.com','invite',{'app_name':'Portello','username':'Alex','link':'https://portal.test/verify-email?token=test','minutes':'30','_locale':'es'})
+        message=compose(db,'member@example.com','verify',{'app_name':'Portello','username':'Alex','link':'https://portal.test/verify-email?token=test','minutes':'30','_locale':'es'})
         assert message['Subject']=='Portello — bienvenido'
         assert '<h2>Hola Alex</h2>' in message.get_body(preferencelist=('html',)).get_content()
     post(client,'/admin/translations/languages/es',{'name':'Español'},'/admin/translations')
     with SessionLocal() as db:
-        message=compose(db,'member@example.com','invite',{'app_name':'Portello','username':'Alex','link':'https://portal.test/link','minutes':'30','_locale':'es'})
-        assert message['Subject']=='Portello — welcome!'
+        message=compose(db,'member@example.com','verify',{'app_name':'Portello','username':'Alex','link':'https://portal.test/link','minutes':'30','_locale':'es'})
+        assert message['Subject']=='Portello — verify your email address'
 
 
 def test_language_management_and_all_translations_are_admin_only(client):

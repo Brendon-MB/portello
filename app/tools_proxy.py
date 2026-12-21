@@ -155,10 +155,14 @@ def safe_path(request,tool):
 async def handle(request,tool):
     with SessionLocal() as db:
         portal=config(db,'public_url');public=portal.rstrip('/')+prefix(tool)
+        session=db.get(Session,digest(request.cookies.get('portello_session','')))
+        current=effective(db,session)
+        request.state.proxy_actor_id=session.user_id if current else None
+        request.state.proxy_subject_id=current.id if current else None
         grant=authorize(db,request,tool)
         if not grant:return Response('Open this tool from Portello to sign in.',status_code=401,headers={'Cache-Control':'no-store'})
         if request.method not in ('GET','HEAD','OPTIONS') and origin(request.headers.get('origin',''))!=origin(portal):return Response('Origin rejected',status_code=403)
-        base=config(db,tool+'_url');key=decrypt(config(db,tool+'_api_key'));actor=db.get(Session,grant.session_digest).user_id;subject=grant.user_id
+        base=config(db,tool+'_url');key=decrypt(config(db,tool+'_api_key'))
         if tool=='tdarr':base=tdarr_upstream_url(base)
     body=await bounded_body(request,32*1024*1024)
     # Preserve the raw escaped path/query. The fixed upstream cannot be replaced by //host or redirects.
@@ -204,8 +208,7 @@ async def handle(request,tool):
             await upstream.aclose();await client.aclose();return Response('External redirect refused or upstream URL Base is incorrect',502)
         output['location']=portal.rstrip('/')+(prefix(tool) if tool=='tdarr' else '')+parsed.path+('?' + parsed.query if parsed.query else '')
     output.update({'Cache-Control':'no-store','Referrer-Policy':'same-origin','X-Content-Type-Options':'nosniff','Content-Security-Policy':"frame-ancestors "+"'self'"})
-    from .audit import record,request_ip
-    record(actor,subject,'tool.'+tool+'.'+request.method,upstream.status_code,client_ip=request_ip(request))
+    request.state.proxy_upstream_status=upstream.status_code
     content_type=upstream.headers.get('content-type','')
     if tool=='tdarr' and any(kind in content_type for kind in ('text/html','text/css')) and request.method=='GET':
         import re

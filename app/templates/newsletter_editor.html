@@ -1,13 +1,32 @@
 {% extends 'base.html' %}
 {% block styles %}<link rel="stylesheet" href="/static/studio.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
-<section id="newsletter-builder" class="studio mail-studio newsletter-studio" data-csrf="{{ csrf }}" data-logo="{{ brand_logo_url }}" data-app-name="{{ app_name }}">
+<section id="newsletter-builder" class="studio mail-studio newsletter-studio" data-csrf="{{ csrf }}" data-logo="{{ brand_logo_url }}" data-app-name="{{ app_name }}" data-edit-locale="{{ edit_locale }}" data-newsletter-timezone="{{ newsletter_timezone }}" data-schedule-version="{{ newsletter_schedule.version if newsletter_schedule else 0 }}">
   <div class="studio-heading mail-heading"><div>{% include 'admin_eyebrow.html' %}<h1>{{ _('Newsletter Builder') }}</h1><p>{{ _('Drag a block onto the page. Click anything to edit it.') }}</p></div></div>
-  <div class="newsletter-template-fields">
-    <label>{{ _('Template name') }}<input id="newsletter-title" value="{{ newsletter.title }}" maxlength="200" readonly></label>
+  <form method="get" action="/admin/newsletters" class="mail-template-selector" id="newsletter-template-selector">
+    <label>{{ _('Template') }}<select id="newsletter-template" name="kind">{% for key,label in newsletter_types.items() %}<option value="{{ key }}" {% if key==newsletter.id %}selected{% endif %}>{{ _(label) }}</option>{% endfor %}</select></label>
+    <label>{{ _('Language') }}<select name="mail_locale">{% for key,label in mail_languages.items() %}<option value="{{ key }}" {% if key==edit_locale %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <button type="submit" class="secondary">{{ _('Open') }}</button>
+  </form>
+  {% if newsletter_fallback %}<p class="hint">{{ _('This version has not been saved yet. Review the copied template before saving.') }}</p>{% endif %}
+  <div class="newsletter-template-fields newsletter-preview-options">
     <label>{{ _('Preview recipient') }}<select id="newsletter-user"><option value="">{{ _('Sample recipient (Alex)') }}</option>{% for member in newsletter_users %}<option value="{{ member.id }}">{{ member.name }}</option>{% endfor %}</select></label>
-    <label>{{ _('Preview data') }}<select id="newsletter-mode"><option value="sample">{{ _('Sample data') }}</option><option value="live">{{ _('Live Tracearr data') }}</option></select></label>
+    {% if newsletter_kind!='admin' %}<label>{{ _('Preview data') }}<select id="newsletter-mode"><option value="sample">{{ _('Sample data') }}</option><option value="live">{{ _('Live Tracearr data') }}</option></select></label>{% endif %}
   </div>
+  {% if newsletter_kind!='admin' %}
+  <section class="card newsletter-schedule-panel"><h2>{{ _('Delivery Schedule') }}</h2>
+    <p class="hint">{{ _('Only published content is sent. Schedules start Off; users must opt in. Times use the Portello timezone.') }} {{ newsletter_timezone }}</p>
+    <div class="newsletter-schedule-fields">
+      <label class="check"><input type="checkbox" id="newsletter-schedule-enabled" {% if newsletter_schedule and newsletter_schedule.enabled %}checked{% endif %}>{{ _('Enable Schedule') }}</label>
+      {% if newsletter.id.endswith('_30') %}<label>{{ _('Day of Month') }}<input id="newsletter-monthday" type="number" min="1" max="31" value="{{ newsletter_schedule.monthday if newsletter_schedule else 1 }}"></label>
+      {% else %}<label>{{ _('Day of Week') }}<select id="newsletter-weekday">{% for day in ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}<option value="{{ loop.index0 }}" {% if newsletter_schedule and newsletter_schedule.weekday==loop.index0 %}selected{% endif %}>{{ _(day) }}</option>{% endfor %}</select></label>{% endif %}
+      <label>{{ _('Send Time') }}<input id="newsletter-send-time" type="time" value="{{ newsletter_schedule.send_time if newsletter_schedule else '09:00' }}"></label>
+      <button type="button" id="newsletter-schedule-save" class="secondary">{{ _('Save Schedule') }}</button>
+    </div>
+    {% if newsletter.id.endswith('_30') %}<p class="hint">{{ _('Monthly delivery uses the last 30 days of data. Shorter months use their final day when the selected date does not exist.') }}</p>{% endif %}
+    <p id="newsletter-next-run" class="hint">{{ _('Next Run') }}: {{ newsletter_schedule.next_run_at|datetime if newsletter_schedule and newsletter_schedule.next_run_at else _('Not Scheduled') }}</p>
+  </section>
+  {% endif %}
   <label class="newsletter-subject">{{ _('Subject') }}<input id="newsletter-subject" value="{{ newsletter.subject }}" maxlength="200" required></label>
   <div class="builder-surface">
     <div class="studio-toolbar newsletter-editor-toolbar">
@@ -17,17 +36,17 @@
         <button type="button" data-newsletter-width="640" class="secondary" aria-pressed="true" title="{{ _('Desktop') }}" aria-label="{{ _('Desktop') }}"><i class="fa-solid fa-desktop" aria-hidden="true"></i></button>
         <button type="button" data-newsletter-width="390" class="secondary" aria-pressed="false" title="{{ _('Phone') }}" aria-label="{{ _('Phone') }}"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i></button>
       </div>
-      <div class="studio-buttons newsletter-save-controls"><span id="newsletter-status" class="sync-indicator sync-green" role="status">{{ _('Saved') }}</span><button type="button" id="newsletter-save">{{ _('Save Template') }}</button></div>
+      <div class="studio-buttons newsletter-save-controls"><span id="newsletter-status" class="sync-indicator sync-green" role="status">{{ _('Saved') }}</span><button type="button" id="newsletter-save">{{ _('Save Draft') }}</button><button type="button" id="newsletter-test" class="secondary">{{ _('Send a Test to My Email') }}</button><button type="button" id="newsletter-publish">{{ _('Publish') }}</button></div>
     </div>
     <div class="studio-workspace newsletter-editor-workspace">
-      <aside class="studio-palette newsletter-palette"><h2>{{ _('Add a Block') }}</h2>{% for kind,label in newsletter_blocks.items() %}<button type="button" class="secondary" draggable="false" data-newsletter-add="{{ kind }}">{% if kind in ('summary','movies','series','albums','artists') %}<img src="/static/services/tracearr.png" alt="" aria-hidden="true">{% else %}<i class="fa-solid fa-{{ {'heading':'heading','text':'align-left','image':'image','logo':'gem','button':'arrow-up-right-from-square','divider':'minus','spacer':'arrows-up-down'}[kind] }}" aria-hidden="true"></i>{% endif %}<span>{{ _(label) }}</span></button>{% endfor %}<p class="hint">{{ _('Drag blocks onto the newsletter or click to add them.') }}</p></aside>
-      <div class="studio-canvas newsletter-stage"><p id="newsletter-message" role="status" class="hint newsletter-editor-message"></p><div id="newsletter-blocks" class="newsletter-canvas-wrap"><iframe id="newsletter-canvas" title="{{ _('Newsletter email canvas') }}" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe><div id="newsletter-canvas-controls" class="newsletter-canvas-controls"></div></div><div id="newsletter-preview-wrap" hidden><p class="newsletter-data-label" id="newsletter-data-label"></p><iframe id="newsletter-frame" title="{{ _('Newsletter preview') }}" sandbox="" referrerpolicy="no-referrer"></iframe></div></div>
+      <aside class="studio-palette newsletter-palette"><h2>{{ _('Add a Block') }}</h2>{% for kind,label in newsletter_blocks.items() %}<button type="button" class="secondary" draggable="false" data-newsletter-add="{{ kind }}">{% if kind in ('summary','movies','series','albums','artists','recent_movies','recent_shows') %}<img src="/static/services/tracearr.png" alt="" aria-hidden="true">{% else %}<i class="fa-solid fa-{{ {'heading':'heading','text':'align-left','image':'image','logo':'gem','button':'arrow-up-right-from-square','divider':'minus','spacer':'arrows-up-down'}[kind] }}" aria-hidden="true"></i>{% endif %}<span>{{ _(label) }}</span></button>{% endfor %}<p class="hint">{{ _('Drag blocks onto the newsletter or click to add them.') }}</p></aside>
+      <div class="studio-canvas newsletter-stage"><p id="newsletter-message" role="status" class="hint newsletter-editor-message"></p><div id="newsletter-blocks" class="newsletter-canvas-wrap"><iframe id="newsletter-canvas" title="{{ _('Newsletter email canvas') }}" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe><div id="newsletter-canvas-controls" class="newsletter-canvas-controls"></div></div><div id="newsletter-preview-wrap" hidden><p class="newsletter-data-label" id="newsletter-data-label"></p><iframe id="newsletter-frame" title="{{ _('Newsletter preview') }}" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe></div></div>
       <aside class="studio-inspector newsletter-inspector" id="newsletter-inspector"><h2>{{ _('Block Settings') }}</h2><p>{{ _('Select a block to configure it.') }}</p></aside>
     </div>
   </div>
   <p class="hint mail-variable-hint"><strong>{{ _('Available Variables:') }}</strong> {app_name}, {username}.</p>
-  <p class="hint newsletter-editor-note">{{ _('Templates and previews only. No newsletter is sent from this editor.') }}</p>
+  <p class="hint newsletter-editor-note">{{ _('Save Draft keeps changes private. Publishing Administrator queues an immediate announcement after confirmation; media newsletters use their enabled schedules.') }}</p>
   <p class="hint newsletter-editor-note">{{ _('Movie and series covers are portrait; album and artist artwork is square. Available covers load automatically. Missing covers show a placeholder.') }}</p>
 </section>
-<script type="application/json" id="newsletter-data">{{ newsletter|tojson }}</script><script type="application/json" id="newsletter-labels">{{ newsletter_blocks|tojson }}</script>
-{% endblock %}{% block scripts %}<script src="/static/formatting-tools.js?v={{ asset_version }}" defer></script><script src="/static/newsletter-drag.js?v={{ asset_version }}" defer></script><script src="/static/newsletter-canvas-controls.js?v={{ asset_version }}" defer></script><script src="/static/newsletters.js?v={{ asset_version }}" defer></script>{% endblock %}
+<script type="application/json" id="newsletter-published">{{ published_value|tojson }}</script><script type="application/json" id="newsletter-data">{{ newsletter|tojson }}</script><script type="application/json" id="newsletter-labels">{{ newsletter_blocks|tojson }}</script>
+{% endblock %}{% block scripts %}<script src="/static/formatting-tools.js?v={{ asset_version }}" defer></script><script src="/static/newsletter-drag.js?v={{ asset_version }}" defer></script><script src="/static/newsletter-canvas-controls.js?v={{ asset_version }}" defer></script><script src="/static/newsletter-preview.js?v={{ asset_version }}" defer></script><script src="/static/newsletters.js?v={{ asset_version }}" defer></script>{% endblock %}

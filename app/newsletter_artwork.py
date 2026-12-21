@@ -62,7 +62,7 @@ class Artwork:
         return value
 
 
-    def populate(self, blocks, user=None):
+    def populate(self, blocks, user=None, force_personal=False):
         """Fetch independent covers concurrently, without sharing ORM sessions.
 
         Keep rankings when a cover fails. Stop queued calls after repeated failures from a
@@ -75,7 +75,7 @@ class Artwork:
         guard=Lock();failures={'media':0,'tracearr':0};jobs={}
         for block in blocks:
             for item in block.get('items',[]):
-                personal=user if block.get('scope')=='user' else None
+                personal=user if force_personal or block.get('scope')=='user' else None
                 key=(block['kind'],item.get('media_id'),item.get('item_id'),item['title'],item.get('year'),item.get('server_id'),personal.id if personal else None)
                 if key not in jobs:jobs[key]=(dict(item),block['kind'],personal.id if personal else None)
         def load(job):
@@ -101,7 +101,7 @@ class Artwork:
         missing=False
         for block in blocks:
             for item in block.get('items',[]):
-                personal=user if block.get('scope')=='user' else None
+                personal=user if force_personal or block.get('scope')=='user' else None
                 key=(block['kind'],item.get('media_id'),item.get('item_id'),item['title'],item.get('year'),item.get('server_id'),personal.id if personal else None)
                 item['cover']=self.cache.get(key,'');missing=missing or not item['cover']
         return missing
@@ -109,7 +109,7 @@ class Artwork:
 
     def resolve(self, item, kind, user):
         from .main import emby
-        expected = {'movies': 'Movie', 'series': 'Series', 'albums': 'MusicAlbum', 'artists': 'MusicArtist'}[kind]
+        expected = {'movies': 'Movie', 'series': 'Series', 'recent_movies':'Movie', 'recent_shows':'Series', 'albums': 'MusicAlbum', 'artists': 'MusicArtist'}[kind]
         ident = item.get('item_id');canonical=False
         if item.get('media_id'):
             # Overall ranks identify canonical Tracearr media. Resolve only an

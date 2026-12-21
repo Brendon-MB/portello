@@ -117,10 +117,10 @@ def test_captcha_assets_local_and_csp_uses_nonce_not_unsafe_inline(client):
     assert client.get('/static/cap/hashwx.wasm').status_code==200
 
 
-def test_missing_tracearr_hides_notifications_and_mail_template(client):
+def test_missing_tracearr_hides_delivery_preferences_but_allows_template_preparation(client):
     setup(client)
     assert 'Notify me about new seasons' not in client.get('/account').text
-    assert client.get('/admin/mail-editor?purpose=new_season').status_code==404
+    assert client.get('/admin/mail-editor?purpose=new_season').status_code==200
     assert 'href="/admin/mail-editor?purpose=new_season"' not in client.get('/admin/emails').text
     assert post(client,'/account/library-notifications',{'email':'on','seasons':'on'},'/account').status_code==409
     with SessionLocal() as db:cfg(db,tracearr_enabled='true',tracearr_url='http://tracearr',tracearr_api_key=encrypt('test'))
@@ -129,7 +129,7 @@ def test_missing_tracearr_hides_notifications_and_mail_template(client):
     smtp(client)
     assert 'New seasons of my series' in client.get('/account').text
     assert client.get('/admin/mail-editor?purpose=new_season').status_code==200
-    assert 'href="/admin/mail-editor?purpose=new_season"' in client.get('/admin/emails').text
+    assert 'href="/admin/mail-editor?purpose=new_season"' in client.get('/admin/newsletters').text
 
 
 def test_tdarr_has_no_api_key_and_requires_explicit_admin_grant(client):

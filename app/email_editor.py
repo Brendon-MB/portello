@@ -10,12 +10,19 @@ from . import i18n
 from .variables import EMAIL_TEMPLATE_VARIABLES
 
 router=APIRouter()
-ALL_PURPOSES={'new_season':'New season notification'}
-PURPOSES={'maintenance':'Maintenance and service updates','invite':'Invitation','verify':'Address verification','reset':'Password recovery','email_changed':'Email changed notification','password_changed':'Password changed notification'}
+ALL_PURPOSES={'new_season':'New Season Notification'}
+PURPOSES={'maintenance':'Maintenance and Service Updates','verify':'Address Verification','reset':'Password Recovery','email_changed':'Email Changed Notification','password_changed':'Password Changed Notification'}
+
+def system_purposes(db):
+    return dict(PURPOSES)
 
 def purposes(db):
-    from .tracearr import configured
-    return {**PURPOSES,**(ALL_PURPOSES if configured(db) else {})}
+    return {**PURPOSES,**ALL_PURPOSES}
+
+def editor_purposes(db,purpose):
+    if purpose not in ALL_PURPOSES:return system_purposes(db)
+    from .newsletters import TYPES
+    return {**{'newsletter:'+key:label for key,label in TYPES.items()},**ALL_PURPOSES}
 
 def language(request,value,all=False):
     if value not in i18n.languages(request.state.db,all=all):raise ValueError('Invalid language')
@@ -39,12 +46,19 @@ def editor(request,purpose,locale,subject=None,html=None,notice='',notice_kind='
     except (KeyError,ValueError):preview=document('<p>Update unsupported template variables before previewing or sending.</p>')
     dirty=subject!=saved_subject or html!=saved_html
     publication='error' if notice_kind=='error' else 'draft' if dirty else 'published'
-    return render(request,'mail_editor.html',edit_locale=locale,mail_variables=EMAIL_TEMPLATE_VARIABLES[purpose],mail_languages=i18n.languages(db),purpose=purpose,purposes=purposes(db),subject=subject,html=html,mail_preview=preview,mail_publication_state=publication,mail_draft_dirty=dirty,notice=notice,notice_kind=notice_kind,retry_seconds=retry_seconds,edit_language_name=i18n.languages(db)[locale],mail_link_required=__import__('app.rich_mail',fromlist=['requires_link']).requires_link(purpose),source_stamp=i18n.source_hash(config(db,purpose+'_subject',DEFAULTS[purpose+'_subject'])+'\n'+html_source(db,purpose)))
+    return render(request,'mail_editor.html',edit_locale=locale,mail_variables=EMAIL_TEMPLATE_VARIABLES[purpose],mail_languages=i18n.languages(db),purpose=purpose,purposes=editor_purposes(db,purpose),subject=subject,html=html,mail_preview=preview,mail_publication_state=publication,mail_draft_dirty=dirty,notice=notice,notice_kind=notice_kind,retry_seconds=retry_seconds,edit_language_name=i18n.languages(db)[locale],mail_link_required=__import__('app.rich_mail',fromlist=['requires_link']).requires_link(purpose),source_stamp=i18n.source_hash(config(db,purpose+'_subject',DEFAULTS[purpose+'_subject'])+'\n'+html_source(db,purpose)))
 
 @router.get('/admin/mail-editor')
 def page(request:Request):
     require_admin(request)
-    purpose=request.query_params.get('purpose','invite')
+    purpose=request.query_params.get('purpose','verify')
+    if purpose.startswith('newsletter:'):
+        from .newsletters import TYPES
+        from urllib.parse import urlencode
+        ident=purpose.partition(':')[2]
+        if ident not in TYPES:raise HTTPException(404,'Newsletter not found')
+        locale=language(request,request.query_params.get('mail_locale',i18n.default_language(request.state.db)))
+        return redirect('/admin/newsletters/'+ident+'?'+urlencode({'mail_locale':locale}))
     if purpose not in purposes(request.state.db):raise HTTPException(404,'Template not found')
     locale=request.query_params.get('mail_locale',i18n.default_language(request.state.db))
     if locale not in i18n.languages(request.state.db):return redirect('/admin/mail-editor?purpose='+purpose+'&mail_locale='+i18n.default_language(request.state.db))
@@ -53,7 +67,7 @@ def page(request:Request):
 @router.post('/admin/mail-editor')
 def save(request:Request,data=Depends(form)):
     admin=require_admin(request)
-    purpose=str(data.get('purpose','invite'))
+    purpose=str(data.get('purpose','verify'))
     if purpose not in purposes(request.state.db):raise ValueError('Template not found')
     locale=language(request,data.get('mail_locale',i18n.default_language(request.state.db)),all=False)
     stamp=i18n.source_hash(config(request.state.db,purpose+'_subject',DEFAULTS[purpose+'_subject'])+'\n'+html_source(request.state.db,purpose))

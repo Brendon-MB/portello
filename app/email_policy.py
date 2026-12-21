@@ -18,9 +18,8 @@ def pending_link(db,user):
 
 
 def link_state(user, pending=None):
-    """Email presence in the saved profile alone determines the action."""
-    recorded=bool((user.email or '').strip())
-    return {'purpose':'verify' if recorded else 'invite',
-            'ready_label':'Send Confirmation' if recorded else 'Send Invitation',
-            'label':('Confirmation Pending' if recorded else 'Invite Pending') if pending else ('Send Confirmation' if recorded else 'Send Invitation'),
+    """Existing portal profiles use email confirmation, including first addresses."""
+    return {'purpose':'verify',
+            'ready_label':'Send Confirmation',
+            'label':'Confirmation Pending' if pending else 'Send Confirmation',
             'expires':pending.expires if pending else None}

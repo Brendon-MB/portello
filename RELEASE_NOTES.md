@@ -1,14 +1,15 @@
-# Portello 0.2.3 Public Beta
+# Portello 0.2.4 Public Beta
 
-Newsletter authoring now uses three fixed templates—**Administrator**, **Viewing Roundup** and **Recently Added**—with one Newsletters menu entry. Arbitrary create/delete options and submenu links are removed, and fixed identities are enforced server-side. Existing ad-hoc template data is retained but no longer listed in the active editor.
+- Add Viewing Roundup (7 days), Viewing Roundup (30 days), Recently Added (7 days) and Recently Added (30 days), preserving existing layouts and language variants. All four account switches and all media schedules start Off.
+- Add Save Draft, Send a Test to My Email and confirmed Publish actions. Administrator Publish queues an immediate announcement to active users with confirmed email; published media snapshots use explicit weekly/monthly schedules in Portello’s timezone.
+- Use durable deduplicated runs and recipient queues, delivery-time eligibility/native-access checks, inline CID artwork, published-language selection, visible run states and conservative handling of interrupted or uncertain SMTP attempts.
+- Add newsletter template/language selectors with independently saved revisions, recent movie/show blocks and per-family palettes; repair blank Message Preview loading without enabling iframe scripts.
+- Tidy shared text controls: compact Block Colour, Transparent Background above it, Alignment beside a compact dropdown and Apply Text Colour to the right of its selector. Remove the system-editor Language link.
+- Title-case system template names, move New Season Notification to Newsletters and retire the Invitation editor. Consolidate individual-user email changes into Save Email and Notify with a confirmation request.
+- Keep the current profile email active until the replacement is confirmed, invalidate outstanding recovery links on an admin change request and require verified email for password recovery. Preserve custom email templates.
+- Classify authentication/personal activity under User regardless of role, improve CAPTCHA/request/admin/maintenance/delivery labels and error metadata, retain safe trusted-proxy handling and attribute scheduled delivery to System.
+- Remove the My Account photo synchronisation hint, the Emby Users heading and leading dots from shared email verification badges. Hide required Seerr notifications from the optional account panel.
 
-- Repair block selection and drag insertion/reordering using parent-document controls over the script-free email canvas. Add insertion markers, cancellation/outside-drop safety, keyboard selection, resize alignment and post-drag click suppression.
-- Add Viewing Roundup and Recently Added account email opt-ins, both Off by default. Migration 0042 preserves previous email/statistics preferences and verification flags. A confirmed address is needed to opt in; toggling a preference sends no newsletter.
-- Replace the redundant text-block colour field with **Block Colour** for background fill, keep transparent backgrounds, and leave selected-text colour in the WYSIWYG toolbar. Preserve existing text formatting.
-- Filter system-email variable insertion buttons and Available Variables hints per template. Move insertion buttons below Alignment in both email editors, and place Block Colour to the right of its selector.
-- Left-align user names and their heading, centre the other users-table columns/API badges, and match the widths of email-verification and Active/Disabled badge pairs.
-- Shorten both General Email Settings guidance lines and record meaningful notification preference details. Queue Seerr synchronisation only after committing the combined preference version.
+Migrations **0043–0044** keep this initial newsletter rollout opt-in, add the 30-day preferences and create publication, schedule, run and delivery tables. Installation and upgrade do not publish content or enable schedules. Save Draft never sends. Administrator Publish is a real broadcast after audience/language confirmation.
 
-**Scope:** newsletters still save/preview only. Newsletter test sending, manual Administrator sends, recurring media delivery, unsubscribe links, frequency/duplicate controls and delivery logs are not implemented. Recently Added currently has album-addition data; movie/TV addition blocks remain to be added. The account toggles store consent for future delivery and do not activate a schedule.
-
-See [review checklist and PowerShell commands](docs/review-0.2.3.md), [newsletter status matrix](docs/newsletters-preview.md) and [upgrade guidance](UPGRADING.md). Back up persistent data before upgrading. Preserve the existing image and matching backup for rollback.
+Read [the review checklist and PowerShell commands](docs/review-0.2.4.md) before deployment. Back up persistent data and preserve deployment secrets, volumes and trusted-proxy configuration.

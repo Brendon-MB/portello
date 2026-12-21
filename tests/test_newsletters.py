@@ -31,8 +31,8 @@ def test_newsletter_entry_and_editor_are_admin_only(client):
     path,value=create(client)
     editor=client.get(path)
     assert editor.status_code==200 and 'data-newsletter-add="movies"' in editor.text
-    assert 'sandbox=""' in editor.text and "script-src 'self'" in editor.headers['content-security-policy']
-    assert 'No newsletter is sent' in editor.text
+    assert 'sandbox="allow-same-origin"' in editor.text and 'allow-scripts' not in editor.text and "script-src 'self'" in editor.headers['content-security-policy']
+    assert 'Save Draft keeps changes private' in editor.text
     logout(client);login_user(client)
     assert client.get('/admin/newsletters').status_code==403 and client.get(path).status_code==403
 
@@ -49,7 +49,7 @@ def test_draft_roundtrip_conflict_and_sample_preview_do_not_send_mail(client):
     assert 'SAMPLE DATA' in result['html'] and 'Hello Alex' in result['html']
     assert 'The Grand Budapest Hotel' in result['html'] and '12 h 45 min' in result['html']
     with SessionLocal() as db:
-        assert json.loads(db.get(Config,'newsletter:'+path.rsplit('/',1)[-1]).value)['title']=='Viewing Roundup'
+        assert json.loads(db.get(Config,'newsletter:'+path.rsplit('/',1)[-1]).value)['title']=='Viewing Roundup (7 days)'
         assert db.scalar(select(MailJob)) is None
 
 
@@ -147,7 +147,7 @@ def test_fixed_templates_cannot_be_created_deleted_or_renamed(client):
     value['title']='Unbounded campaign name'
     assert post(client,path+'/save',{'payload':json.dumps(value),'version':0},path).status_code==200
     with SessionLocal() as db:
-        assert json.loads(db.get(Config,'newsletter:viewing').value)['title']=='Viewing Roundup'
+        assert json.loads(db.get(Config,'newsletter:viewing').value)['title']=='Viewing Roundup (7 days)'
         assert db.scalar(select(MailJob)) is None
     logout(client);login_user(client)
     assert post(client,'/admin/newsletters/create',{'kind':'admin'},'/account').status_code==403
@@ -162,8 +162,9 @@ def test_fixed_landing_has_three_templates_and_no_newsletter_submenu(client):
         assert 'href="/admin/newsletters/'+kind+'"' in page
         assert '>'+label+'</a>' in page
         editor=client.get('/admin/newsletters/'+kind)
-        assert editor.status_code==200 and 'Save Template' in editor.text
-        assert 'readonly' in editor.text and '?kind=' not in editor.text
+        assert editor.status_code==200 and 'Save Draft' in editor.text
+        assert 'id="newsletter-template"' in editor.text and 'name="mail_locale"' in editor.text
+        assert 'id="newsletter-title"' not in editor.text
     assert 'Create Template' not in page and 'data-confirm-delete=' not in page and '/create' not in page
     assert '?kind=' not in page and 'Admin News Templates' not in page and 'Media News Templates' not in page
     assert client.get('/admin/newsletters?kind=viewing',follow_redirects=False).headers['location']=='/admin/newsletters/viewing'

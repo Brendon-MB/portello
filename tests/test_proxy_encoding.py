@@ -60,6 +60,13 @@ def test_native_response_preserves_wire_encoding(client, monkeypatch, encoding, 
     assert 'set-cookie' not in result.headers
     assert 'content-length' not in result.headers
     assert stream.closed
+    from app.models import AuditEvent
+    with SessionLocal() as db:
+        events=list(db.scalars(select(AuditEvent).where(AuditEvent.action=='tool.radarr.GET')))
+        assert len(events)==1
+        assert 'upstream HTTP status: 200' in events[0].detail
+        assert 'private-key' not in events[0].detail and 'native=secret' not in events[0].detail
+        assert db.scalar(select(AuditEvent).where(AuditEvent.action.like('GET /tools/radarr/%'))) is None
 
 
 @pytest.mark.parametrize('encoding,compressed_hex', [

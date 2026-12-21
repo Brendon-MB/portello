@@ -52,10 +52,10 @@ def test_builder_logos_and_disabled_dependencies_follow_media_server(client,monk
         from app.applications import catalog
         assert next(a for a in catalog(db,editor=True) if a['key']=='access:emby')['image']=='/static/services/jellyfin.png'
 
-def test_legacy_tracearr_mail_edit_cannot_bypass_dependency(client):
+def test_season_template_preparation_does_not_require_tracearr_delivery(client):
     setup(client)
-    assert post(client,'/admin/mail-templates',{'new_season_subject':'New season','mail_locale':'en','reset_subject':'Reset','reset_body':'{link}','verify_subject':'Verify','verify_body':'{link}'},'/admin/emails').status_code==409
-    assert '/admin/mail-editor?purpose=new_season' not in client.get('/admin/translations?scope=email').text
+    assert post(client,'/admin/mail-templates',{'new_season_subject':'New season','mail_locale':'en','reset_subject':'Reset','reset_body':'{link}','verify_subject':'Verify','verify_body':'{link}'},'/admin/emails').status_code==303
+    assert '/admin/mail-editor?purpose=new_season' in client.get('/admin/translations?scope=email').text
     with SessionLocal() as db:
         main.set_config(db,'tracearr_enabled','true');main.set_config(db,'tracearr_url','http://tracearr');main.set_config(db,'tracearr_api_key',encrypt('key'));db.commit()
     assert '/admin/mail-editor?purpose=new_season' in client.get('/admin/translations?scope=email').text

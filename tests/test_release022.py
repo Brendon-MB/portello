@@ -13,7 +13,7 @@ def test_retired_beta_cache_does_not_offer_a_downgrade(client):
         main.set_config(db, 'release_check', json.dumps({'state':'success','version':'0.8.8','available':True}))
         db.commit()
         assert not versioning.status(db)['available']
-        main.set_config(db, 'release_check', json.dumps({'state':'success','version':'0.2.4','available':False}))
+        main.set_config(db, 'release_check', json.dumps({'state':'success','version':'0.2.5','available':False}))
         db.commit()
         assert versioning.status(db)['available']
 
@@ -30,7 +30,7 @@ def test_retired_versions_compare_to_their_corrected_portello_history():
 
 def test_history_is_portello_only_and_does_not_link_invented_tags(client):
     setup(client)
-    assert [e['version'] for e in CHANGELOG] == ['0.2.3','0.2.2','0.2.1','0.2.0',*[f'0.1.{n}' for n in range(6,-1,-1)]]
+    assert [e['version'] for e in CHANGELOG] == ['0.2.4','0.2.3','0.2.2','0.2.1','0.2.0',*[f'0.1.{n}' for n in range(6,-1,-1)]]
     assert [g['version'] for g in grouped(CHANGELOG, VERSION)] == ['0.2','0.1']
     page=client.get('/admin/updates').text
     assert '/portello/releases/tag/v0.2.2' in page

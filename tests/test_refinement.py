@@ -81,7 +81,7 @@ def test_translation_page_lists_all_sources_for_selected_language(client):
     response=client.get('/admin/translations?edit_locale=de&scope=all')
     assert response.status_code==200
     assert response.text.count('class="card translation-entry"')>=len(i18n.PUBLIC_INTERFACE_KEYS)
-    assert 'branding:app_name' in response.text and 'mail:invite:subject' in response.text
+    assert 'branding:app_name' in response.text and 'mail:verify:subject' in response.text
     assert 'name="edit_locale" value="de"' in response.text and 'Next →' not in response.text
 
 

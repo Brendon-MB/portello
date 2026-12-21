@@ -126,9 +126,12 @@ def test_admin_changed_email_requires_fresh_confirmation(client):
         user.email='old@example.com';user.email_verified=True;db.commit()
     response=post(client,f'/admin/users/{uid}/account',{'action':'email','email':'new@example.com'},'/admin/users/'+str(uid))
     assert response.status_code==303
-    assert demo().email=='new@example.com' and not demo().email_verified
+    assert demo().email=='old@example.com' and demo().email_verified
+    with SessionLocal() as db:
+        token=db.scalar(select(Token).where(Token.user_id==uid,Token.purpose=='verify',Token.used.is_(False)))
+        assert token.email=='new@example.com'
     logout(client)
-    assert login_user(client,verified=False).headers['location']==PATH
+    assert login_user(client,verified=False).headers['location']!=PATH
 
 
 def test_issued_seerr_ticket_cannot_bypass_missing_verification(client,monkeypatch,fake):
@@ -174,11 +177,11 @@ def test_unverified_admin_can_turn_enforcement_off_and_back_on(client):
     assert 'Force email verification: On' in latest('settings.email')[1]['changes']
 
 
-def test_upgrade_does_not_lock_existing_addresses_out_of_password_recovery(client):
+def test_unverified_legacy_addresses_do_not_allow_password_recovery(client):
     start(client)
     with SessionLocal() as db:
         user=db.scalar(select(User).where(User.emby_id=='user-1'));user.email='legacy@example.com';user.email_verified=False;db.commit()
     assert post(client,'/forgot',{'email':'legacy@example.com'},'/forgot').status_code==200
     with SessionLocal() as db:
-        assert db.scalar(select(Token).where(Token.purpose=='reset')) is not None
+        assert db.scalar(select(Token).where(Token.purpose=='reset')) is None
     assert client.get('/home',follow_redirects=False).headers['location']==PATH

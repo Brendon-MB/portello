@@ -9,7 +9,7 @@ from .rich_mail import interpolate,plain,document
 DEFAULTS = {'invite_subject': '{app_name} — welcome!', 'invite_body': 'Hello {username},\n\nWelcome to {app_name}. Confirm your email to access your account:\n{link}\n\nThis link expires in {minutes} minutes.\n\n{app_name}', 'reset_subject': '{app_name} — reset your password', 'reset_body': 'Hello {username},\n\nChoose a new password:\n{link}\n\nThis link expires in {minutes} minutes. If you did not request it, ignore this message.\n\n{app_name}', 'verify_subject': '{app_name} — verify your email address', 'verify_body': 'Hello {username},\n\nConfirm your email address:\n{link}\n\nThis link expires in {minutes} minutes.\n\n{app_name}'}
 DEFAULTS.update({
     'email_changed_subject':'{app_name} — email address changed',
-    'email_changed_body':'Hello {username},\n\nAn administrator changed the email address on your account. If you did not expect this change, contact your administrator.\n{link}',
+    'email_changed_body':'Hello {username},\n\nAn administrator requested an email address change on your account. Your current address remains active until the new address is confirmed. If you did not request this change, contact your administrator.\n{link}',
     'password_changed_subject':'{app_name} — password changed',
     'password_changed_body':'Hello {username},\n\nAn administrator changed your account password. If you did not expect this change, contact your administrator.\n{link}'})
 DEFAULTS.update({'new_season_subject':'{app_name} — {series_title}: a new season is available','new_season_body':'Hello {username},\n\nSeason {season} of {series_title} is now available. Some episodes may still be arriving.\n{link}\n\n{app_name}'})
@@ -51,11 +51,11 @@ def compose(db, recipient, purpose, values):
         msg.add_alternative(document(rendered),subtype="html")
     return msg
 
-def send(db, recipient, purpose, values):
+def send(db, recipient, purpose, values, *, message=None):
     from .mail_log import record
     msg=None;accepted=False;error='other'
     try:
-        msg=compose(db,recipient,purpose,values)
+        msg=message if message is not None else compose(db,recipient,purpose,values)
         host=config(db,"smtp_host")
         if not host:
             error='configuration';raise ValueError('SMTP not configured')

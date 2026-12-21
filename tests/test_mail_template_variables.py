@@ -7,7 +7,6 @@ from test_portal import setup
 
 
 @pytest.mark.parametrize('purpose,expected',[
-    ('invite',['app_name','username','link','minutes']),
     ('verify',['app_name','username','link','minutes']),
     ('reset',['app_name','username','link','minutes']),
     ('email_changed',['app_name','username','link']),

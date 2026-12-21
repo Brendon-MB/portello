@@ -13,7 +13,7 @@ from test_portal import setup,post,logout,login_user
 from test_content_pages import save_page
 from test_application_behavior import row,state,write
 
-@pytest.mark.parametrize('purpose',['invite','verify','reset','email_changed','password_changed','new_season'])
+@pytest.mark.parametrize('purpose',['verify','reset','email_changed','password_changed','new_season'])
 def test_template_link_requirement_matches_purpose_in_all_actions(client,monkeypatch,purpose):
     setup(client)
     # The seasonal template is offered only when Tracearr is configured.

@@ -49,6 +49,8 @@ async def endpoint(request:Request,purpose:str,action:str):
     from .main import limit
     from .security import origin
     db=request.state.db
+    request.state.audit_action='captcha.challenge' if action=='challenge' else 'captcha.redeem'
+    request.state.audit_detail='CAPTCHA purpose: '+purpose if purpose in ('login','forgot') else 'Unsupported CAPTCHA purpose'
     if action not in ('challenge','redeem') or not enabled(db,purpose):raise HTTPException(404,'Captcha not available')
     if origin(request.headers.get('origin',''))!=origin(config(db,'public_url',settings.public_url)):raise HTTPException(403,'Origin rejected')
     limit(request,'captcha_'+action,maximum=30,window=60)
@@ -60,14 +62,20 @@ async def endpoint(request:Request,purpose:str,action:str):
     except (ValueError,UnicodeError):raise HTTPException(400,'Invalid captcha')
     result=await run_in_threadpool(call,'redeem',scope,body)
     if not result.get('success'):
+        request.state.audit_action='captcha.rejected'
+        request.state.audit_detail+='; challenge expired or rejected; no sign-in granted'
         record(db,purpose,'expired' if result.get('reason')=='expired' else 'rejected');return {'success':False}
-    if not result.get('nonce') or not result.get('token'):raise HTTPException(503,'Captcha unavailable')
+    if not result.get('nonce') or not result.get('token'):
+        request.state.audit_action='captcha.unavailable'
+        raise HTTPException(503,'Captcha unavailable')
     now=int(time.time())
     try:
         db.add(CaptchaToken(key=result['nonce'],scope=scope,expires=now+600,used=True))
         db.add(CaptchaToken(key=digest(result['token']),scope=scope,expires=min(int(result['expires']/1000),now+300),used=False));db.commit()
     except IntegrityError:
-        db.rollback();record(db,purpose,'rejected');return {'success':False}
+        db.rollback();request.state.audit_action='captcha.rejected';request.state.audit_detail+='; replay rejected; no sign-in granted';record(db,purpose,'rejected');return {'success':False}
+    request.state.audit_action='captcha.accepted'
+    request.state.audit_detail+='; challenge passed; authentication still required'
     record(db,purpose,'solved');return {'success':True,'token':result['token'],'expires':result['expires']}
 
 def stats(db,days):

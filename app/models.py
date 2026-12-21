@@ -1,4 +1,4 @@
-from sqlalchemy import String, Integer, Boolean, Text, ForeignKey, LargeBinary
+from sqlalchemy import String, Integer, Boolean, Text, ForeignKey, LargeBinary, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
@@ -284,6 +284,8 @@ class LibraryPreference(Base):
     statistics: Mapped[bool] = mapped_column(Boolean,default=True)
     newsletter_viewing: Mapped[bool] = mapped_column(Boolean,default=False,server_default='0')
     newsletter_recent: Mapped[bool] = mapped_column(Boolean,default=False,server_default='0')
+    newsletter_viewing_30: Mapped[bool] = mapped_column(Boolean,default=False,server_default='0')
+    newsletter_recent_30: Mapped[bool] = mapped_column(Boolean,default=False,server_default='0')
 
 class LibraryEvent(Base):
     __tablename__='library_events'
@@ -353,3 +355,44 @@ class MaintenanceMail(Base):
     notice_id: Mapped[int] = mapped_column(ForeignKey('maintenance_notices.id'), primary_key=True)
     revision: Mapped[int] = mapped_column(Integer, primary_key=True)
     recipient_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+
+class NewsletterPublication(Base):
+    __tablename__='newsletter_publications'
+    template_id: Mapped[str] = mapped_column(String(32),primary_key=True)
+    locale: Mapped[str] = mapped_column(String(16),primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    content: Mapped[str] = mapped_column(Text)
+    published_at: Mapped[int] = mapped_column(Integer)
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey('users.id',ondelete='SET NULL'))
+
+class NewsletterSchedule(Base):
+    __tablename__='newsletter_schedules'
+    template_id: Mapped[str] = mapped_column(String(32),primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean,default=False)
+    weekday: Mapped[int] = mapped_column(Integer,default=0)
+    monthday: Mapped[int] = mapped_column(Integer,default=1)
+    send_time: Mapped[str] = mapped_column(String(5),default='09:00')
+    timezone: Mapped[str] = mapped_column(String(100),default='UTC')
+    next_run_at: Mapped[int | None] = mapped_column(Integer)
+    version: Mapped[int] = mapped_column(Integer,default=0)
+
+class NewsletterRun(Base):
+    __tablename__='newsletter_runs'
+    key: Mapped[str] = mapped_column(String(100),primary_key=True)
+    template_id: Mapped[str] = mapped_column(String(32),index=True)
+    snapshots: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[int] = mapped_column(Integer)
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey('users.id',ondelete='SET NULL'))
+    recipient_count: Mapped[int] = mapped_column(Integer,default=0)
+
+class NewsletterDelivery(Base):
+    __tablename__='newsletter_deliveries'
+    __table_args__=(UniqueConstraint('run_key','recipient_hash',name='uq_newsletter_run_recipient'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_key: Mapped[str] = mapped_column(ForeignKey('newsletter_runs.key',ondelete='CASCADE'),index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id',ondelete='SET NULL'))
+    recipient_hash: Mapped[str] = mapped_column(String(64))
+    state: Mapped[str] = mapped_column(String(20),default='queued',index=True)
+    created_at: Mapped[int] = mapped_column(Integer)
+    updated_at: Mapped[int] = mapped_column(Integer)
+    error_code: Mapped[str] = mapped_column(String(60),default='')
